@@ -2,13 +2,15 @@
 
 ## 畫布區域與開發參考索引
 
+現行旅行清單、帳本總覽、卡片選單與首頁設定見 [旅行帳本總覽 v0.5](trip-ledger-overview-baseline.md)。
+
 同一份 `.pen` 已依 `/ui-plan`「基準畫布區隔」整理為三個具名頂層容器，各自有可見標題與留白邊界。2026-11-14 純整理畫布組織與索引，保留原畫面／元件 ID、元件引用與有效確認。
 
 | 區域 | 內容與參考入口 | 容器 ID／總覽預覽 |
 | --- | --- | --- |
-| `00 / 版本與索引` | v0.1／v0.2 的來源與確認；說明節點 `Y3DFbp`、`s98ddy`。新增支出 `q6E9p` 與語言切換 `t3WCVr` 皆已確認 | `QBbzP` · [版本與索引](previews/baseline-index.png) |
-| `01 / 共用元件庫` | 16 個 reusable components：原版 13 個，加旅行內導覽 `i6fhCJ`／`UVQRm`、空帳本 `lP9Nj`；另增本批 6 個已確認元件／狀態，見新增支出文件。另增 v0.4 語言選單六個狀態 `lHqw6`。每個元件旁標示名稱與 ID | `OKWYQ` · [共用元件庫](previews/baseline-components.png) |
-| `02 / 既有產品畫面` | 我的旅行／新增旅行分組 `d0FIv`；旅行帳本分組 `Bf22k`；新增支出分組 `shRbo`；語言切換分組 `qkUqv`。組內標示桌機／手機及主畫面／dialog／捲動視窗 | `nObqJ` · [既有產品畫面](previews/baseline-screens.png) |
+| `00 / 版本與索引` | v0.1／v0.2 的來源與確認；說明節點 `Y3DFbp`、`s98ddy`。新增支出 `q6E9p`、語言切換 `t3WCVr`、旅行帳本總覽 `ieSpu` 的版本與確認索引 | `QBbzP` · [版本與索引](previews/baseline-index.png) |
+| `01 / 共用元件庫` | 16 個 reusable components：原版 13 個，加旅行內導覽 `i6fhCJ`／`UVQRm`、空帳本 `lP9Nj`；另增本批 6 個已確認元件／狀態，見新增支出文件。另增 v0.4 語言選單六個狀態 `lHqw6`；v0.5 加入六個 AppShell 元件。各批元件 ID 見對應版本文件 | `OKWYQ` · [共用元件庫](previews/baseline-components.png) |
+| `02 / 既有產品畫面` | 我的旅行／新增旅行分組 `d0FIv`；旅行帳本分組 `Bf22k`；新增支出分組 `shRbo`；語言切換分組 `qkUqv`；旅行卡片編輯 `gXr36`；首頁全站設定 `QwZ9Y`。組內標示桌機／手機及主畫面／dialog／捲動視窗 | `nObqJ` · [既有產品畫面](previews/baseline-screens.png) |
 
 - 已確認三區整理版本（`f9698f9`）SHA256：`2f3f89c639551e354e04fe765b57f6ece6dab7372aee15bb47406382edac7085`。新增支出已確認檔案 SHA256：`144a81b3086885bf57f5a694a78ed75f089f032730f91767088598ed1572a3d3`；有效確認仍依各版本記錄的範圍。同版總覽為 0.5× 匯出，單張產品預覽維持原尺寸。
 - 8 張產品畫面重新匯出 PNG 與原預覽的 SHA256 全數相同；16 個元件與 8 張畫面移動前後的節點資料，排除畫布位置及 context 後全數相同。三區、兩個功能分組及其直接子節點無重疊，元件引用無失效。見 [整理核對證據](evidence/canvas-organization-checks.json)。
@@ -35,11 +37,15 @@
 
 ## 語言切換已確認範圍（baseline-v0.4）
 
-2026-11-24 回填手機登入、桌機帳本與手機還款待確認三張已確認的實作畫面，並加入六個可編輯語言選單狀態。現行 Pencil 檔案 SHA256 為 `ab8d439c84e177774d165aa96c1ab47ccd6e3c3ad810c19bc8fb612d6fae9f3d`。詳見 [語言切換版本、畫面索引與核對](language-selector-baseline.md)。
+2026-11-24 回填手機登入、桌機帳本與手機還款待確認三張已確認的實作畫面，並加入六個可編輯語言選單狀態。v0.4 Pencil 檔案 SHA256 為 `ab8d439c84e177774d165aa96c1ab47ccd6e3c3ad810c19bc8fb612d6fae9f3d`。詳見 [語言切換版本、畫面索引與核對](language-selector-baseline.md)。
 
-## 範圍與畫面索引
+## 旅行帳本總覽已驗收範圍（baseline-v0.5）
 
-本次採樣「我的旅行＋新增旅行 dialog」的桌機／手機；延伸自實際產品，沒有套用尚未實作的 006 設計或另提新版面。正式路由皆為 `/trips`。
+2026-12-01 回填產品 `bc887714be69aea9e2bdbffc7109313623d9e3d3` 的 12 個桌機／手機畫面。現行 Pencil SHA-256 為 `6890e1fbc3a2b80da021a82a46c48ce6bb16966c4a50cfa90905b05d87daa7e6`。保留旅行清單及帳本的 6 個既有 frame ID，新增卡片選單、首頁設定及語系展開的雙端畫面。[畫面、預覽與差異](trip-ledger-overview-baseline.md) · [機械核對](evidence/trip-ledger-overview-backfill-checks.json)
+
+## v0.1 範圍與畫面索引
+
+下表記錄 v0.1「我的旅行＋新增旅行 dialog」的桌機／手機採樣；延伸自實際產品，沒有套用尚未實作的 006 設計或另提新版面。正式路由皆為 `/trips`。
 
 | 穩定畫面／狀態 ID | .pen frame ID | 尺寸 | 設計預覽 | 產品證據 |
 | --- | --- | --- | --- | --- |
@@ -49,7 +55,7 @@
 | `trips/create/mobile` | `UfWmt` | 390×844 | [新增旅行・手機](previews/trips-create-mobile.png) | [產品手機 dialog](evidence/trips-create-mobile-product.jpg) |
 | `trips/create/empty-name` | `BJnXv`，共用狀態元件 | dialog 352×548.18；元件匯出含陰影為 652×849 | [名稱錯誤元件](previews/trips-create-empty-name-component.png) | [產品手機錯誤狀態](evidence/trips-create-empty-name-mobile.jpg) |
 
-圖層命名包含穩定畫面 ID；主 frame 的 context 保存版本、產品 commit 與 approved 日期。目前畫布依上方索引分成三個具名區域；產品畫面按功能分組，組內排列桌機與手機。
+旅行清單的兩個 frame ID 已由 v0.5 沿用，表中旅行清單預覽與產品證據對應 v0.1。圖層命名包含穩定畫面 ID。目前畫布依上方索引分成三個具名區域；產品畫面按功能分組，組內排列桌機與手機。
 
 - 正式落點：`apps/web/src/features/trips/Trips.tsx`、`TripForm.tsx`。
 - 共用落點：`AppShell.tsx`、`FormDialog.tsx`、`DateField.tsx`、`components/ui/button.tsx`、`components/ui/input.tsx`。

@@ -24,3 +24,9 @@
 - Web 型別檢查、Vite 正式建置、變更範圍 ESLint、React Doctor 變更掃描與 `git diff --check` 通過。Vite 回報主 bundle 超過預設大小提示。
 - 獨立唯讀審查核對首頁限定設定、雙端旅行管理、手機導覽與主要驗證證據。
 - 鍵盤互動已有瀏覽器測試證據。使用者確認本版產品，實體手機及 VoiceOver 個別操作未附驗證紀錄。UI baseline 回填與獨立核對進度見 [交接清單](handoff.md#交付清單)。
+
+## UI baseline 回填
+
+2026-12-01 依已驗收的產品 commit `bc887714be69aea9e2bdbffc7109313623d9e3d3` 回填 `baseline-v0.5`。官方 Pencil 0.3.19 可使用且支援 2.25 格式。完成 12 個可編輯 frame、同版預覽與索引的核對；保留 6 個既有 frame ID，另外 11 張既有畫面的同版重新匯出結果一致。[回填與差異](../../ui-baseline/trip-ledger-overview-baseline.md) · [核對證據](../../ui-baseline/evidence/trip-ledger-overview-backfill-checks.json)
+
+2026-12-01 由未參與回填的審查者完成獨立唯讀核對。Pencil、12 張預覽及 12 張產品證據的雜湊相符。12 個 frame、6 個沿用 ID、共用元件引用及歷史語系入口均可定位。手機首頁／總覽與桌機卡片選單／總覽的抽樣比對通過。

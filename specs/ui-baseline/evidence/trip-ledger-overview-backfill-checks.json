@@ -1,0 +1,173 @@
+{
+  "baselineVersion": "baseline-v0.5",
+  "productCommit": "bc887714be69aea9e2bdbffc7109313623d9e3d3",
+  "baseBaselineCommit": "7e1657c",
+  "previousPencilSha256": "ab8d439c84e177774d165aa96c1ab47ccd6e3c3ad810c19bc8fb612d6fae9f3d",
+  "pencilCliVersion": "0.3.19",
+  "pencilFormat": "2.25",
+  "pencilSha256": "6890e1fbc3a2b80da021a82a46c48ce6bb16966c4a50cfa90905b05d87daa7e6",
+  "regionPreviews": {
+    "baseline-index": {
+      "id": "QBbzP",
+      "sha256": "9b662a9a0360f315f9b22e2ec41ef81969ca23eda7913430ada26dc394211a80"
+    },
+    "baseline-components": {
+      "id": "OKWYQ",
+      "sha256": "480487b74560dde0fbfdf4ba1acc25b054e5bcce7e107e70706cbf4d7efa1245"
+    },
+    "baseline-screens": {
+      "id": "nObqJ",
+      "sha256": "92661ecae513107a193fa73bd9e797bf894d0f1fbfb184ff71c291a1d46ec5a5"
+    }
+  },
+  "screens": {
+    "mobile-home": {
+      "frameId": "i1wuXl",
+      "width": 390,
+      "height": 844,
+      "editableTextLayers": 14,
+      "componentInstances": 2,
+      "pencilPreviewSha256": "54b01923756ed33fa743253a546d9cca98b3e3f01f22926145c776f3db1a1b13",
+      "acceptedProductPngSha256": "a07b02b2d1178417e9a0edc727247254504b91713733a6b66ca2c2e7379b2309"
+    },
+    "desktop-home": {
+      "frameId": "GlUDZ",
+      "width": 1440,
+      "height": 900,
+      "editableTextLayers": 15,
+      "componentInstances": 1,
+      "pencilPreviewSha256": "ac400726c205884025ca756f036ae63fe17e0d1ae68a87fb0ec7051539e3a00a",
+      "acceptedProductPngSha256": "74b15e552535b19bd79d107937252dfcd70dfee5fed15f97a5f7acbd56da0564"
+    },
+    "mobile-overview": {
+      "frameId": "j4FlQR",
+      "width": 390,
+      "height": 844,
+      "editableTextLayers": 92,
+      "componentInstances": 3,
+      "pencilPreviewSha256": "9607016275292102389004f3cafdaf662db3231949c311daaa6171b0dd9cd87f",
+      "acceptedProductPngSha256": "879337c7b93ce929a206eaaf5c11ac7184af31dbf21fa596694063ac4d409406"
+    },
+    "desktop-overview": {
+      "frameId": "K4fUl",
+      "width": 1440,
+      "height": 900,
+      "editableTextLayers": 94,
+      "componentInstances": 1,
+      "pencilPreviewSha256": "89db4375563b209be3ac17468168726257ad6b8d554e0e8be1d5e3dfc3f3959c",
+      "acceptedProductPngSha256": "3e776c470e6f802acc64c93db61eab2a00c7b272d6ffebab02bab514e74f0314"
+    },
+    "mobile-scroll": {
+      "frameId": "pwPFO",
+      "width": 390,
+      "height": 844,
+      "editableTextLayers": 72,
+      "componentInstances": 2,
+      "pencilPreviewSha256": "afaf3764d9e0a1422028cb5b1f45d61c1613ae5c1929dd3ea3d7471e86c6088c",
+      "acceptedProductPngSha256": "8797eb4af9c33eda86a1a1340cf1c9b8b9c122e112d84476c510fa4d2562e70d"
+    },
+    "desktop-scroll": {
+      "frameId": "vQfME",
+      "width": 1440,
+      "height": 900,
+      "editableTextLayers": 74,
+      "componentInstances": 1,
+      "pencilPreviewSha256": "c1ebc08353353401daee4b8413e62b748e39c27f476d99612d89ad52949fc360",
+      "acceptedProductPngSha256": "b98a15c88e3b4a9b89302cf58e281c6e351a463db7303e36b037278d1fd2d6f8"
+    },
+    "desktop-trip-settings": {
+      "frameId": "X14HJQ",
+      "width": 1440,
+      "height": 900,
+      "editableTextLayers": 18,
+      "componentInstances": 1,
+      "pencilPreviewSha256": "9eb8592f44fe02321ccb534a681b2164766b9a1652a528ba02ba8623a6a50b17",
+      "acceptedProductPngSha256": "e0b1c372cc5921513381240594f7b5104738a93d392b0d12812f797ce7c61ea4"
+    },
+    "mobile-trip-settings": {
+      "frameId": "b4vzo",
+      "width": 390,
+      "height": 844,
+      "editableTextLayers": 17,
+      "componentInstances": 2,
+      "pencilPreviewSha256": "53e8a67a854e6853cfb9876f2b7429958c3d47724a744f6cb6edf07577d62640",
+      "acceptedProductPngSha256": "93d6b922741e01d6b11269765b4a3d626592b07c73c78a9f3bf381272cedf098"
+    },
+    "desktop-app-settings": {
+      "frameId": "w1GD3L",
+      "width": 1440,
+      "height": 900,
+      "editableTextLayers": 20,
+      "componentInstances": 1,
+      "pencilPreviewSha256": "b7bd77b4f8391baf1c17e976ba66c4f5a8b2f68ca384e8b9b49c686bcf74d5f3",
+      "acceptedProductPngSha256": "4604e726453bfc5f55cc1287ee7980a93caceb37275925c2bfb9aac1f02e86ae"
+    },
+    "mobile-app-settings": {
+      "frameId": "yBZx4",
+      "width": 390,
+      "height": 844,
+      "editableTextLayers": 19,
+      "componentInstances": 2,
+      "pencilPreviewSha256": "f55bfeef7a8c74454672e85a8a517602b62a5f68ba8a1e615b717d95746cea5f",
+      "acceptedProductPngSha256": "8863280278c06247442d198394774275337ca4ce101bed2f246195cb30aac80f"
+    },
+    "desktop-language-options": {
+      "frameId": "grLvI",
+      "width": 1440,
+      "height": 900,
+      "editableTextLayers": 22,
+      "componentInstances": 1,
+      "pencilPreviewSha256": "44bcbba8602de605306ecedf1b3e096fe64520485343f5c87700c0a84c7d54d2",
+      "acceptedProductPngSha256": "fdf3fa0c983c2d0effe66621fbb9a7418abaa2977b1b30a9834090884ef0e5b3"
+    },
+    "mobile-language-options": {
+      "frameId": "Gt7Qp",
+      "width": 390,
+      "height": 844,
+      "editableTextLayers": 21,
+      "componentInstances": 2,
+      "pencilPreviewSha256": "de8fd165f6688c638999e2fc946c9fee61697b5f3242847d09bc7c4d9cff8783",
+      "acceptedProductPngSha256": "7a7411976d6a6e08516229799c3dd3bfca383be3257154a7ecb08dd78d98c1dc"
+    }
+  },
+  "existingStableScreenIdsRetained": [
+    "i1wuXl",
+    "GlUDZ",
+    "j4FlQR",
+    "K4fUl",
+    "pwPFO",
+    "vQfME"
+  ],
+  "otherPencilScreenExportsByteIdentical": {
+    "A6z1TP": "3aab8c257474ad1331be45905fe7685ea2b939ac1aa708d36d6210034541f296",
+    "DYqPD": "2deaedcf01d2ebbde37bbc14edb06e5ea85f89d306e160488c009d6d7b424dab",
+    "IdwIn": "d391e237b1c1d459719e3efc451c602624f72c3c8ce9ac3e2aa5623854b97cbb",
+    "UfWmt": "e1c7ed4012c885dc2e42abdf5a7110952dfcd89d7aa177b620c664e17e0f2214",
+    "XKz6N": "1f1ee38fd5e1a6e2bc11342fa505843fe564b9e7a1a9a34a322dd708f8c2f350",
+    "c01mB": "7ad8667c290b07e56c5c0286ac52deb6ad49fc44de1c7ea3480b5b2cff2f5de6",
+    "fpiar": "74eb5af60614556def454a98b741143b14ffa35b46bf0605e4fc138512e6a276",
+    "o337R": "7fd5c4df2bbc6141c511b4d777f7dfa6cfa4ddd2f8018803f5a5b64fce0c968c",
+    "p3HrQ": "3a640ce6a773968978606cd376b56c0cecfe7e96fdd6092c33cc5225de9d953c",
+    "pqjS7": "7eb45414437863e3edd29567e421ad4a453a34177bf48f360b17b03b9457f122",
+    "zQocB": "a23b8e392ecbd6d8a088bf19a49aa44d74f623aa4d8c1777b56c135c57197ff8"
+  },
+  "existingReusableComponentsUnchanged": 28,
+  "newReusableComponents": {
+    "KSJR6": "AppShell / 桌機側欄／首頁 / baseline-v0.5",
+    "YPIBe": "AppShell / 桌機側欄／帳本 / baseline-v0.5",
+    "Q5lyf3": "AppShell / 手機底部導覽／首頁 / baseline-v0.5",
+    "Jt7ZT": "AppShell / 手機底部導覽／帳本 / baseline-v0.5",
+    "ZHFuE": "AppShell / 手機 Logo Header / baseline-v0.5",
+    "t8dji": "AppShell / 手機浮動記帳 / baseline-v0.5"
+  },
+  "canvasIndexId": "ieSpu",
+  "screenGroupsCheckedForOverlap": [
+    "d0FIv",
+    "Bf22k",
+    "shRbo",
+    "qkUqv",
+    "gXr36",
+    "QwZ9Y"
+  ],
+  "allComponentReferencesResolve": true
+}

@@ -1,8 +1,10 @@
 # 語言切換 UI 基準 v0.4
 
+本文記錄 v0.4。登入的語系入口仍可參考下表；帳本側欄與還款頁的舊入口已標為歷史。現行首頁語系面板見 [旅行帳本總覽 v0.5](trip-ledger-overview-baseline.md#畫面索引)。
+
 2026-11-24，Asia/Taipei。回填 Plan 008 的 IF-01 C 類語言入口。產品來源為 Git 起點 `228109265ddc3384853745b1083edb1f94ce3579` 加上 [實作原始碼指紋](evidence/language-product-source-sha256.txt)，指紋清單 SHA256 為 `a1ab54e69453343a15a3469ad3170d7bd35f9a1c5413ca5b4f8d8622e7cce5b7`。這批實作仍在工作樹，應以指紋辨識已驗收產品版本。
 
-- 設計檔為 [split-ledger.pen](split-ledger.pen)，由 Pen CLI 0.3.18 儲存，格式 2.25。SHA256 為 `ab8d439c84e177774d165aa96c1ab47ccd6e3c3ad810c19bc8fb612d6fae9f3d`。
+- v0.4 當時的 `split-ledger.pen` 由 Pen CLI 0.3.18 儲存，格式 2.25。該歷史版本的 SHA-256 為 `ab8d439c84e177774d165aa96c1ab47ccd6e3c3ad810c19bc8fb612d6fae9f3d`。現行檔案及其版本見 [基準索引](README.md)。
 - 狀態 `approved`。使用者先確認 [Pencil d1](../plans/008-bilingual-interface/ui/ui-plan.md)，再針對下表三張最新版實作畫面回覆「包含」。產品畫面確認記錄於 [T091](../plans/008-bilingual-interface/tasks.md) 及 [驗證紀錄](../plans/008-bilingual-interface/validation.md)。
 - 現況基準回填涵蓋語言選單、三張代表畫面的入口與同畫面狀態。全站中英文文案與排版另由 T084 驗收。
 
