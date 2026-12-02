@@ -1,5 +1,7 @@
 # 旅行帳本現況基準
 
+本文記錄 v0.2。旅行帳本的 4 個基準 frame 已沿用原 ID 更新，現行畫面見 [旅行帳本總覽 v0.5](trip-ledger-overview-baseline.md)。
+
 ## 版本與確認
 
 - 已確認版本：`baseline-v0.2`，建立於 2026-11-13，確認於 2026-11-14（Asia/Taipei），`approved`。
