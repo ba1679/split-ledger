@@ -70,6 +70,8 @@ Feature: 旅行結果查證與舊連結
       Given 其他裝置已使縮圖提交的 "<衝突>" 過期
       When owner 提交目前圖片草稿
       Then 畫面說明衝突並保留目前權威狀態
+      When owner 再次保存同一張圖片草稿
+      Then 縮圖保存使用目前版本並成功
 
       Examples:
         | 衝突 |

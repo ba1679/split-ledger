@@ -1,6 +1,9 @@
-import { Then, expect } from '../../../support/fixtures.js';
+import { Then, When, expect } from '../../../support/fixtures.js';
 import type { TripManagementSnapshot } from '../../../../../api/tests/support/trip-management/context.js';
-import { managementSnapshot } from '../../../../../api/tests/support/trip-management/baseline.js';
+import {
+  managementSnapshot,
+  managementTripId,
+} from '../../../../../api/tests/support/trip-management/baseline.js';
 import { expectedCurrentState } from '../../../../../api/tests/support/trip-management/rejections.js';
 import {
   ownerRead,
@@ -124,4 +127,36 @@ Then('畫面說明衝突並保留目前權威狀態', async ({ world, browser })
   expect(ui.writes.length).toBe(1);
   expect(await managementSnapshot(world)).toEqual(current);
   await assertOtherDataUnchanged(world);
+});
+
+When('owner 再次保存同一張圖片草稿', async ({ world }) => {
+  const { page } = managementUI(world);
+  await page.getByRole('dialog').getByRole('button', { name: '保存圖片', exact: true }).click();
+});
+
+Then('縮圖保存使用目前版本並成功', async ({ world }) => {
+  const { page, writes } = managementUI(world);
+  const { current } = world.get<ThumbnailConflict>('management:thumbnailConflict');
+  const tripId = managementTripId(world);
+  await expect.poll(() => writes.length).toBe(2);
+  const request = writes[1]!;
+  const headers = await request.allHeaders();
+  expect(request.method()).toBe('POST');
+  expect(new URL(request.url()).pathname).toBe(`/api/trips/${tripId}/thumbnail`);
+  expect(headers['x-operation-id']).not.toBe(world.get('management:originalOperationId'));
+  expect(headers['x-expected-lifecycle-revision']).toBe(
+    String(current.trips[0]!.lifecycle_revision),
+  );
+  expect(headers['x-expected-thumbnail-revision']).toBe(
+    String(current.trips[0]!.thumbnail_revision),
+  );
+  const response = await request.response();
+  expect(response?.status()).toBe(200);
+  const result = await response!.json();
+  const card = page.locator(`a[href="/trips/${tripId}"]`);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(card.locator('img')).toHaveAttribute(
+    'src',
+    `/api/trips/${tripId}/thumbnail/${result.currentState.thumbnailRevision}`,
+  );
 });

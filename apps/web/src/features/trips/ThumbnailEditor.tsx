@@ -5,7 +5,7 @@ import { ActionButton } from '../../components/waiting/ActionButton.js';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { requestThumbnail, type ThumbnailCommandInput } from '../../api/thumbnail.js';
-import { apiRequest, ApiError, type Trip } from '../../api/index.js';
+import { apiRequest, ApiError, type ItemList, type Trip } from '../../api/index.js';
 import { useSession } from '../auth/session.js';
 import { Button } from '../../components/ui/button.js';
 import { FormDialog } from '../../components/FormDialog.js';
@@ -166,7 +166,20 @@ export function ThumbnailEntryDialog({
         });
         if (!alive.current || client.getQueryData<{ id: string }>(['session'])?.id !== account!.id)
           return;
+        const tripsKey = ['account', account!.id, 'trips'];
+        // An in-flight list read could overwrite the refreshed revisions.
+        await client.cancelQueries({ queryKey: tripsKey, exact: true });
+        if (!alive.current || client.getQueryData<{ id: string }>(['session'])?.id !== account!.id)
+          return;
         client.setQueryData(['account', account!.id, 'trip', trip.id], current);
+        client.setQueryData<ItemList<Trip>>(tripsKey, (list) =>
+          list
+            ? {
+                ...list,
+                items: list.items.map((item) => (item.id === current.id ? current : item)),
+              }
+            : undefined,
+        );
       }
       client.setQueriesData<TripState>(
         {
@@ -174,7 +187,7 @@ export function ThumbnailEntryDialog({
             query.queryKey[0] === 'account' &&
             query.queryKey[1] === account!.id &&
             query.queryKey.includes(trip.id) &&
-            query.queryKey.includes('entry-state'),
+            (query.queryKey.includes('entry-state') || query.queryKey.includes('card-state')),
         },
         state,
       );
