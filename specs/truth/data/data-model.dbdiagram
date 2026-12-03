@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
+  "version": "4.0.0",
   "darkMode": true,
   "gridEnabling": false,
   "currentViewName": null,
@@ -102,11 +102,38 @@
         "schemaName": "public",
         "x": 2822.46630859375,
         "y": 872
+      },
+      {
+        "name": "trip_invitations",
+        "schemaName": "public",
+        "x": 1490.487702167999,
+        "y": 904
+      },
+      {
+        "name": "trip_shares",
+        "schemaName": "public",
+        "x": 2078.4261023797503,
+        "y": 603.6922223152451
+      },
+      {
+        "name": "trip_member_claims",
+        "schemaName": "public",
+        "x": 2070,
+        "y": 1100
+      },
+      {
+        "name": "shared_operation_receipts",
+        "schemaName": "public",
+        "x": 1515,
+        "y": 1650
       }
     ],
     "tableGroupCollapseStates": [],
     "stickyNoteLayouts": [],
-    "referencePaths": []
+    "referencePaths": [],
+    "elementPositions": [],
+    "groupCollapseStates": [],
+    "linkPaths": []
   },
   "views": {}
 }

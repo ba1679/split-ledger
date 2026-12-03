@@ -1,0 +1,638 @@
+invitations:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  get:
+    tags:
+    - sharing
+    operationId: listTripInvitations
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 列出旅行邀請
+    description: 僅擁有者可查；按建立時間與 ID 穩定排序，包含待接受、已接受和已撤回的邀請摘要，不回傳 token。
+    responses:
+      '200':
+        description: 本旅行邀請摘要。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/InvitationList
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: &id001
+              $ref: ../components/schemas/shared.yaml#/ApiError
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 本人旅行已在垃圾桶；code=TRIP_TRASHED。未授權帳號仍回 404。
+        content:
+          application/json:
+            schema: *id001
+  post:
+    tags:
+    - sharing
+    operationId: createTripInvitation
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 指定 Google 帳號並建立邀請
+    description: 僅 active 旅行 owner。客戶端預留邀請 UUID、高熵 token 與操作 UUID，於安全瀏覽器上下文複製連結；伺服端只保存 token 摘要。相同旅行及正規化電子郵件只允許一份待接受邀請；已結束的舊邀請不會重新生效。
+      使用相同 operationId 與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sharing.yaml#/CreateInvitationRequest
+    responses:
+      '200':
+        description: 相同操作重送；僅返回最小原提交事實。
+        content:
+          application/json:
+            schema: &id002
+              $ref: ../components/schemas/sharing.yaml#/SharingOperationResult
+      '201':
+        description: 建立一份待接受邀請。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/Invitation
+      '400':
+        description: 格式、必填欄位或本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: 寫入請求的 Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 旅行狀態或操作版本改變、目標不可用、識別或操作指紋衝突；由對應 code 區分，不部分寫入。
+        content:
+          application/json:
+            schema: *id001
+invitation:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  - $ref: ../components/parameters.yaml#/InvitationId
+  delete:
+    tags:
+    - sharing
+    operationId: revokeTripInvitation
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 撤回待接受邀請
+    description: 僅 active 旅行 owner，可撤回尚未接受的邀請。以 X-Operation-Id 查證與安全重送；撤回及新邀請的生效順序以同一旅行交易判定。 使用相同 operationId 與相同請求指紋重送時，以
+      200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
+    parameters:
+    - $ref: ../components/parameters.yaml#/SharedOperationId
+    responses:
+      '200':
+        description: 相同操作重送；僅返回最小原提交事實。
+        content:
+          application/json:
+            schema: *id002
+      '204':
+        description: 邀請已撤回。
+      '400':
+        description: 格式、必填欄位或本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: 寫入請求的 Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 旅行狀態或操作版本改變、目標不可用、識別或操作指紋衝突；由對應 code 區分，不部分寫入。
+        content:
+          application/json:
+            schema: *id001
+invitationPreview:
+  post:
+    tags:
+    - sharing
+    operationId: getTripInvitationPreview
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 查看指定帳號的邀請
+    description: 前端從連結 fragment 取 token 並置於 JSON 本文；token 不得進 URL、OAuth callback、分析事件或日誌。先驗證 Google 登入帳號。尚待接受時須比對受信任 Google
+      電子郵件；已接受時比對當初接受的帳號及目前有效的共享關係。非指定帳號、無效或已 purge 的 token 統一 404。待接受預覽不含帳務；撤回、移除或垃圾桶的邀請對原受邀帳號僅告知不可用。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sharing.yaml#/InvitationTokenRequest
+    responses:
+      '200':
+        description: 待接受或本人已接受的邀請。
+        headers:
+          Cache-Control:
+            schema:
+              type: string
+              enum:
+              - no-store
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/InvitationPreview
+      '400':
+        description: token 或 JSON 本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 此邀請已不可用或旅行在垃圾桶；code=INVITATION_UNAVAILABLE。
+        content:
+          application/json:
+            schema: *id001
+acceptInvitation:
+  post:
+    tags:
+    - sharing
+    operationId: acceptTripInvitation
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 使用指定 Google 帳號接受邀請
+    description: token 僅置於 JSON 本文，回應與日誌不含 token。登入帳號的受信任 Google 電子郵件須符合邀請；接受時在旅行鎖內重驗 active 與待接受狀態，同交易建立一筆新共享關係。已有效加入不可重複建立，原邀請接受一次後不再可用。相同操作
+      UUID 與請求指紋重送時只回最小原提交回執，不重新賦予權限。 使用相同 operationId 與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sharing.yaml#/AcceptInvitationRequest
+    responses:
+      '200':
+        description: 相同操作重送；僅返回最小原提交事實。
+        content:
+          application/json:
+            schema: *id002
+      '201':
+        description: 加入成功。
+        headers:
+          Cache-Control:
+            schema:
+              type: string
+              enum:
+              - no-store
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/TripShare
+      '400':
+        description: 格式、必填欄位或本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: 寫入請求的 Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 旅行狀態或操作版本改變、目標不可用、識別或操作指紋衝突；由對應 code 區分，不部分寫入。
+        content:
+          application/json:
+            schema: *id001
+shares:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  get:
+    tags:
+    - sharing
+    operationId: listTripShares
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 列出有效共享成員
+    description: 僅 active 旅行 owner 可讀；已退出或移除的歷史分享不列出。
+    responses:
+      '200':
+        description: 有效共享成員清單。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/TripShareList
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 本人旅行已在垃圾桶；code=TRIP_TRASHED。未授權帳號仍回 404。
+        content:
+          application/json:
+            schema: *id001
+share:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  - $ref: ../components/parameters.yaml#/ShareId
+  delete:
+    tags:
+    - sharing
+    operationId: removeTripShare
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 移除共享成員
+    description: 僅 active 旅行 owner 可移除。須有 X-Operation-Id；同交易結束該分享、取消其待處理認領並解除帳號與同行者連結，原帳務與支出建立者不變。已移除者在旅行頁的後續請求以 404 拒絕；原邀請不可重用。
+      使用相同 operationId 與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
+    parameters:
+    - $ref: ../components/parameters.yaml#/SharedOperationId
+    responses:
+      '200':
+        description: 相同操作重送；僅返回最小原提交事實。
+        content:
+          application/json:
+            schema: *id002
+      '204':
+        description: 共享關係已結束。
+      '400':
+        description: 格式、必填欄位或本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: 寫入請求的 Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 旅行狀態或操作版本改變、目標不可用、識別或操作指紋衝突；由對應 code 區分，不部分寫入。
+        content:
+          application/json:
+            schema: *id001
+leave:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  post:
+    tags:
+    - sharing
+    operationId: leaveSharedTrip
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 退出共享旅行
+    description: 僅目前有效的共享成員可退出，擁有者不可退出。退出與 owner 移除的資料與權限效果相同。 使用相同 operationId 與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sharing.yaml#/SharingCommandRequest
+    responses:
+      '200':
+        description: 相同操作重送；僅返回最小原提交事實。
+        content:
+          application/json:
+            schema: *id002
+      '204':
+        description: 已退出。
+      '400':
+        description: 格式、必填欄位或本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: 寫入請求的 Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 旅行狀態或操作版本改變、目標不可用、識別或操作指紋衝突；由對應 code 區分，不部分寫入。
+        content:
+          application/json:
+            schema: *id001
+claims:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  get:
+    tags:
+    - sharing
+    operationId: listTripMemberClaims
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 查看同行者認領申請
+    description: 旅行 owner 可查看本旅行申請，共享成員只可查看本人在目前有效共享關係提出的申請。未取得旅行權限的帳號一律 404。
+    responses:
+      '200':
+        description: 依申請時間排序的申請清單。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/ClaimList
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 本人旅行已在垃圾桶；code=TRIP_TRASHED。未授權帳號仍回 404。
+        content:
+          application/json:
+            schema: *id001
+  post:
+    tags:
+    - sharing
+    operationId: createTripMemberClaim
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 申請認領既有同行者
+    description: 僅目前有效的共享成員。目標必須是同一 active 旅行、尚未連到其他有效帳號且啟用的同行者，不可為擁有者身分；每個共享關係一次至多一份待處理申請。認領前後的帳本查閱與支出新增權限相同。 使用相同 operationId
+      與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sharing.yaml#/CreateClaimRequest
+    responses:
+      '200':
+        description: 相同操作重送；僅返回最小原提交事實。
+        content:
+          application/json:
+            schema: *id002
+      '201':
+        description: 已建立待審核申請。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/Claim
+      '400':
+        description: 格式、必填欄位或本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: 寫入請求的 Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 旅行狀態或操作版本改變、目標不可用、識別或操作指紋衝突；由對應 code 區分，不部分寫入。
+        content:
+          application/json:
+            schema: *id001
+claimableMembers:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  get:
+    tags:
+    - sharing
+    operationId: listClaimableMembers
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 列出可申請認領的同行者
+    description: 僅 active 旅行 owner 或共享成員。依目前資料列出啟用、尚未連結帳號的同行者，不含固定 owner 身分。實際核准時仍重驗。
+    responses:
+      '200':
+        description: 目前可申請認領的同行者。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/ClaimableMemberList
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 本人旅行已在垃圾桶；code=TRIP_TRASHED。未授權帳號仍回 404。
+        content:
+          application/json:
+            schema: *id001
+approveClaim:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  - $ref: ../components/parameters.yaml#/ClaimId
+  post:
+    tags:
+    - sharing
+    operationId: approveTripMemberClaim
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 核准同行者認領
+    description: 僅 active 旅行 owner。旅行鎖內重驗申請待處理、共享關係有效、目標為同旅行啟用且尚未連結的 companion、申請帳號未連結他人；核准同交易完成身分連結與申請狀態更新。競爭者申請同一同行者時只能核准一份。原帳務與支出建立者不改。
+      使用相同 operationId 與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sharing.yaml#/SharingCommandRequest
+    responses:
+      '200':
+        description: 相同操作重送；僅返回最小原提交事實。
+        content:
+          application/json:
+            schema: *id002
+      '400':
+        description: 格式、必填欄位或本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: 寫入請求的 Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 旅行狀態或操作版本改變、目標不可用、識別或操作指紋衝突；由對應 code 區分，不部分寫入。
+        content:
+          application/json:
+            schema: *id001
+rejectClaim:
+  parameters:
+  - $ref: ../components/parameters.yaml#/TripId
+  - $ref: ../components/parameters.yaml#/ClaimId
+  post:
+    tags:
+    - sharing
+    operationId: rejectTripMemberClaim
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 拒絕同行者認領
+    description: 僅 active 旅行 owner。申請須仍待處理；拒絕後帳號保有原共享權限且可重新提出申請。 使用相同 operationId 與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sharing.yaml#/SharingCommandRequest
+    responses:
+      '200':
+        description: 相同操作重送；僅返回最小原提交事實。
+        content:
+          application/json:
+            schema: *id002
+      '400':
+        description: 格式、必填欄位或本文不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: *id001
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '403':
+        description: 寫入請求的 Origin 不可信；code=REQUEST_ORIGIN_REJECTED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 旅行、邀請或目標不存在，或目前帳號無權存取；code=NOT_FOUND，不揭露資源存在。
+        content:
+          application/json:
+            schema: *id001
+      '409':
+        description: 旅行狀態或操作版本改變、目標不可用、識別或操作指紋衝突；由對應 code 區分，不部分寫入。
+        content:
+          application/json:
+            schema: *id001
+sharingOperation:
+  parameters:
+  - $ref: ../components/parameters.yaml#/SharedOperationIdPath
+  get:
+    tags:
+    - sharing
+    operationId: getSharingOperationResult
+    x-session-required: true
+    security:
+    - BetterAuthSession: []
+    summary: 查證共享與協作命令的原提交結果
+    description: 僅原操作的登入帳號可依操作 UUID 查證，退出、移除、旅行 purge 後仍可讀最小收據。未知收據的 404 不能推斷操作未提交；不得以收據重獲帳本存取或重送已失權的寫入。
+    responses:
+      '200':
+        description: 該操作先前提交的最小結果，不代表目前帳本狀態。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/SharingOperationResult
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: *id001
+      '404':
+        description: 本帳號沒有此操作收據；code=OPERATION_NOT_FOUND。
+        content:
+          application/json:
+            schema: *id001

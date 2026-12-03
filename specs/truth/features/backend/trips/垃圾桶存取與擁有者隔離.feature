@@ -51,7 +51,7 @@ Feature: 垃圾桶存取與擁有者隔離
 
   # Acceptance: trip-state-conflicts-and-access／旅行與縮圖的所有存取遵守owner隔離
   @B006-016
-  Rule: 旅行與圖片只允許owner存取
+  Rule: 未獲旅帳授權的帳號無法存取旅行與圖片
 
     Scenario Outline: <狀態>／<存取者>／<存取> 的資料組合
       Given 旅行生命週期基準為 "<狀態>"

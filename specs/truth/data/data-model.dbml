@@ -1,24 +1,29 @@
-Project "travel_ledger_trip_lifecycle" {
+Project "travel_ledger_shared_trips" {
   database_type: "PostgreSQL"
   Note: '''
-  個人與 owner 管理旅行分帳的目前完整持久化模型。auth schema 的四張表由固定版本 Better Auth
+  個人、owner 管理分帳及多帳號共享旅行的目前完整持久化模型。auth schema 的四張表由固定版本 Better Auth
   及 Drizzle adapter 產生並管理；業務表由應用 migration 管理。業務 UUID 由客戶端
-  在建立時提供，owner_id 一律由伺服器驗證後的 session 寫入；所有查詢仍須按 owner 篩選。
+  在建立時提供；owner_id 永遠是原旅行擁有者，由受控旅行範圍推導，不能改寫為
+  共享操作者。讀寫需依已驗證帳號、旅行狀態及目前共享關係核准，再以原 owner_id
+  作為旅行子資料的複合 FK 與資料隔離鍵。帳號類分類仍由各自 owner 管理。
   本模型是規劃，不是已執行的 migration；SQL 特有限制見各表 Note 與檔尾註解。
   名稱/項目先依 ECMAScript String.trim() 去首尾空白，再驗證非空。
   created_at 用資料庫時鐘；updated_at 在同一次更新中寫入，兩者皆為 timestamptz。
   count 與清單以同一 SQL 或一致性 snapshot 讀取；聚合值不得轉成浮點金額。
   公平份額由支出金額與分攤成員數重建；淨額與付款安排由目前支出、實際還款及
   歷史結清差額重建，不持久化衍生總額。所有分帳寫入由旅行列鎖及帳務 revision 序列化。
-  分類花費分析也是衍生讀取：在 owner 範圍內先確認旅行 active，再由同一唯讀一致快照
-  讀取當前旅行全部 expenses、expense_shares、固定 owner trip_members 及 categories；
+  分類花費分析也是衍生讀取：在擁有者或已授權共享帳號範圍內先確認旅行 active，
+  再由同一唯讀一致快照讀取當前旅行全部 expenses、expense_shares、同行者及 categories；
   不受支出清單分頁或旅行日期限制。個人依穩定 member_id 的精確份額，團體僅納入
-  兩人以上分攤的支出原金額一次；分類用 category_id 關聯目前名稱，NULL 歸未分類。
+  兩人以上分攤的支出原金額一次；個人份額解析目前已連結的穩定 trip_member_id，
+  未連結時回未連結狀態。分類用 category_id 關聯目前名稱，NULL 歸未分類。
   停用成員仍計入歷史分攤；同幣別依每筆保存的 minor_unit 對齊後計算，幣別互不相加。
   還款與結清不是分類消費來源；不保存分析總額、占比或圖表快取。
   垃圾桶保留原旅行列與全部子資料；僅 owner 明確確認的整趟永久刪除可使用受控
   immutable trigger DELETE 例外。縮圖只存目前的正規化 WebP，不保存原始照片；
   最小操作收據與 UUID reservation 不保存可復原的旅行、帳務或圖片內容。
+  邀請、共享關係及認領獨立於 trip_members 的帳務身分；結束共享會撤銷登入
+  授權並解除連結，不會更改歷史付款、分攤、還款或支出建立者。
   '''
 }
 
@@ -121,12 +126,14 @@ Table trips {
   CHECK 違反（23514）回 400 VALIDATION_ERROR，原資料不變。
   expenseCount 從 expenses 批次計算；列表索引配合 owner、created_at、id，不逐列發 SQL 計數。
   CHECK accounting_revision >= 0、lifecycle_revision >= 0、thumbnail_revision >= 0。
-  旅行 owner 是唯一具有讀寫權的登入使用者；
-  trip_members 的 owner 成員只是可付款、可分攤的帳務身分，不授予同行者登入權。
-  所有影響分帳的寫入先由 session 確認 owner，在 READ COMMITTED 交易中鎖旅行 FOR UPDATE，
+  旅行 owner 可管理全部帳務及共享；有效共享帳號可讀該趟旅行帳務、建立支出，
+  並僅修改/刪除由自己建立的支出。同行者名稱或角色本身不授予登入權。
+  所有影響分帳或共享狀態的寫入先驗 session，再在 READ COMMITTED 交易中鎖旅行 FOR UPDATE，
   依旅行→子資源的順序驗證 active 狀態與更新後遞增帳務 revision；多查詢結算讀取
   使用 REPEATABLE READ 唯讀快照，在同一快照先驗證 active 再讀子資料。
-  一般清單只取 deleted_at IS NULL；垃圾桶清單只取 IS NOT NULL。owner scope 查證
+  取得鎖後重驗目前授權與 active 狀態，且同一旅行的共享結束、支出寫入與生命周期
+  命令循相同旅行列鎖序。普通清單列本人擁有或有效共享的 active 旅行；
+  垃圾桶清單只列本人擁有且已刪除的旅行。owner scope 查證
   可讀本人垃圾桶旅行的最小辨識資訊，但普通帳本／子資源一律拒絕其讀寫；
   不得把一般清單未列出或普通帳本不可讀直接視為永久刪除。
   移入／復原鎖本人旅行列、核對 expected lifecycle_revision、翻轉 deleted_at 並遞增
@@ -156,7 +163,7 @@ Table trip_id_reservations {
   owner 與時間作最小 tombstone。不得以 ON CONFLICT UPDATE 重新啟用或覆蓋舊 ID。
   由 trigger 拒絕 reservation 的 DELETE、owner/trip_id/reserved_at UPDATE；purged_at
   只能在對應 owner/trip 的受控 purge context 由 NULL 一次設定，不能清空或重寫。
-  本人查證：若 trips 為 active 或 trash 以 trips.deleted_at 判斷；trip 已無列且本人
+  本人擁有者查證：若 trips 為 active 或 trash 以 trips.deleted_at 判斷；trip 已無列且本人
   reservation.purged_at 非 NULL 才能判斷曾永久刪除。其他 owner 不得查到此記錄。
   不提供從 reservation 重建旅行或帳務的能力；本版無自動清除此最小識別資訊。
   '''
@@ -231,7 +238,7 @@ Table trip_thumbnails {
   16384 px；輸入只接受靜態 JPEG/PNG/WebP。這些是請求驗證，原檔不寫入 DB。
   轉碼結果最多 524288 bytes，超過則調低尺寸／品質再檢查。
   列表只取 trips.thumbnail_revision 與是否有縮圖投影，不讀 image_webp；
-  受權限保護的圖片讀取依 owner、旅行狀態及目前版本取 bytes。
+  受權限保護的圖片讀取依目前帳號對該旅行的擁有/共享權限、旅行狀態及版本取 bytes。
   新圖以相同主鍵原子取代，恢復預設刪除此列並遞增 trips.thumbnail_revision；
   垃圾桶保留本列，復原後仍為原圖；整趟 purge 在同交易刪除本列。
   '''
@@ -268,6 +275,151 @@ Table trip_members {
   同行者曾被任何支出、分攤、還款、結清或調整引用時由 FK RESTRICT 禁止實體刪除，改為停用。
   停用者仍參與歷史計算；新支出、新還款及修改支出不得新增停用者引用，重新啟用後可選。
   同行者名稱更改只變顯示名稱，不以名稱建立帳務關聯；不同旅行可重名。
+  與 Google 帳號的連結由 trip_shares 記錄，不在此表保存帳號身分。原 ID 及歷史
+  引用在認領、退出、移除、重新加入後不變。仍被有效認領連結的同行者不可實體
+  刪除；停用不自動撤銷共享存取，也不清除既有連結及歷史個人投影，
+  但新支出不可新增停用者引用。停用後的未決認領在核准時拒絕。
+  '''
+}
+
+Table trip_invitations {
+  id uuid [pk, not null, note: '客戶端為每次邀請先產生；重新邀請另建一列']
+  owner_id text [not null, note: '原旅行 owner，取自已核准旅行']
+  trip_id uuid [not null]
+  invited_email text [not null, note: '擁有者輸入並經驗證的指定 Google 電子郵件，用於邀請管理顯示']
+  invited_email_key text [not null, note: '指定 Google 電子郵件的正規化比較鍵']
+  token_digest bytea [not null, unique, note: '不可猜測連結憑證的 32-byte 摘要；不保存明文']
+  accepted_at timestamptz [null]
+  revoked_at timestamptz [null]
+  created_at timestamptz [not null]
+
+  Indexes {
+    (owner_id, trip_id, id) [unique, name: 'trip_invitations_owner_trip_id_uq']
+    (owner_id, trip_id, invited_email_key) [name: 'trip_invitations_owner_trip_email_idx']
+  }
+
+  Note: '''
+  CHECK octet_length(token_digest)=32；revoked_at 與 accepted_at 不可同時非 NULL。
+  SQL partial UNIQUE (trip_id, invited_email_key)
+  WHERE accepted_at IS NULL AND revoked_at IS NULL，避免同旅行對同帳號的重複待接受邀請。
+  invited_email_key 使用已確認 Google 帳號電子郵件的統一比較方式；原輸入地址僅在
+  擁有者邀請管理中顯示。接受時在旅行鎖內核對指定帳號、邀請待接受及 active 狀態，
+  同交易建立 trip_shares 並記 accepted_at；trip_shares.invitation_id 追溯原邀請。
+  token 僅作定位，絕非授權本身。
+  建立邀請的客戶端在送出前產生 ID 及高熵明文 token，保留本次操作的明文
+  以供成功後複製與回應遺失時查證/重試；伺服器只保存 token_digest。
+  若明文在複製前遺失，擁有者撤回仍待接受的舊邀請，再建立並複製新邀請。
+  已接受或已撤回的邀請不可再接受；退出或移除後使用新邀請及新共享關係。
+  自動到期時間未拍板；不在此模型預設期限。垃圾桶期間不能接受；復原後仍待接受者
+  恢復可用。整趟 purge 同交易刪除邀請及 token digest。
+  '''
+}
+
+Table trip_shares {
+  id uuid [pk, not null, note: '每次接受邀請各有一個共享關係；重新加入產生新 ID']
+  owner_id text [not null, note: '原旅行 owner，不是共享帳號']
+  trip_id uuid [not null]
+  account_id text [not null, note: '接受邀請的 Better Auth 帳號']
+  linked_member_id uuid [null, note: '擁有者核准認領後連結既有同行者；退出或移除時清空']
+  invitation_id uuid [not null, unique, note: '一份邀請只產生一份共享關係']
+  joined_at timestamptz [not null]
+  ended_at timestamptz [null, note: 'NULL 為目前有效；非 NULL 為退出或擁有者移除']
+
+  Indexes {
+    (owner_id, trip_id, id) [unique, name: 'trip_shares_owner_trip_id_uq']
+    (account_id, ended_at, trip_id) [name: 'trip_shares_account_active_idx']
+    (owner_id, trip_id, linked_member_id) [name: 'trip_shares_linked_member_fk_idx']
+  }
+
+  Note: '''
+  SQL partial UNIQUE (trip_id, account_id) WHERE ended_at IS NULL，防同帳號重複加入；
+  partial UNIQUE (trip_id, linked_member_id) WHERE ended_at IS NULL AND linked_member_id IS NOT NULL，
+  防同一旅行的同行者同時連到兩帳號。接受時禁止 owner 成為共享成員。
+  CHECK (ended_at IS NULL OR linked_member_id IS NULL)；一旦結束不可重啟舊關係。
+  核准時 linked_member_id 只能指同一趟旅行 role=companion 且當時啟用的
+  trip_members；DB 複合 FK 保證同旅行，role/is_active 由旅行鎖內業務核對。
+  之後停用同行者不撤銷共享權限或既有連結，個人歷史仍按穩定 ID 投影。
+  結束共享以同交易設 ended_at、清空 linked_member_id、取消待處理認領；
+  歷史 trip_member、支出 creator_account_id 與帳務外鍵原封保留。重新加入產新列，
+  並需新認領才把原同行者重新連回帳號。
+  普通讀取僅使用 ended_at IS NULL 的列，另驗旅行 active。owner 可繞過共享關係
+  讀取與管理本旅行，普通共享成員只取得 spec 所列讀取及本人建立支出權限。
+  整趟 purge 同交易清除共享關係，不能從歷史分享重建旅行。
+  '''
+}
+
+Enum trip_claim_state {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+Table trip_member_claims {
+  id uuid [pk, not null]
+  owner_id text [not null]
+  trip_id uuid [not null]
+  share_id uuid [not null, note: '提出申請時的那一次共享關係；重邀後不沿用']
+  member_id uuid [not null, note: '欲認領的現有同行者 ID']
+  state trip_claim_state [not null, default: 'pending']
+  requested_at timestamptz [not null]
+  decided_at timestamptz [null]
+
+  Indexes {
+    (owner_id, trip_id, id) [unique, name: 'trip_member_claims_owner_trip_id_uq']
+    (share_id, state, requested_at, id) [name: 'trip_member_claims_share_state_idx']
+    (owner_id, trip_id, member_id, state) [name: 'trip_member_claims_member_state_idx']
+  }
+
+  Note: '''
+  CHECK (state=pending AND decided_at IS NULL) OR (state<>pending AND decided_at IS NOT NULL)。
+  SQL partial UNIQUE (share_id) WHERE state=pending，單一共享關係一次只待決一份申請；
+  多位成員可同時申請同一同行者，核准時由 trip_shares 的有效 linked_member
+  唯一性決定勝出者。申請、核准、拒絕、撤權取消都在旅行鎖內檢查 share 有效、
+  旅行 active 及 member 同趟；核准另驗 companion 與 is_active，原子更新
+  trip_shares.linked_member_id 與本列狀態。拒絕可重新提出。
+  認領只改帳號到身分的映射；不回寫歷史支出、還款或結清。退出或移除時
+  pending 改 cancelled，approved 作歷史決策記錄但其連結已解除。
+  若未有任何帳務引用且未連結的同行者被擁有者刪除，相關申請亦移除；
+  該舊申請不得之後獲核准。整趟 purge 同交易清除申請。
+  '''
+}
+
+Enum shared_operation_kind {
+  create_invitation
+  revoke_invitation
+  accept_invitation
+  create_claim
+  approve_claim
+  reject_claim
+  end_share
+  create_expense
+  update_expense
+  delete_expense
+}
+
+Table shared_operation_receipts {
+  actor_account_id text [not null, note: '原命令的登入帳號，重送／查證按此範圍']
+  operation_id uuid [not null, note: '原命令穩定識別']
+  trip_id uuid [not null, note: '故意不設 trips FK，purge 後仍可查原提交結果']
+  kind shared_operation_kind [not null]
+  request_fingerprint bytea [not null, note: '32-byte 命令指紋，不含邀請 token 或帳務明文']
+  result_id uuid [null, note: '原已提交業務對象 ID；刪除或終止命令可為 NULL']
+  created_at timestamptz [not null]
+
+  Indexes {
+    (actor_account_id, operation_id) [pk, name: 'shared_operation_receipts_pk']
+    (actor_account_id, trip_id, created_at, operation_id) [name: 'shared_operation_receipts_actor_trip_idx']
+  }
+
+  Note: '''
+  CHECK octet_length(request_fingerprint)=32。只保存成功提交的最小結果及指紋；
+  與業務變更同交易寫入，失敗/回滾無成功收據。相同 actor+operation_id 與相同
+  fingerprint 重送只回原結果，不再次建立或更新；指紋不同拒絕。
+  旅行鎖內重讀收據再核對目前授權與版本，防重送被誤判成新請求；撤權後收據查證
+  至多回原提交結果，不提供旅行目前狀態或其他內容，且重送不重新賦予帳本權限。
+  收據不得存 token、電郵、支出金額或敏感內容；UPDATE/DELETE 由 trigger 拒絕。
+  purge 後保留最小收據作原命令查證，不能靠它重建帳本；不可被其他帳號列讀。
   '''
 }
 
@@ -318,6 +470,8 @@ Table expenses {
   id uuid [pk, not null, note: '客戶端在建立請求產生；全系統唯一']
   owner_id text [not null, note: '冗餘於 trip 但用於複合外鍵隔離及查詢']
   trip_id uuid [not null]
+  creator_account_id text [not null, note: '實際建立支出的登入帳號；既有支出回填原旅行 owner']
+  revision bigint [not null, default: 0, note: '成功修改後遞增；需避免協作的舊版本覆寫']
   payer_member_id uuid [not null, note: '同旅行成員；付款人可不在分攤集合中']
   category_id uuid [null]
   item text [not null, note: '去除前後空白後非空']
@@ -332,10 +486,16 @@ Table expenses {
     (owner_id, trip_id, id) [unique, name: 'expenses_owner_trip_id_uq']
     (owner_id, trip_id, spent_on, id) [name: 'expenses_owner_trip_date_id_idx']
     (owner_id, category_id) [name: 'expenses_owner_category_idx']
+    (creator_account_id, trip_id, id) [name: 'expenses_creator_trip_id_idx']
   }
 
   Note: '''
   CHECK：amount_minor > 0、minor_unit BETWEEN 0 AND 4、item 已 trim 且非空。
+  CHECK revision >= 0。creator_account_id 只由驗證後的操作帳號寫入，
+  建立後不隨付款人、分攤者或修改者而變；舊支出在 migration 回填 owner_id。
+  協作旅行的修改/刪除核對此筆 revision；舊私有旅行的 owner 呼叫依既有
+  API 相容規則處理。owner 可維護全旅行支出；共享帳號僅能維護
+  creator_account_id 等於目前帳號的支出。取得旅行列鎖後重驗權限及適用版本。
   支出日期可在旅行期間之外。客戶端 UUID 撞 PK 回 409 ID_CONFLICT，不回衝突紀錄。
   寫入時檢查可選幣別及其位數；FK 只保證代碼存在。以 BigInt 解析大單位字串，單筆最多 9223372036854775807 最小單位。
   PATCH 在交易中鎖定本人支出，合併後一次驗證/更新；外鍵為旅行與分類歸屬的最終保護。
@@ -467,10 +627,19 @@ Ref: auth.account.user_id > auth.user.id [delete: cascade]
 Ref: trips.owner_id > auth.user.id [delete: restrict]
 Ref: trip_id_reservations.owner_id > auth.user.id [delete: restrict]
 Ref: trip_operation_receipts.owner_id > auth.user.id [delete: restrict]
+Ref: shared_operation_receipts.actor_account_id > auth.user.id [delete: restrict]
 Ref: categories.owner_id > auth.user.id [delete: restrict]
 Ref: trip_thumbnails.(owner_id, trip_id) > trips.(owner_id, id) [delete: restrict]
 Ref: trip_members.(owner_id, trip_id) > trips.(owner_id, id) [delete: restrict]
+Ref: trip_invitations.(owner_id, trip_id) > trips.(owner_id, id) [delete: restrict]
+Ref: trip_shares.(owner_id, trip_id) > trips.(owner_id, id) [delete: restrict]
+Ref: trip_shares.account_id > auth.user.id [delete: restrict]
+Ref: trip_shares.(owner_id, trip_id, invitation_id) > trip_invitations.(owner_id, trip_id, id) [delete: restrict]
+Ref: trip_shares.(owner_id, trip_id, linked_member_id) > trip_members.(owner_id, trip_id, id) [delete: restrict]
+Ref: trip_member_claims.(owner_id, trip_id, share_id) > trip_shares.(owner_id, trip_id, id) [delete: restrict]
+Ref: trip_member_claims.(owner_id, trip_id, member_id) > trip_members.(owner_id, trip_id, id) [delete: cascade]
 Ref: expenses.(owner_id, trip_id) > trips.(owner_id, id) [delete: restrict]
+Ref: expenses.creator_account_id > auth.user.id [delete: restrict]
 Ref: expenses.(owner_id, category_id) > categories.(owner_id, id) [delete: restrict]
 Ref: expenses.(owner_id, trip_id, payer_member_id) > trip_members.(owner_id, trip_id, id) [delete: restrict]
 Ref: expenses.currency_code > currencies.code [delete: restrict]
@@ -510,7 +679,8 @@ Ref: settlement_adjustments.currency_code > currencies.code [delete: restrict]
 // 新增 deleted_at、lifecycle_revision、thumbnail_revision，建 owner+deleted_at 清單索引；
 // 新增 trip_thumbnails（bytea CHECK 1..524288）、trip_operation_receipts、兩個 operation enums。
 // 接收圖片的 10 MiB/25 MP/16384 px 與靜態格式限制由 API 驗證，DB 只保存已轉碼 WebP。
-// 所有旅行子資源普通讀寫均先在 owner scoped 一致快照或旅行列鎖內核對 deleted_at IS NULL；
+// 所有旅行子資源普通讀寫均先在 owner 或有效共享帳號範圍的一致快照、
+// 或旅行列鎖內核對 deleted_at IS NULL 及當下授權；
 // 垃圾桶查證與復原／purge 使用專屬 owner scope。不得讓普通 404 代表單筆支出刪除成功；
 // owner 可藉已存在的 trash 列及 reservation.purged_at 區分 active/trash/purged。
 // 同旅行寫入鎖序：先 trips FOR UPDATE，核對狀態和 expected lifecycle/thumbnail revision，
@@ -534,3 +704,24 @@ Ref: settlement_adjustments.currency_code > currencies.code [delete: restrict]
 // receipt.owner_id 與 reservation.owner_id 仍 FK auth.user，查證必須 owner 篩選。
 // 原操作已成功但較新操作又改變狀態時，receipt 與目前 trip/reservation 分開讀取。
 // 只刪 live application 旅行與圖，不宣稱安全覆寫 WAL、備份或已下載副本。
+// 010 共享 migration：不改已套用 migration。先將既有 expenses.creator_account_id
+// 回填為原 owner_id，補 NOT NULL 與 FK，revision 回填 0 並加非負 CHECK。
+// 先上相容 schema/寫入，再完成回填與 NOT NULL，或使用維護窗口停止舊寫入，
+// 避免舊版程式在回填與約束間插入無 creator 的新支出。
+// 為原 owner 舊支出保留支出建立者，不從付款人或分攤者反推操作者；
+// 支出原 id、owner_id、trip_id、金額、日期、幣別、分類、分攤與還款不變。
+// 新增 invitation/share/claim/receipt 表及同趟複合 FK、partial UNIQUE、
+// 32-byte digest CHECK、狀態 CHECK 與 FK 查詢索引。已加入帳號重新受邀時
+// 建新 invitation/share 列；保留原分享歷史，普通權限只用有效列。
+// 接受邀請時同一交易先以 invitation pending 為據建 share，再設定
+// invitation.accepted_at；share.invitation_id FK 保證來源為同旅行邀請。
+// 所有共享/帳務寫入依 trips FOR UPDATE → 重查授權/狀態與 receipt →
+// 子資源 的固定鎖序；資料庫唯一鍵負責同時接受、同時核准及重送競爭的最後防線。
+// 讀取共享的旅行清單與帳務在一致快照內重驗目前登入帳號及 active 狀態，
+// 不以快取或同行者名稱做資料存取授權。失權後舊請求不能通過交易內權限核對。
+// 010 purge 延伸既有受控旅行整趟清除，在同一交易刪除
+// trip_member_claims → trip_shares → trip_invitations
+// → 原帳務與旅行既定清除順序；共享收據因無 trips FK 保留最小結果。
+// 任何步驟失敗須全回滾。永久刪除後邀請 digest 與帳號/同行者映射不可留存。
+// 需以舊帳本完整歷史、接受/撤回、兩帳號同時認領、退出/重邀、
+// 垃圾桶/復原及 purge 回滾驗證資料相容性與唯一性。

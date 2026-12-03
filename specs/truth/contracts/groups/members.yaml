@@ -7,7 +7,7 @@ members:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 列出旅行的 owner 與同行者
-    description: 只有旅行 owner 可查看，包含停用同行者以辨識歷史紀錄；同行者本身沒有帳號權限。
+    description: 旅行 owner 與有效共享成員可查看，包含停用同行者以辨識歷史紀錄；帳務成員本身沒有帳號權限。
     responses:
       '200':
         description: 完整旅行成員清單。
@@ -20,7 +20,7 @@ members:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行不存在或不屬於目前帳號。
+        description: 旅行不存在或目前帳號無權存取。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
@@ -64,7 +64,7 @@ members:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行不存在或不屬於目前帳號。
+        description: 旅行不存在或目前帳號無權存取。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
@@ -95,7 +95,7 @@ member:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行或成員不存在、非本人或成員不屬於此旅行。
+        description: 旅行或成員不存在、目前帳號無權存取或成員不屬於此旅行。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
@@ -111,7 +111,7 @@ member:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 改名、停用或重新啟用同行者
-    description: owner 成員不可透過此端點改名或停用。停用者保留歷史及名稱，僅排除於新紀錄選取；成功後遞增 accountingRevision。
+    description: 僅 owner 可寫。owner 成員不可透過此端點改名或停用。停用者保留歷史及名稱，僅排除於新紀錄選取；已核准的帳號連結及個人歷史投影持續有效，不因停用而撤銷。成功後遞增 accountingRevision。
     requestBody:
       required: true
       content:
@@ -154,7 +154,7 @@ member:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 刪除未被引用的同行者
-    description: owner 不可刪除；曾被支出、分攤、還款、結清或調整引用者回 409 MEMBER_IN_USE，須改為停用。成功後遞增 accountingRevision。
+    description: owner 不可刪除；曾被支出、分攤、還款、結清、調整或有效共享連結引用者回 409 MEMBER_IN_USE，須改為停用。成功後遞增 accountingRevision。
     responses:
       '204': {description: 刪除成功，無回應本文。}
       '400':
