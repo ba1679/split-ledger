@@ -8,7 +8,7 @@ expenses:
     security:
       - BetterAuthSession: []
     summary: 分頁列出旅行支出
-    description: 只列本人旅行的支出，依 spentOn、id 由新到舊排序；分類名稱取目前名稱，不複製舊字串。
+    description: 列出 owner 或有效共享成員目前可存取旅行的全部支出，依 spentOn、id 由新到舊排序；分類名稱取目前名稱，不複製舊字串。
     parameters:
       - $ref: ../components/parameters.yaml#/PageLimit
       - $ref: ../components/parameters.yaml#/PageCursor
@@ -32,7 +32,7 @@ expenses:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '404':
-        description: 旅行不存在或不屬於目前帳號。
+        description: 旅行不存在或目前帳號無權存取。
         content:
           application/json:
             schema:
@@ -46,6 +46,8 @@ expenses:
   post:
     tags: [expenses]
     operationId: createExpense
+    parameters:
+      - $ref: ../components/parameters.yaml#/ExpenseOperationId
     x-session-required: true
     security:
       - BetterAuthSession: []
@@ -54,8 +56,8 @@ expenses:
       項目、正數金額、幣別、日期必填；分類選填。支出日期可在旅行日期之外。
       日期預設由裝置填入，API 不推測使用者時區。金額依指定幣別位數精確驗證，
       不接受靜默修正。共同支出須同時提供 payerMemberId 與非空、無重複的 shareMemberIds；
-      兩者均省略時沿用 Phase 1A 個人支出請求，解讀為 owner 付款、僅 owner 分攤。
-      指定成員必須同旅行且啟用，付款人可不參與分攤。用戶端產生 UUID 並在結果未確認時保留用於查證。
+      兩者均省略時只有 owner 可沿用 Phase 1A 個人支出請求，解讀為 owner 付款、僅 owner 分攤；共享成員必須明確指定。
+      指定成員必須同旅行且啟用，付款人可不參與分攤；owner 或有效共享成員可建立，creatorAccountId 固定為登入帳號。用戶端產生 UUID 並在結果未確認時保留用於查證。
       成功後帳務 revision 遞增，分攤份額與安排從最新來源精確重算。
     requestBody:
       required: true
@@ -70,6 +72,12 @@ expenses:
           application/json:
             schema:
               $ref: ../components/schemas/expenses.yaml#/Expense
+      '200':
+        description: 同登入帳號以相同操作 UUID 及指紋重送；只回原提交最小收據，不代表目前帳本權限。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/SharingOperationResult
       '400':
         description: 欄位、日期、金額、幣別、位數、無效/停用成員或 Content-Type 不合法；code=VALIDATION_ERROR。
         content:
@@ -89,7 +97,7 @@ expenses:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '409':
-        description: 建立 UUID 已存在，code=ID_CONFLICT；不得把衝突資料回傳給其他帳號；本人垃圾桶旅行回 code=TRIP_TRASHED。
+        description: 建立 UUID 已存在回 ID_CONFLICT，操作 UUID 指紋不同回 OPERATION_ID_CONFLICT；不得把衝突資料回傳給其他帳號；owner 本人垃圾桶旅行回 TRIP_TRASHED，共享成員回 404。
         content:
           application/json:
             schema:
@@ -113,7 +121,7 @@ expense:
     summary: 查看單筆支出
     responses:
       '200':
-        description: 指定旅行中的本人支出。
+        description: 指定可存取旅行中的支出。
         content:
           application/json:
             schema:
@@ -125,13 +133,13 @@ expense:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '404':
-        description: 旅行或支出不存在、不屬於目前帳號，或支出不在指定旅行，均回相同 NOT_FOUND。
+        description: 旅行或支出不存在、目前帳號無權存取，或支出不在指定旅行，均回相同 NOT_FOUND。
         content:
           application/json:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '409':
-        description: 本人旅行在垃圾桶；code=TRIP_TRASHED。普通子資源不可用 404 偽裝操作成功。
+        description: owner 本人旅行在垃圾桶時回 TRIP_TRASHED；共享成員已失去存取權時回 404。
         content:
           application/json:
             schema:
@@ -139,6 +147,9 @@ expense:
   patch:
     tags: [expenses]
     operationId: updateExpense
+    parameters:
+      - $ref: ../components/parameters.yaml#/ExpenseOperationId
+      - $ref: ../components/parameters.yaml#/ExpectedExpenseRevision
     x-session-required: true
     security:
       - BetterAuthSession: []
@@ -150,7 +161,7 @@ expense:
       成功後從權威支出資料重算各受影響幣別總額、旅行筆數與分類使用筆數。
       payerMemberId 省略保留原付款人，shareMemberIds 省略保留原集合；明確提供分攤者時完整取代。
       新指定的成員須同旅行且啟用；僅改其他欄位時可保留既有停用成員歷史關聯。
-      支出及分攤集合在旅行鎖內原子修改並遞增 revision；原有還款與結清事實不改寫。
+      僅 owner 或目前有效共享且為此筆 creatorAccountId 的帳號可修改；共享旅行必須提供預期支出 revision，過期回 EXPENSE_REVISION_CONFLICT。私人 owner 舊請求可省略版本，但提供時一律檢查。支出及分攤集合在旅行鎖內原子修改並遞增支出與帳務 revision；原有還款與結清事實不改寫。
     requestBody:
       required: true
       content:
@@ -159,11 +170,13 @@ expense:
             $ref: ../components/schemas/expenses.yaml#/UpdateExpenseRequest
     responses:
       '200':
-        description: 修改後支出。
+        description: 初次修改成功時回修改後支出；相同操作 UUID 及指紋重送時回原提交最小收據。
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/expenses.yaml#/Expense
+              oneOf:
+                - $ref: ../components/schemas/expenses.yaml#/Expense
+                - $ref: ../components/schemas/sharing.yaml#/SharingOperationResult
       '400':
         description: 欄位、金額、幣別位數、日期或 Content-Type 不合法。
         content:
@@ -189,7 +202,7 @@ expense:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '409':
-        description: 本人旅行在垃圾桶；code=TRIP_TRASHED。普通子資源不可用 404 偽裝操作成功。
+        description: 預期版本過期回 EXPENSE_REVISION_CONFLICT；操作 UUID 指紋不同回 OPERATION_ID_CONFLICT；owner 本人垃圾桶旅行回 TRIP_TRASHED，共享成員回 404。
         content:
           application/json:
             schema:
@@ -197,14 +210,23 @@ expense:
   delete:
     tags: [expenses]
     operationId: deleteExpense
+    parameters:
+      - $ref: ../components/parameters.yaml#/ExpenseOperationId
+      - $ref: ../components/parameters.yaml#/ExpectedExpenseRevision
     x-session-required: true
     security:
       - BetterAuthSession: []
     summary: 刪除單筆支出
-    description: 成功後支出及其分攤貢獻不再列出或計入總額、餘額與安排；已發生的還款與結清歷史保留，旅行帳務 revision 遞增。重複刪除回 404。
+    description: 僅 owner 或目前有效共享且為此筆 creatorAccountId 的帳號可刪除。共享旅行必須提供預期支出 revision，過期回 EXPENSE_REVISION_CONFLICT；私人 owner 舊請求可省略版本，提供時仍檢查。成功後支出及其分攤貢獻不再列出或計入總額、餘額與安排；已發生的還款與結清歷史保留，旅行帳務 revision 遞增。無回執的重複刪除回 404。
     responses:
       '204':
         description: 刪除成功，無回應本文。
+      '200':
+        description: 同登入帳號以相同操作 UUID 及指紋重送；只回原提交最小收據。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/SharingOperationResult
       '400':
         description: DELETE 帶有本文；code=VALIDATION_ERROR。
         content:
@@ -218,7 +240,7 @@ expense:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '404':
-        description: 旅行或支出不存在、不屬於目前帳號，或支出不在此旅行。
+        description: 旅行或支出不存在、目前帳號無權存取，或支出不在此旅行。
         content:
           application/json:
             schema:
@@ -230,7 +252,7 @@ expense:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '409':
-        description: 本人旅行在垃圾桶；code=TRIP_TRASHED。普通子資源不可用 404 偽裝操作成功。
+        description: 預期版本過期回 EXPENSE_REVISION_CONFLICT；操作 UUID 指紋不同回 OPERATION_ID_CONFLICT；owner 本人垃圾桶旅行回 TRIP_TRASHED，共享成員回 404。
         content:
           application/json:
             schema:
@@ -249,17 +271,17 @@ totals:
           type: string
           enum: [all, personal]
           default: all
-        description: personal 僅加總固定 owner 成員實際參與分攤的精確份額；不含純代付、還款或結清調整。省略維持原旅行全部支出總額。
+        description: personal 僅加總觀看者對應帳務成員實際參與分攤的精確份額；未核准認領的共享成員回空陣列；不含純代付、還款或結清調整。省略維持原旅行全部支出總額。
     x-session-required: true
     security:
       - BetterAuthSession: []
     summary: 查看旅行各原幣別總額
     description: |-
-      只加總本人旅行中已保存支出；各幣別分開，不換匯，不用前端已載入的當頁資料代表全帳本。
+      只加總目前可存取旅行中已保存支出；各幣別分開，不換匯，不用前端已載入的當頁資料代表全帳本。
       按 currency_code,minor_unit 使用 SUM(bigint)，以 NUMERIC 整數字串接收，不轉 JS Number。
       同代碼若有不同歷史位數，用 BigInt 升到該幣別最大 minorUnit 再加總；如 12.3 + 1.23 = 13.53。
       群組總額可超過單筆 BIGINT 範圍。修改/刪除後讀取目前結果；沒有支出的幣別不列出。
-      scope=personal 時，在同一唯讀快照內讀取全旅行支出及分攤集合，以 BigInt 有理數逐筆加總 owner 份額，不使用分頁資料或逐筆取整；回傳 ExactAmount。owner 未參與的幣別不列出。
+      scope=personal 時，在同一唯讀快照內讀取全旅行支出及分攤集合，以 BigInt 有理數逐筆加總觀看者對應成員份額，不使用分頁資料或逐筆取整；回傳 ExactAmount。觀看者未參與的幣別不列出。
     responses:
       '200':
         description: 依幣別代碼升序的總額陣列；空旅行回空陣列。
@@ -276,7 +298,7 @@ totals:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '404':
-        description: 旅行不存在或不屬於目前帳號。
+        description: 旅行不存在或目前帳號無權存取。
         content:
           application/json:
             schema:
@@ -298,17 +320,17 @@ expenseAnalysis:
       - BetterAuthSession: []
     summary: 查看當前旅行各幣別的個人與團體分類花費
     description: |-
-      唯讀、無 query 參數及分頁；只在目前 session 為旅行 owner 且旅行為 active 時讀取。
-      於同一 REPEATABLE READ 唯讀快照確認旅行、解析固定 owner 成員，並讀取當前旅行
+      唯讀、無 query 參數及分頁；在目前 session 為旅行 owner 或有效共享成員，且旅行為 active 時讀取。
+      於同一 REPEATABLE READ 唯讀快照確認旅行、解析觀看者的個人帳務成員，並讀取當前旅行
       全部已保存支出、分攤集合及分類目前名稱，包含旅行日期外、清單未載入頁與停用成員的歷史分攤。
       回應一次列出旅行所有仍有支出的幣別，即使該幣別只有他人單人支出、兩張圖都為零。
       同幣別以所有來源支出保存的最大 minorUnit 為共同尺度，先精確加總再呈現；不跨幣別換算。
-      個人圖只加總固定 owner 成員的平均份額，付款人不決定歸屬；團體圖只包含兩人以上
-      分攤的支出，各以原始金額計一次，owner 不必參與。團體總額不是旅行全部支出總額。
+      個人圖只加總觀看者已連結成員的平均份額；未認領時為零，付款人不決定歸屬；團體圖只包含兩人以上
+      分攤的支出，各以原始金額計一次，觀看者不必參與。團體總額不是旅行全部支出總額。
       分類依穩定 ID 關聯目前名稱；沒有分類的支出歸入 null 分組。還款、結算、淨額及
       實付差額均不影響花費。兩圖由同一來源快照產生；分類占比由精確分類金額除以該圖
       精確總額導出，不在 API 回傳已取整的百分比或任何圖表角度。
-      本端點不提供 memberId selector，回應的 ownerMemberId 僅識別本次個人統計對象。
+      本端點不提供 memberId selector，ownerMemberId 保留固定旅行 owner 身分，personalMemberId 識別本次個人統計對象，未認領時為 null。
     responses:
       '200':
         description: 單一來源快照的全旅行分類分析；無任何支出時 currencies 為空陣列。
@@ -323,7 +345,7 @@ expenseAnalysis:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '404':
-        description: 旅行不存在或不屬於目前帳號；code=NOT_FOUND，不揭露他人帳務。
+        description: 旅行不存在或目前帳號無權存取；code=NOT_FOUND，不揭露他人帳務。
         content:
           application/json:
             schema:

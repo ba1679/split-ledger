@@ -7,7 +7,7 @@ repayments:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 列出旅行的實際還款與結清實付
-    description: 只供旅行 owner；依 paidOn、id 由新到舊。切換 Simplify Debts 或修正支出不改寫已發生的付款。
+    description: 供旅行 owner 與有效共享成員唯讀；依 paidOn、id 由新到舊。切換 Simplify Debts 或修正支出不改寫已發生的付款。
     responses:
       '200':
         description: 全部旅行實付事實。
@@ -20,7 +20,7 @@ repayments:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行不存在或不屬目前 owner。
+        description: 旅行不存在或目前帳號無權存取。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
@@ -86,7 +86,7 @@ repayment:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 查證已保存的實付事實
-    description: 包含獨立還款與結清實付；暫時 404 不足以證明先前寫入未發生，不自動重送。
+    description: owner 與有效共享成員可讀，只有 owner 可新增；包含獨立還款與結清實付；暫時 404 不足以證明先前寫入未發生，不自動重送。
     responses:
       '200':
         description: 實付紀錄。
@@ -99,7 +99,7 @@ repayment:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行或實付不存在，或不屬目前 owner。
+        description: 旅行或實付不存在，或目前帳號無權存取。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}

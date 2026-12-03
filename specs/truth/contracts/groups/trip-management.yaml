@@ -419,9 +419,9 @@ activeThumbnailBytes:
     x-session-required: true
     security:
     - BetterAuthSession: []
-    summary: 讀取本人旅行縮圖
-    description: 僅 active 旅行、目前 thumbnailRevision 且 hasThumbnail=true 可讀；URL 只含 UUID 與版本，不含 token／secret；每次驗證 session
-      與 owner。無圖片／舊版本回 404，已 purge 回 404。
+    summary: 讀取可存取的有效旅行縮圖
+    description: owner 與有效共享成員僅可讀 active 旅行、目前 thumbnailRevision 且 hasThumbnail=true 的縮圖；URL 只含 UUID 與版本，不含 token／secret；每次驗證 session
+      與目前有效的旅行存取權。無圖片／舊版本回 404，已 purge 回 404。
     responses:
       '200':
         description: 目前版本的正規化 WebP bytes，不回原圖。
@@ -450,13 +450,13 @@ activeThumbnailBytes:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '404':
-        description: 旅行／縮圖不存在、非本人、已 purge 或版本非目前值；code=NOT_FOUND。
+        description: 旅行／縮圖不存在、目前帳號無權存取、已 purge 或版本非目前值；code=NOT_FOUND。
         content:
           application/json:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '409':
-        description: 本人旅行在垃圾桶；code=TRIP_TRASHED，請使用垃圾桶縮圖路徑。
+        description: owner 本人旅行在垃圾桶時 code=TRIP_TRASHED，請使用垃圾桶縮圖路徑；共享成員回 404。
         content:
           application/json:
             schema:

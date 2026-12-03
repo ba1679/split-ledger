@@ -2,7 +2,7 @@ TripId:
   name: tripId
   in: path
   required: true
-  description: 旅行識別；不存在或非本人旅行均回應 404。
+  description: 旅行識別；不存在或目前登入者沒有對此旅行的必要權限均回應 404。各操作的讀寫權限另行限定。
   schema:
     type: string
     format: uuid
@@ -50,7 +50,7 @@ ExpenseId:
   name: expenseId
   in: path
   required: true
-  description: 支出識別；必須屬於路徑指定的本人旅行。
+  description: 支出識別；必須屬於路徑指定且登入帳號有權存取的旅行。
   schema:
     type: string
     format: uuid
@@ -112,3 +112,59 @@ PageCursor:
   schema:
     type: string
     minLength: 1
+InvitationId:
+  name: invitationId
+  in: path
+  required: true
+  description: 邀請 UUID；只有旅行 owner 可管理。
+  schema:
+    type: string
+    format: uuid
+ShareId:
+  name: shareId
+  in: path
+  required: true
+  description: 本次加入產生的共享關係 UUID；重新加入後使用新的識別。
+  schema:
+    type: string
+    format: uuid
+ClaimId:
+  name: claimId
+  in: path
+  required: true
+  description: 旅行內認領申請 UUID；只有 owner 可做審核操作。
+  schema:
+    type: string
+    format: uuid
+SharedOperationId:
+  name: X-Operation-Id
+  in: header
+  required: true
+  description: 本次共享命令的 UUID；同一登入帳號、同一 UUID 與同一請求指紋的重送回原結果。此參數供無本文的撤回／移除命令。
+  schema:
+    type: string
+    format: uuid
+SharedOperationIdPath:
+  name: operationId
+  in: path
+  required: true
+  description: 原操作者用於查證已提交共享或協作命令的 UUID；不授予帳本權限。
+  schema:
+    type: string
+    format: uuid
+ExpectedExpenseRevision:
+  name: X-Expected-Expense-Revision
+  in: header
+  required: false
+  description: 發出修改／刪除時所讀到的單筆支出 revision。已有有效共享關係的旅行由 owner 與共享成員寫入時皆必填；沒有有效共享的私人旅行中 owner 舊呼叫可省略。傳入時一律核對，版本過期回 409 EXPENSE_REVISION_CONFLICT。
+  schema:
+    type: string
+    pattern: '^(?:0|[1-9][0-9]*)$'
+ExpenseOperationId:
+  name: X-Operation-Id
+  in: header
+  required: false
+  description: 支出寫入的操作 UUID。已有有效共享關係的旅行由 owner 或共享成員寫入時必填，並以原登入帳號與請求指紋儲存最小收據；私人旅行舊 owner 呼叫可省略。相同 UUID 不同指紋回 409 OPERATION_ID_CONFLICT。
+  schema:
+    type: string
+    format: uuid

@@ -1,7 +1,7 @@
 Trip:
   type: object
   additionalProperties: false
-  required: [id, name, startDate, endDate, expenseCount, ownerMemberId, simplifyDebts, accountingRevision, lifecycleRevision, thumbnailRevision, hasThumbnail, createdAt, updatedAt]
+  required: [id, name, startDate, endDate, expenseCount, ownerMemberId, access, simplifyDebts, accountingRevision, lifecycleRevision, thumbnailRevision, hasThumbnail, createdAt, updatedAt]
   properties:
     id:
       type: string
@@ -26,6 +26,8 @@ Trip:
       type: string
       format: uuid
       description: 本旅行 owner 的固定帳務成員 ID；不是帳號或權限授權。
+    access:
+      $ref: ./sharing.yaml#/MyTripAccess
     simplifyDebts:
       type: boolean
       description: 此旅行保存的付款建議模式；不改寫支出或還款。

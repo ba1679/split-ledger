@@ -1,0 +1,189 @@
+Invitation:
+  type: object
+  additionalProperties: false
+  required: [id, tripId, invitedEmail, state, createdAt, acceptedAt, revokedAt]
+  description: 僅旅行 owner 可列出的邀請摘要；不包含邀請 token 或完整連結。
+  properties:
+    id: {type: string, format: uuid}
+    tripId: {type: string, format: uuid}
+    invitedEmail: {type: string, format: email}
+    state: {type: string, enum: [pending, accepted, revoked]}
+    createdAt: {$ref: ./shared.yaml#/IsoTimestamp}
+    acceptedAt:
+      type: string
+      format: date-time
+      nullable: true
+    revokedAt:
+      type: string
+      format: date-time
+      nullable: true
+InvitationList:
+  type: object
+  additionalProperties: false
+  required: [items]
+  properties:
+    items:
+      type: array
+      items: {$ref: '#/Invitation'}
+CreateInvitationRequest:
+  type: object
+  additionalProperties: false
+  required: [id, token, invitedEmail, operationId]
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: 客戶端保留的邀請 UUID，重送同一操作時不更換。
+    token:
+      type: string
+      minLength: 32
+      description: 客戶端產生的高熵不透明邀請憑證；伺服端只保存摘要。客戶端保留原值以構成並複製連結；不得記入普通查詢回應或日誌。
+    invitedEmail:
+      type: string
+      format: email
+      description: 預計接受邀請的 Google 帳號電子郵件。伺服端比對受信任的登入身分。
+    operationId: {type: string, format: uuid}
+InvitationPreview:
+  type: object
+  additionalProperties: false
+  required: [tripId, tripName, state]
+  description: 僅指定 Google 帳號可得的邀請預覽；尚未接受時不帶帳務或縮圖。
+  properties:
+    tripId: {type: string, format: uuid}
+    tripName: {type: string}
+    state: {type: string, enum: [pending, accepted]}
+InvitationTokenRequest:
+  type: object
+  additionalProperties: false
+  required: [token]
+  description: 前端從邀請連結 fragment 讀取 token，僅以 HTTPS JSON 本文傳送；不放在 URL、OAuth callback、分析事件或日誌。
+  properties:
+    token:
+      type: string
+      minLength: 32
+AcceptInvitationRequest:
+  type: object
+  additionalProperties: false
+  required: [token, operationId]
+  properties:
+    token:
+      type: string
+      minLength: 32
+    operationId: {type: string, format: uuid}
+TripShare:
+  type: object
+  additionalProperties: false
+  required: [id, tripId, accountId, accountName, invitedEmail, linkedMemberId, joinedAt]
+  description: 有效的旅行共享關係。退出或移除後不再列入有效清單；本人與 owner 的讀取視角不同。
+  properties:
+    id: {type: string, format: uuid}
+    tripId: {type: string, format: uuid}
+    accountId:
+      type: string
+      description: 旅帳內部穩定帳號 ID；權限根據此值，不能僅憑電子郵件或同行者名稱推導。
+    accountName: {type: string}
+    invitedEmail: {type: string, format: email}
+    linkedMemberId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 未核准認領前為 null；連到原有旅行同行者後才用於個人帳務。
+    joinedAt: {$ref: ./shared.yaml#/IsoTimestamp}
+TripShareList:
+  type: object
+  additionalProperties: false
+  required: [items]
+  properties:
+    items:
+      type: array
+      items: {$ref: '#/TripShare'}
+MyTripAccess:
+  type: object
+  additionalProperties: false
+  required: [role, linkedMemberId, activeShareId]
+  description: 目前登入者於 active 旅行的角色與個人帳務身分，不含其他帳號資料。
+  properties:
+    role: {type: string, enum: [owner, collaborator]}
+    linkedMemberId:
+      type: string
+      format: uuid
+      nullable: true
+      description: owner 為固定 ownerMemberId，尚未認領的共享成員為 null。
+    activeShareId:
+      type: string
+      format: uuid
+      nullable: true
+      description: owner 為 null；共享成員為目前有效的共享關係識別。
+Claim:
+  type: object
+  additionalProperties: false
+  required: [id, tripId, shareId, claimantAccountId, memberId, state, createdAt, decidedAt]
+  properties:
+    id: {type: string, format: uuid}
+    tripId: {type: string, format: uuid}
+    shareId:
+      type: string
+      format: uuid
+      description: 本輪接受邀請產生的共享關係；舊共享關係的未決申請不可繼承。
+    claimantAccountId: {type: string}
+    memberId: {type: string, format: uuid}
+    state: {type: string, enum: [pending, approved, rejected, cancelled]}
+    createdAt: {$ref: ./shared.yaml#/IsoTimestamp}
+    decidedAt:
+      type: string
+      format: date-time
+      nullable: true
+ClaimList:
+  type: object
+  additionalProperties: false
+  required: [items]
+  description: 擁有者可見本旅行申請，共享成員僅可見自己的申請。
+  properties:
+    items:
+      type: array
+      items: {$ref: '#/Claim'}
+CreateClaimRequest:
+  type: object
+  additionalProperties: false
+  required: [id, memberId, operationId]
+  properties:
+    id: {type: string, format: uuid}
+    memberId: {type: string, format: uuid}
+    operationId: {type: string, format: uuid}
+SharingCommandRequest:
+  type: object
+  additionalProperties: false
+  required: [operationId]
+  properties:
+    operationId: {type: string, format: uuid}
+SharingOperationResult:
+  type: object
+  additionalProperties: false
+  required: [operationId, kind, committedAt, resourceId]
+  description: 原操作的最小成功事實，僅供原操作者查證。與目前帳本授權分開判定，不含旅行名稱、邀請 token、個人資料或帳務內容。
+  properties:
+    operationId: {type: string, format: uuid}
+    kind:
+      type: string
+      enum: [create_invitation, revoke_invitation, accept_invitation, end_share, create_claim, approve_claim, reject_claim, create_expense, update_expense, delete_expense]
+    committedAt: {$ref: ./shared.yaml#/IsoTimestamp}
+    resourceId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 邀請、共享、認領或支出 UUID；退出與刪除操作可為 null。
+ClaimableMember:
+  type: object
+  additionalProperties: false
+  required: [id, name]
+  properties:
+    id: {type: string, format: uuid}
+    name: {type: string}
+ClaimableMemberList:
+  type: object
+  additionalProperties: false
+  required: [items]
+  properties:
+    items:
+      type: array
+      items: {$ref: '#/ClaimableMember'}
