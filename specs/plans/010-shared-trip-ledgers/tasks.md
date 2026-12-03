@@ -45,18 +45,21 @@
 
 **Goal** 建立產品與測試共用的入口及骨架。
 
-- [ ] T001 建立資料和 API 型別落點
+- [X] T001 建立資料和 API 型別落點
   - Read `truth-delta.md` 的 /data-plan 與 /api-plan、`specs/truth/data/data-model.dbml`、`apps/api/src/db/{schema,auth-schema,migrate}.ts`、`apps/api/src/app.ts` 與 `apps/api/src/modules/splitting/trip-scope.ts`。
   - 只做：確認共享模組的依賴注入、操作者與擁有者的型別邊界、操作回執與權限入口的落點。必要時加入不改變現有行為的型別／骨架。
   - 不做：新增正式 migration、掛上可用共享路由、改寫授權、交易及帳務。
-- [ ] T002 建立多帳號共用測試骨架
+  - Evidence: 沿用 `buildApp` 的同一 DB／Auth 依賴注入，後續共享 路由在同一註冊區接入。授權從 `trip-scope.ts` 延伸，行為層保留登入操作者和旅行 owner 各自識別。收據由 sharing 寫入交易擁有，正式 schema 交 T144。現有接點足夠，未增加空的產品 module。Node 24.22.2 的 API typecheck 通過，現有 ignore 已涵蓋生成檔與證據。
+- [X] T002 建立多帳號共用測試骨架
   - Read `apps/api/tests/support/{fixtures,database,seed,world,google}.ts`、`apps/api/tests/support/splitting/access-fixture.ts`、`apps/api/tests/support/trip-management/access-fixture.ts`、`apps/web/tests/support/fixtures.ts`。
   - 只做：建立共享測試 context、每帳號對應 session／瀏覽器 context、權威資料與快照 helper 的入口，沿用既有隔離 DB 與 teardown。
   - 不做：寫任一句 Arrange／Act／Assert、建立試用產品路由、用假授權或影子 schema 讓本輪案例過關。
-- [ ] T003 固定 B 類 Web 的測試及產品落點
+  - Evidence: `LedgerWorld.sharing.invitations` 按案例隔離邀請 ID 與 token。多帳號使用現有 `world.users`、`seedIdentity`、`seedSession`、瀏覽器 context 與隔離 DB。API `fixtures.spec.ts` 通過 1/1。
+- [X] T003 固定 B 類 Web 的測試及產品落點
   - Read `apps/web/src/app/App.tsx`、`apps/web/src/features/expenses/ExpenseForm.tsx`、`apps/web/src/features/trips/TripLedger.tsx`、`apps/web/src/features/expenses/analysis/TripExpenseAnalysis.tsx`、`apps/web/tests/support/{fixtures,expense-helpers}.ts` 與 `dsl-refine-review.md`。
   - 只做：預留共用表單／閱讀的測試 context 及既有手機與語系選項的接線。線上流程沿原 route 與元件。
   - 不做：新增共享導航、未連結提示、衝突或待查證畫面，亦不決定共享分類集合。
+  - Evidence: 既有 `browser.ts` 的具名登入、`expense-helpers.ts`、`fixtures.ts` 的 browser locale/viewport 與現有 App routes 足以承接 B 類，不新增重複骨架。Chromium 既有手機支出表單 smoke 通過 1/1。
 
 ## Phase 3: Test Alignment & Implementation
 
@@ -86,50 +89,89 @@ T004–T129 依賴 T001–T002。入口為 API project。
 
 **範圍** `specs/truth/features/backend/sharing/旅行邀請與授權.feature` 的全部規則。權威為 `specs/truth/features/backend/sharing/dsl.md`。新增 StepDef 落點 `apps/api/tests/steps/sharing/`，重用 `apps/api/tests/support/{google,seed,world}.ts`。同模組三份 feature 的共用句以第一次列出的 ID 為準。
 
-- [ ] T004 [P] [BDD-RED] `Given 甲擁有尚未與乙共享的日本旅行`
-- [ ] T005 [P] [BDD-RED] `When 甲為乙建立日本旅行邀請`
-- [ ] T006 [P] [BDD-RED] `Then 只保存一份指定乙的待接受邀請`
-- [ ] T007 [P] [BDD-RED] `Given 甲已為乙的 Google 帳號建立日本旅行的待接受邀請`
-- [ ] T008 [P] [BDD-RED] `When 甲查閱日本旅行邀請清單`
-- [ ] T009 [P] [BDD-RED] `Then 邀請清單包含指定乙的待接受摘要`
-- [ ] T010 [P] [BDD-RED] `When 帳號"{帳號}"預覽日本旅行的原邀請`
-- [ ] T011 [P] [BDD-RED] `Then 原邀請預覽的結果為"{預覽結果}"`
-- [ ] T012 [P] [BDD-RED] `Given 乙已接受日本旅行邀請且使用同一 Google 帳號的另一個 session`
-- [ ] T013 [P] [BDD-RED] `When 乙以同一 Google 帳號重新登入後預覽已接受邀請`
-- [ ] T014 [P] [BDD-RED] `Then 原邀請指向同一趟已加入的旅行`
-- [ ] T015 [P] [BDD-RED] `When 帳號"{帳號}"接受日本旅行的原邀請`
-- [ ] T016 [P] [BDD-RED] `Then 接受原邀請的結果為"{接受結果}"`
-- [ ] T017 [P] [BDD-RED] `When 甲撤回日本旅行的原邀請`
-- [ ] T018 [P] [BDD-RED] `Then 待接受邀請變成已撤回且沒有共享關係`
-- [ ] T019 [P] [BDD-RED] `Given 乙的日本旅行邀請已被撤回`
-- [ ] T020 [P] [BDD-RED] `When 乙預覽已撤回的日本旅行邀請`
-- [ ] T021 [P] [BDD-RED] `Then 預覽回覆邀請不可用且沒有帳本資料`
-- [ ] T022 [P] [BDD-RED] `When 乙嘗試接受已撤回的日本旅行邀請`
-- [ ] T023 [P] [BDD-RED] `Then 已撤回邀請拒絕接受且未新增任何共享關係`
+- [X] T004 [P] [BDD-RED] `Given 甲擁有尚未與乙共享的日本旅行`
+  - Evidence: 聚焦真 PostgreSQL 的原 Given，通過 1/1。沿用兩個獨立登入帳號及 owner 旅行，為下一步保存操作前的邀請 UUID 和 token。
+- [X] T005 [P] [BDD-RED] `When 甲為乙建立日本旅行邀請`
+  - Evidence: 原 Given–When 聚焦案例可執行，送出一次真實 POST。舊 API 回 404，產品契約斷言由 T006 接續。證據 `checks/T005.log`。
+- [X] T006 [P] [BDD-RED] `Then 只保存一份指定乙的待接受邀請`
+  - Evidence: 完整來源案例已綁定，對現有 API 以預期 201、實際 404 觸發產品 RED。後續斷言比對最小回應、SHA-256 摘要、唯一待接受邀請及無 share。證據 `checks/T006.log`。
+- [X] T007 [P] [BDD-RED] `Given 甲已為乙的 Google 帳號建立日本旅行的待接受邀請`
+  - Evidence: 來源案例經合成 Google provider 完成兩個真登入 session 與同行者前態，在缺 trip_invitations 的明確 migration 斷言進入預期 RED。證據 `checks/T007.log`。
+- [X] T008 [P] [BDD-RED] `When 甲查閱日本旅行邀請清單`
+  - Evidence: 原案例已綁定，在 migration 前態 RED。以同一 Given 的已存在 owner 旅行替代待接受資料，隔離執行並核對單次真 GET；舊 API 尚無路由。證據 `checks/T008.log`、`checks/T008-act.log`。
+- [X] T009 [P] [BDD-RED] `Then 邀請清單包含指定乙的待接受摘要`
+  - Evidence: 原案例已綁定，前態等 migration。隔離到既有旅行執行 Then 時如預期以 200 對 404 進入產品 RED；斷言固定待接受投影且排除額外憑證欄位。證據 `checks/T009.log`、`checks/T009-assert.log`。
+- [X] T010 [P] [BDD-RED] `When 帳號"{帳號}"預覽日本旅行的原邀請`
+  - Evidence: 兩個來源情境已綁定，均進入 migration RED。以已存在的乙 session 隔離執行一次預覽 POST，舊 API 尚無端點。證據 `checks/T010.log`、`checks/T010-act.log`。
+- [X] T011 [P] [BDD-RED] `Then 原邀請預覽的結果為"{預覽結果}"`
+  - Evidence: 來源 outline 的兩個分支皆已綁定。在隔離執行乙分支時取得預期 200／實際 404 的產品 RED。核對安全投影及資料不變的斷言已加入。證據 `checks/T011.log`、`checks/T011-assert.log`。
+- [X] T012 [P] [BDD-RED] `Given 乙已接受日本旅行邀請且使用同一 Google 帳號的另一個 session`
+  - Evidence: 來源案例驗同一穩定帳號下取得不同 Google 登入 session，再進入缺共享表的預期 RED。邀請與共享 fixture 用同一 SQL 交易單位建立。證據 `checks/T012.log`。
+- [X] T013 [P] [BDD-RED] `When 乙以同一 Google 帳號重新登入後預覽已接受邀請`
+  - Evidence: 原案例已綁定。獨立保留第二個真 session 而省略尚不存在的共享資料前態時，已執行唯一預覽 POST。證據 `checks/T013.log`、`checks/T013-act.log`。
+- [X] T014 [P] [BDD-RED] `Then 原邀請指向同一趟已加入的旅行`
+  - Evidence: 原案例已生成；用第二個 session 隔離執行時，Then 得到預期 200／實際 404 的產品 RED。斷言查原旅行、回應不快取及唯一授權。證據 `checks/T014.log`、`checks/T014-assert.log`。
+- [X] T015 [P] [BDD-RED] `When 帳號"{帳號}"接受日本旅行的原邀請`
+  - Evidence: 兩個來源情境均完成生成及綁定，其第一個 RED 是待接受前態缺共享表。Act 保存原授權快照並使用該列帳號送唯一 POST，需 T144 才能走到 snapshot／Act。證據 `checks/T015.log`。
+- [X] T016 [P] [BDD-RED] `Then 接受原邀請的結果為"{接受結果}"`
+  - Evidence: 來源案例和兩個 Then 分支均已綁定。在真 DB 的 migration 前態均為預期 RED，保留後續重跑。斷言驗成功的登入帳號、原邀請、唯一授權與拒絕後原快照。證據 `checks/T016.log`。
+- [X] T017 [P] [BDD-RED] `When 甲撤回日本旅行的原邀請`
+  - Evidence: 原案例已綁定；隔離執行已送一次帶 owner session、可信 Origin 和操作 UUID 的真 DELETE。證據 `checks/T017.log`、`checks/T017-act.log`。
+- [X] T018 [P] [BDD-RED] `Then 待接受邀請變成已撤回且沒有共享關係`
+  - Evidence: 原案例已生成；隔離執行 Then 時得到預期 204／實際 404 的產品 RED。後續斷言核對原邀請撤回時間、未接受與無共享關係。證據 `checks/T018.log`、`checks/T018-assert.log`。
+- [X] T019 [P] [BDD-RED] `Given 乙的日本旅行邀請已被撤回`
+  - Evidence: 兩個來源案例皆已綁定並執行到缺共享表的 RED。fixture 先核對 Google 身分及原邀請 token，具備撤回資料和寫入前快照。證據 `checks/T019.log`。
+- [X] T020 [P] [BDD-RED] `When 乙預覽已撤回的日本旅行邀請`
+  - Evidence: 原案例已綁定，在 migration 前態 RED。隔離驗證執行原 token 的真預覽 POST。證據 `checks/T020.log`、`checks/T020-act.log`。
+- [X] T021 [P] [BDD-RED] `Then 預覽回覆邀請不可用且沒有帳本資料`
+  - Evidence: 原案例可生成；隔離執行 Then 得到預期 409／實際 404。斷言包含 INVITATION_UNAVAILABLE、無帳務欄位及前後快照一致。證據 `checks/T021.log`、`checks/T021-assert.log`。
+- [X] T022 [P] [BDD-RED] `When 乙嘗試接受已撤回的日本旅行邀請`
+  - Evidence: 原案例的 Act 已綁定。隔離驗證以乙 session、原 token 及新操作 UUID 送一次真 POST。證據 `checks/T022.log`、`checks/T022-act.log`。
+- [X] T023 [P] [BDD-RED] `Then 已撤回邀請拒絕接受且未新增任何共享關係`
+  - Evidence: 原案例已綁定，隔離執行 Then 得到預期 409／實際 404。資料庫以原撤回快照驗證未重新加入及無部分提交。證據 `checks/T023.log`、`checks/T023-assert.log`。
 
 #### API 旅行與帳務隔離
 
 **範圍** `specs/truth/features/backend/account/旅行共享存取隔離.feature` 的全部規則。權威為 `specs/truth/features/backend/account/dsl.md`。沿用 `apps/api/tests/steps/account/phase-1b/`、`apps/api/tests/support/splitting/{access-fixture,unauthorized-rejection}.ts` 與 `apps/api/tests/support/trip-management/{access-fixture,access-result}.ts` 的權威快照及請求。
 
-- [ ] T024 [P] [BDD-RED] `Given 甲擁有含帳務資料的日本旅行與另一趟台南旅行`
-- [ ] T025 [P] [BDD-RED] `Given 乙只有日本旅行的有效共享權限`
-- [ ] T026 [P] [BDD-RED] `When 乙查閱日本旅行的"{帳務資源}"`
-- [ ] T027 [P] [BDD-RED] `Then 共享讀取回傳日本旅行的"{帳務資源}"`
-- [ ] T028 [P] [BDD-RED] `Given 日本旅行另有一筆已結束的共享`
-- [ ] T029 [P] [BDD-RED] `When 甲列出日本旅行的共享成員`
-- [ ] T030 [P] [BDD-RED] `Then 共享成員清單只有一筆乙的有效權限`
-- [ ] T031 [P] [BDD-RED] `Given 甲在日本旅行已登記小美對甲 JPY 100 還款`
-- [ ] T032 [P] [BDD-RED] `When 乙重新查閱已登記還款的"{還款資料}"`
-- [ ] T033 [P] [BDD-RED] `Then 讀取"{還款資料}"反映原還款`
-- [ ] T034 [P] [BDD-RED] `Given 甲與乙共享的日本旅行中小美尚欠甲 JPY 500`
-- [ ] T035 [P] [BDD-RED] `When 甲在日本旅行登記小美向甲還款 JPY 100`
-- [ ] T036 [P] [BDD-RED] `Then 帳本新增一筆獨立還款且小美尚欠甲 JPY 400`
-- [ ] T037 [P] [BDD-RED] `Given 日本旅行對目前登入者的關係為"{關係}"`
-- [ ] T038 [P] [BDD-RED] `When 目前登入者查閱自己的旅行清單`
-- [ ] T039 [P] [BDD-RED] `Then 清單中日本旅行的筆數為"{筆數}"`
-- [ ] T040 [P] [BDD-RED] `Given 讀取目標的共享情境為"{隔離情境}"`
-- [ ] T041 [P] [BDD-RED] `When 目前登入者直接讀取受保護的"{資源}"`
-- [ ] T042 [P] [BDD-RED] `Then 受保護資源回覆找不到且不揭露原內容`
+- [X] T024 [P] [BDD-RED] `Given 甲擁有含帳務資料的日本旅行與另一趟台南旅行`
+  - Evidence: 來源 Given 聚焦執行通過 1/1。兩趟旅帳使用真 API 保存的支出、還款及結清，DB 驗原始資料與獨立登入。證據 `checks/T024.log`。
+- [X] T025 [P] [BDD-RED] `Given 乙只有日本旅行的有效共享權限`
+  - Evidence: 代表來源案例可生成，在真 DB 前態驗到共享 migration 尚未加入。已準備同旅行的 accepted invitation 與唯一 share 交易，包含其他旅行與丙無有效共享的權威斷言。證據 `checks/T025.log`。
+- [X] T026 [P] [BDD-RED] `When 乙查閱日本旅行的"{帳務資源}"`
+  - Evidence: 來源讀取矩陣的路徑已綁定，代表案例進入 migration RED。以乙 session 對既有旅行隔離驗證，送出單次詳情 GET。證據 `checks/T026.log`、`checks/T026-act.log`。
+- [X] T027 [P] [BDD-RED] `Then 共享讀取回傳日本旅行的"{帳務資源}"`
+  - Evidence: 代表讀取已生成，在原來源為 migration RED；隔離執行詳情 Then 得到預期 200／實際 404。保留十種授權資源之原身份、金額、時序或內容斷言。證據 `checks/T027.log`、`checks/T027-assert.log`。
+- [X] T028 [P] [BDD-RED] `Given 日本旅行另有一筆已結束的共享`
+  - Evidence: 獨立執行已結束共享的 Given，在相同真 DB 得到明確 migration RED。前態對照為丙的 ended 關係，保存其 share ID。證據 `checks/T028.log`。
+- [X] T029 [P] [BDD-RED] `When 甲列出日本旅行的共享成員`
+  - Evidence: 原共享資料對照等 migration。使用已有旅行的 owner session 隔離實際 GET 分享清單，確認請求只送一次。證據 `checks/T029-act.log`。
+- [X] T030 [P] [BDD-RED] `Then 共享成員清單只有一筆乙的有效權限`
+  - Evidence: 隔離執行 Then 得到預期 200／實際 404 的產品 RED。有效回應完整比對乙的穩定授權識別與未認領狀態，排除已結束的丙。證據 `checks/T030-assert.log`。
+- [X] T031 [P] [BDD-RED] `Given 甲在日本旅行已登記小美對甲 JPY 100 還款`
+  - Evidence: 用真 DB 隔離驗證來源 fixture 通過。已有原 JPY 100 獨立實付，未重演目標讀取或新增第二筆。證據 `checks/T031.log`。
+- [X] T032 [P] [BDD-RED] `When 乙重新查閱已登記還款的"{還款資料}"`
+  - Evidence: 隔離驗證兩個 outline 分支均可執行。各自使用乙 session 發單一真 GET 到還款清單或結算，授權前態等 T144。證據 `checks/T032-act.log`。
+- [X] T033 [P] [BDD-RED] `Then 讀取"{還款資料}"反映原還款`
+  - Evidence: 代表 Then 已綁定並得到現有私有 API 的 404 產品 RED。兩分支以原實付／目前餘額核對。證據 `checks/T033-assert.log`。
+- [X] T034 [P] [BDD-RED] `Given 甲與乙共享的日本旅行中小美尚欠甲 JPY 500`
+  - Evidence: 原案例以真 API 保存唯一 JPY 1000 均分支出，建立共享時出現預期缺表 RED。保留兩端識別、來源與帳務 revision。證據 `checks/T034.log`。
+- [X] T035 [P] [BDD-RED] `When 甲在日本旅行登記小美向甲還款 JPY 100`
+  - Evidence: 來源 Given–When 完整綁定。真 DB 已寫入合法欠款；共享前態是預期 migration RED，保留 Act 供遷移後真實重跑。證據 `checks/T035.log`。
+- [X] T036 [P] [BDD-RED] `Then 帳本新增一筆獨立還款且小美尚欠甲 JPY 400`
+  - Evidence: 來源案例所有步驟均可生成，真 DB 於新增共享表前態為 RED。Then 查一筆權威實付與 revision，再讀 JPY 400 結算。證據 `checks/T036.log`。
+- [X] T037 [P] [BDD-RED] `Given 日本旅行對目前登入者的關係為"{關係}"`
+  - Evidence: 代表 active 情境以既有資料進入明確 migration RED。依 Examples 保存不同帳號、授權及旅行狀態；永久刪除使用正式生命週期命令。證據 `checks/T037.log`。
+- [X] T038 [P] [BDD-RED] `When 目前登入者查閱自己的旅行清單`
+  - Evidence: 以原案例的乙登入與旅行資料隔離執行一次真實清單 GET。原授權前態在 migration 後重跑。證據 `checks/T038-act.log`。
+- [X] T039 [P] [BDD-RED] `Then 清單中日本旅行的筆數為"{筆數}"`
+  - Evidence: 代表正向案例以真清單進入預期一筆、實際零筆的產品 RED。已有無重複、其他旅行隔離與 collaborator 投影斷言。證據 `checks/T039-assert.log`。
+- [X] T040 [P] [BDD-RED] `Given 讀取目標的共享情境為"{隔離情境}"`
+  - Evidence: 代表待接受案例可生成且達到真 DB migration RED。共用原旅行狀態安排，保存兩旅行在請求前的帳務與共享資料。證據 `checks/T040.log`。
+- [X] T041 [P] [BDD-RED] `When 目前登入者直接讀取受保護的"{資源}"`
+  - Evidence: 代表案例用乙登入向甲旅行發單次真 GET。其餘路徑沿來源 target 映射，於整檔 review 產生並核對。證據 `checks/T041-act.log`。
+- [X] T042 [P] [BDD-RED] `Then 受保護資源回覆找不到且不揭露原內容`
+  - Evidence: 原案例前態為 migration RED。隔離執行時，既有 API 已通過 404 與無資料外露的斷言，再於新版共享快照的缺表斷言進入 RED。證據 `checks/T042.log`、`checks/T042-assert.log`。
 - [ ] T043 [P] [BDD-RED] `When 乙嘗試日本旅行的擁有者操作"{操作}"`
 - [ ] T044 [P] [BDD-RED] `Then 擁有者操作被拒且相關設定或帳務未變更`
 
