@@ -1,6 +1,6 @@
 import { managementSnapshot } from '../../support/trip-management/baseline.js';
 import { snapshotSplittingSources } from '../../support/splitting/expense-fixture.js';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { LedgerWorld } from '../../support/world.js';
 import { body, status } from '../../support/backend.js';
 import { expect, Given, Then, When } from '../../support/fixtures.js';
@@ -414,4 +414,76 @@ Then('受保護資源回覆找不到且不揭露原內容', async ({ world }) =>
 
   const after = await snapshotAccessSources(world);
   expect(after).toEqual(world.get('sharing:isolation-before'));
+});
+
+When('乙嘗試日本旅行的擁有者操作{string}', async ({ world }, operation: string) => {
+  const japan = world.get<SharedLedgerRecords>('sharing:日本旅行');
+  const root = `/api/trips/${japan.trip.id}`;
+  const id = randomUUID();
+  const operationId = randomUUID();
+  const commands: Record<string, {
+    method: 'PATCH' | 'POST' | 'DELETE';
+    suffix: string;
+    data?: Record<string, unknown>;
+  }> = {
+    旅行設定: { method: 'PATCH', suffix: '', data: { name: '共享成員改名測試' } },
+    簡化結算: { method: 'PATCH', suffix: '', data: { simplifyDebts: true } },
+    管理同行者: { method: 'POST', suffix: '/members', data: { id, name: '新同行者' } },
+    管理邀請: {
+      method: 'POST',
+      suffix: '/invitations',
+      data: {
+        id,
+        invitedEmail: world.users.get('丙')!.email,
+        token: randomBytes(32).toString('base64url'),
+        operationId,
+      },
+    },
+    移除成員: {
+      method: 'DELETE',
+      suffix: `/shares/${world.get<string>('sharing:乙-share')}`,
+    },
+    登記還款: {
+      method: 'POST',
+      suffix: '/repayments',
+      data: {
+        id,
+        payerMemberId: japan.companionId,
+        payeeMemberId: japan.ownerMemberId,
+        amount: '100',
+        currencyCode: 'JPY',
+        paidOn: '2027-03-13',
+      },
+    },
+    結清: {
+      method: 'POST',
+      suffix: '/settlements',
+      data: {
+        id,
+        repaymentId: randomUUID(),
+        arrangementKey: japan.yenArrangement.key,
+        accountingRevision: japan.accountingRevision,
+        debtorMemberId: japan.companionId,
+        creditorMemberId: japan.ownerMemberId,
+        currencyCode: japan.yenArrangement.currencyCode,
+        expectedAmount: japan.yenArrangement.amount,
+        paidAmount: '400',
+        paidOn: '2027-03-13',
+      },
+    },
+  };
+  expect(Object.hasOwn(commands, operation)).toBe(true);
+  const { method, suffix, data } = commands[operation]!;
+  const origin = world.get<string>('webOrigin');
+  world.set('sharing:owner-operation-before', await snapshotAccessSources(world));
+
+  world.response = await world.api.fetch(root + suffix, {
+    method,
+    headers: {
+      cookie: world.users.get('乙')!.cookie,
+      origin,
+      ...(method === 'DELETE' ? { 'X-Operation-Id': operationId } : {}),
+    },
+    ...(data === undefined ? {} : { data }),
+  });
 });
