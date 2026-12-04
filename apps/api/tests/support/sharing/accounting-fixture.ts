@@ -7,6 +7,11 @@ import { callApi, seedCategory, seedTrip } from '../seed.js';
 import { snapshotSplittingSources } from '../splitting/expense-fixture.js';
 import type { LedgerWorld } from '../world.js';
 
+interface SettlementFixtureView {
+  accountingRevision: string;
+  arrangements: { key: string; currencyCode: string; amount: ExactAmount }[];
+}
+
 export async function seedSharedLedgerRecords(
   world: LedgerWorld,
   name: string,
@@ -77,10 +82,7 @@ export async function seedSharedLedgerRecords(
   status(world, 201);
   await callApi(world, 'GET', path + '/settlement');
   status(world, 200);
-  const settlement = await body<{
-    accountingRevision: string;
-    arrangements: { key: string; currencyCode: string; amount: ExactAmount }[];
-  }>(world);
+  const settlement = await body<SettlementFixtureView>(world);
   const twd = settlement.arrangements.find(({ currencyCode }) => currencyCode === 'TWD');
   expect(twd).toBeDefined();
   const settlementId = randomUUID();
@@ -107,6 +109,14 @@ export async function seedSharedLedgerRecords(
   expect(source.settlements).toHaveLength(1);
   expect(source.adjustments).toHaveLength(2);
 
+  await callApi(world, 'GET', path + '/settlement');
+  status(world, 200);
+  const current = await body<SettlementFixtureView>(world);
+  const [yenArrangement] = current.arrangements;
+  expect(current.arrangements).toHaveLength(1);
+  expect(yenArrangement?.currencyCode).toBe('JPY');
+  expect(current.accountingRevision).toBe(String(source.trips[0]!.accounting_revision));
+
   return {
     trip,
     category,
@@ -121,6 +131,8 @@ export async function seedSharedLedgerRecords(
     settlementRepaymentId,
     item,
     source,
+    yenArrangement: yenArrangement!,
+    accountingRevision: current.accountingRevision,
   };
 }
 
