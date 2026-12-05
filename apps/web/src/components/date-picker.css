@@ -19,9 +19,7 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   min-height: 52px;
-  transition:
-    border-color 0.16s,
-    box-shadow 0.16s;
+  transition: border-color 0.16s;
 }
 .date-field:has(.date-clear) .date-input {
   padding-right: 96px;
@@ -31,7 +29,6 @@
 }
 .date-field.is-open .date-input {
   border-color: var(--green);
-  box-shadow: 0 0 0 3px #245c4910;
 }
 .date-field .date-input[aria-invalid='true'] {
   border-color: var(--danger);
@@ -213,6 +210,11 @@ body.date-picker-open {
   outline: 2px solid var(--green);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px white;
+}
+@media not ((forced-colors: active) or (prefers-contrast: more)) {
+  .date-dialog button[data-pointer-focus]:focus-visible {
+    box-shadow: none;
+  }
 }
 .calendar-footer {
   display: flex;

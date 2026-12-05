@@ -1,6 +1,8 @@
 import { test, expect } from '../fixtures.js';
 import { arrangeAnalysisRows } from './arrange.js';
-import { confirmPreviousBrowserAnalysis } from './page.js';
+import { confirmPreviousBrowserAnalysis, openConfirmedBrowserAnalysis } from './page.js';
+import { inspectBrowserCategory } from './actions.js';
+import type { Locator } from '@playwright/test';
 
 const rows = [
   {
@@ -76,8 +78,31 @@ test('T058 closed information leaves visible keyboard focus on original control'
   world,
   analysisViewport,
 }) => {
-  const { openConfirmedBrowserAnalysis, arrangeClosedBrowserInfo } = await import('./page.js');
+  const { arrangeClosedBrowserInfo } = await import('./page.js');
   await arrangeAnalysisRows(page, world, rows, analysisViewport);
   await openConfirmedBrowserAnalysis(page, world);
   await arrangeClosedBrowserInfo(page, world);
+});
+
+test.describe('touch focus in category analysis', () => {
+  test.use({ analysisViewport: 'mobile' });
+
+  for (const target of ['row', 'sector']) {
+    test(`tapping a category ${target} restores focus without a ring`, async ({ page, world }) => {
+      await arrangeAnalysisRows(page, world, rows, 'mobile');
+      await openConfirmedBrowserAnalysis(page, world);
+      await inspectBrowserCategory(page, world, '點按', '個人', '餐飲', target);
+
+      const dialog = page.getByRole('dialog', { name: '分類資訊', exact: true });
+      const close = dialog.getByRole('button', { name: '關閉分類資訊', exact: true });
+      await expect(close).toBeFocused();
+      await expect(close).toHaveCSS('outline-style', 'none');
+      await close.tap();
+      await expect(dialog).toBeHidden();
+
+      const trigger = world.get<Locator>('analysis:trigger');
+      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveCSS('outline-style', 'none');
+    });
+  }
 });

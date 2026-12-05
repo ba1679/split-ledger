@@ -3,6 +3,7 @@ import { Check, ChevronDown, Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './ui/button.js';
 import { chooseInterfaceLanguage } from '../i18n/runtime.js';
+import { focusAfterInteraction } from './focus.js';
 
 const languages = [
   { value: 'zh-Hant', label: '繁體中文' },
@@ -27,9 +28,7 @@ export function LanguageMenu({
 
   useEffect(() => {
     if (!open) return;
-    menu.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus({
-      preventScroll: true,
-    });
+    focusAfterInteraction(menu.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]'));
 
     function dismiss(event: PointerEvent) {
       if (!anchor.current?.contains(event.target as Node)) setOpen(false);
@@ -42,7 +41,7 @@ export function LanguageMenu({
 
   function closeAndFocusTrigger() {
     setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
+    focusAfterInteraction(trigger.current);
   }
 
   return (

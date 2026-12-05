@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Button } from './ui/button.js';
+import { focusAfterInteraction } from './focus.js';
 
 export function FormDialog({
   title,
@@ -35,12 +36,13 @@ export function FormDialog({
       opener = document.activeElement as HTMLElement | null;
 
     dialog.showModal();
-    initialFocus?.current?.focus({ preventScroll: true });
+    const first = document.activeElement;
+    focusAfterInteraction(initialFocus?.current ?? (first instanceof HTMLElement ? first : null));
     dialog.scrollTop = 0;
 
     return () => {
       dialog.close();
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      if (opener?.isConnected) focusAfterInteraction(opener);
     };
   }, []);
 

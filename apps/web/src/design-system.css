@@ -16,6 +16,7 @@
   --line: #dce3dc;
   --danger: #a83232;
   --focus: #b77421;
+  --focus-field: #245c49;
   --serif: Georgia, 'Noto Serif TC', serif;
   --ds-card-gap: 24px;
   --ds-card-gap-mobile: 20px;
@@ -94,11 +95,6 @@
   font-weight: 600;
   line-height: 1.6;
   transition: background 0.15s;
-}
-.ds-button:focus-visible,
-.ds-input:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
 }
 .ds-button:disabled {
   opacity: 0.6;
