@@ -11,7 +11,7 @@ FormDialog/DateField 的巢狀 modal、日期解析/月年/鍵盤/手機布局�
 權威位置：apps/web/src/design-system.css 的 :root。
 - --bg/--panel：頁面/面板；--ink/--muted：主/次文字。
 - --green/--green-hover：主要操作及hover；--soft：淺色互動底。
-- --line/--danger/--focus：邊框、錯誤、鍵盤焦點。
+- `--line` 和 `--danger` 用於邊框與錯誤。`--focus` 用於一般控制項的鍵盤焦點，`--focus-field` 用於貼近表單欄位邊緣的焦點提示。
 - --serif：裝飾字體；--ds-card-*、--ds-button-radius、--ds-label-size：共用尺寸。
 
 以用途命名；優先重用語意值，再依實際重複需求新增。Tailwind的journey theme映射同一批變數。

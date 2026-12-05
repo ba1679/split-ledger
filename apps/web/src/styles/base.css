@@ -53,7 +53,7 @@ button:disabled {
   select,
   textarea
 ):focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--focus-field);
   outline-offset: 0;
 }
 :root [data-pointer-focus]:focus {

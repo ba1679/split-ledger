@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js';
 import { login, openExpenseForm } from './browser.js';
-import { seedTrip } from '../../../api/tests/support/seed.js';
+import { seedExpense, seedTrip } from '../../../api/tests/support/seed.js';
 
 test.use({ analysisViewport: 'mobile', viewport: { width: 375, height: 812 } });
 
@@ -20,6 +20,8 @@ test('editing keeps a compact field indicator and touch selection leaves no cale
   await expect(field).toHaveCSS('outline-style', 'solid');
   await expect(field).toHaveCSS('outline-width', '2px');
   await expect(field).toHaveCSS('outline-offset', '0px');
+  await field.evaluate((element) => element.style.setProperty('--green', '#123456'));
+  await expect(field).toHaveCSS('outline-color', 'rgb(36, 92, 73)');
   await date.tap();
   await date.fill('2028/02/28');
   await opener.tap();
@@ -55,6 +57,83 @@ test('editing keeps a compact field indicator and touch selection leaves no cale
   await expect(category).toHaveAttribute('aria-activedescendant', /-option-/);
   await page.keyboard.press('Escape');
   await expect(options).toBeHidden();
+});
+
+test('Escape reveals the focused trip menu trigger above the fixed navigation', async ({
+  page,
+  world,
+}) => {
+  await login(page, world);
+  for (let index = 1; index <= 7; index++) await seedTrip(world, `焦點旅行 ${index}`);
+  await page.goto('/trips');
+
+  const trigger = page.getByRole('button', { name: /^編輯 焦點旅行/ }).nth(2);
+  const menu = page.getByRole('menu', { name: '管理旅行' });
+  const geometry = () =>
+    trigger.evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      const navTop = document.querySelector('.bottom-nav')!.getBoundingClientRect().top;
+
+      return { top, bottom, navTop };
+    });
+
+  for (const position of ['above viewport', 'behind navigation']) {
+    await trigger.press('ArrowDown');
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    await trigger.evaluate((element, position) => {
+      const navTop = document.querySelector('.bottom-nav')!.getBoundingClientRect().top;
+      const hiddenTop = position === 'above viewport' ? -80 : navTop + 4;
+      window.scrollBy(0, element.getBoundingClientRect().top - hiddenTop);
+    }, position);
+    const hidden = await geometry();
+    if (position === 'above viewport') expect(hidden.bottom).toBeLessThan(0);
+    else expect(hidden.top).toBeGreaterThan(hidden.navTop);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'solid');
+    await expect
+      .poll(async () => {
+        const { top, bottom, navTop } = await geometry();
+
+        return top >= 6 && bottom <= navTop - 6;
+      })
+      .toBe(true);
+  }
+});
+
+test('native select stays clean after touch and shows focus when the keyboard takes over', async ({
+  page,
+  world,
+}) => {
+  const sample = await seedExpense(world, { item: '晚餐', currencyCode: 'TWD', amount: '500' });
+  await seedExpense(world, { item: '車票', currencyCode: 'JPY', amount: '300' });
+  await login(page, world);
+  await page.goto(`/trips/${sample.trip_id}/analysis`);
+
+  const currency = page.getByLabel('統計幣別', { exact: true });
+  await expect(currency).toHaveValue('JPY');
+  await currency.tap();
+  await expect(currency).toBeFocused();
+  // A tap without a value change also covers the focus state shared by cancel and reselect.
+  await expect(currency).toHaveValue('JPY');
+  await expect(currency).toHaveCSS('outline-style', 'none');
+  await currency.selectOption('TWD');
+  await expect(currency).toHaveValue('TWD');
+  await expect(currency).toHaveCSS('outline-style', 'none');
+
+  await page.keyboard.press('Home');
+  await expect(currency).toHaveValue('JPY');
+  await expect(currency).toBeFocused();
+  await expect(currency).toHaveCSS('outline-style', 'solid');
+  await expect(currency).toHaveCSS('outline-color', 'rgb(36, 92, 73)');
+
+  await currency.tap();
+  await expect(currency).toHaveCSS('outline-style', 'none');
+  await page.emulateMedia({ contrast: 'more' });
+  await expect(currency).toHaveCSS('outline-style', 'solid');
+  await currency.tap();
+  await expect(currency).toHaveCSS('outline-style', 'solid');
 });
 
 test('trip and language menus retain focus with whichever input method is used', async ({

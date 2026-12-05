@@ -12,6 +12,12 @@ const actions = [
 
 export type TripManagementAction = (typeof actions)[number]['action'];
 
+function menuViewportBottom() {
+  const navTop = document.querySelector('.bottom-nav')?.getBoundingClientRect().top;
+
+  return navTop ? Math.min(navTop, window.innerHeight) : window.innerHeight;
+}
+
 export function TripManagementMenu({
   tripName,
   onSelect,
@@ -28,9 +34,16 @@ export function TripManagementMenu({
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const initialIndex = useRef(0);
 
-  function close() {
+  function close({ revealTrigger = false } = {}) {
     setOpen(false);
-    focusAfterInteraction(trigger.current);
+    const button = trigger.current;
+    if (revealTrigger && button) {
+      const { top, bottom } = button.getBoundingClientRect();
+      const outlineClearance = 6;
+      if (top < outlineClearance || bottom > menuViewportBottom() - outlineClearance)
+        button.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+    focusAfterInteraction(button);
   }
 
   useEffect(() => {
@@ -40,12 +53,7 @@ export function TripManagementMenu({
 
     function positionMenu() {
       const triggerBounds = button.getBoundingClientRect();
-      const navigation = document.querySelector('.bottom-nav');
-      const navigationTop = navigation?.getBoundingClientRect().top;
-      const bottom = navigationTop
-        ? Math.min(navigationTop, window.innerHeight)
-        : window.innerHeight;
-      const below = bottom - triggerBounds.bottom - 8;
+      const below = menuViewportBottom() - triggerBounds.bottom - 8;
       const above = triggerBounds.top - 8;
       const flip = below < menu.scrollHeight && above > below;
       menu.dataset.placement = flip ? 'above' : 'below';
@@ -87,7 +95,7 @@ export function TripManagementMenu({
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           event.preventDefault();
-          close();
+          close({ revealTrigger: true });
         }
       }}
     >
@@ -136,7 +144,7 @@ export function TripManagementMenu({
               event.preventDefault();
               items.current[next]?.focus();
             }
-            if (event.key === 'Tab') close();
+            if (event.key === 'Tab') close({ revealTrigger: true });
           }}
         >
           {actions.map(({ action, label, Icon }, index) => (
@@ -149,9 +157,8 @@ export function TripManagementMenu({
               role="menuitem"
               tabIndex={-1}
               className={action === 'trash' ? 'trip-management-danger' : undefined}
-              onClick={() => {
-                focusAfterInteraction(trigger.current);
-                setOpen(false);
+              onClick={(event) => {
+                close({ revealTrigger: event.detail === 0 });
                 onSelect(action);
               }}
             >
