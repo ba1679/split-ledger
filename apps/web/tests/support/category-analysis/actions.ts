@@ -170,6 +170,7 @@ export async function closeBrowserCategoryInfo(page: Page, world: LedgerWorld, o
   await expect(page.getByRole('dialog', { name: '分類資訊', exact: true })).toBeHidden();
   expect(page.url()).toBe(url);
   expect(await analysisSnapshot(world)).toEqual(before);
+  world.set('analysis:closeOperation', operation);
 }
 
 export async function retryBrowserAnalysis(page: Page, world: LedgerWorld) {

@@ -128,7 +128,7 @@
 | 耗時管理 | 按功能選取案例、隔離後平行、失敗 trace、冷/熱啟動量測 | 各輪實際測試結果與耗時保存於開發驗證紀錄，效能主張需獨立量測 |
 | 旅行／圖片／等待驗證（已選定，待執行） | 沿用兩端 Gherkin E2E、真 PostgreSQL、故障／併發控制、Chromium/WebKit 與真機選圖 | 驗垃圾桶全部子資源、purge trigger 例外與回滾、操作去重、格式／大小／動畫／abort、跨帳號圖片存取及全站等待覆蓋；另驗 Linux binary、RSS 與含 bytea 備份還原 |
 | 分類花費分析驗證（已選定，待執行） | 既有兩端 Playwright Test＋playwright-bdd E2E、APIRequestContext、測試 PostgreSQL；Vitest 補純函式 | 驗個人份額、共同支出一次計入、跨頁／幣別／分類與權限隔離、同快照、更新失效及手機／桌面可及狀態；補循環份額、歷史尺度、巨大字串及圖表全圓／零值／極小權重、hover tooltip、手機／鍵盤互動與 reduced-motion；尚未通過新增產品驗收 |
-| 雙語介面驗證（已選定，待執行） | 既有兩端 BDD runner、測試 PostgreSQL、Vitest 與集中人工驗收 | 手機 viewport Chromium 驗主要旅程，桌機及 WebKit 依風險驗語言與跨引擎行為；單元驗資源和語言決定，API 驗投影相容與同快照；人工確認文案及排版；無障礙驗證依使用者指示延後 |
+| 雙語介面驗證 | 既有兩端 BDD runner、測試 PostgreSQL、Vitest 與集中人工驗收 | 手機 viewport Chromium 驗主要旅程，桌機及 WebKit 依風險驗語言與跨引擎行為。單元驗資源和語言決定，API 驗投影相容與同快照。人工確認文案及排版。008 當輪延後的完整無障礙驗收見[當輪驗收範圍](../plans/008-bilingual-interface/spec.md)。後續涉及 UI 的改動依[測試交付契約](../../.agents/skills/shared/testing-delivery.md#rule-5---ui-焦點的觸控與鍵盤自查)自查觸控與鍵盤焦點。 |
 
 ### 本地環境
 

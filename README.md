@@ -105,6 +105,8 @@ pnpm test:deployment
 
 上述列出現有測試入口；每次變更依 plan 指定的案例、環境與風險選取執行範圍，不預設把全部情境乘上所有瀏覽器、尺寸與輸入方式。新的規劃以主要手機 E2E 驗證核心旅程，API／單元測試保護帳務、權限與資料一致性；桌機及第二瀏覽器選取必要 smoke 與已知缺陷回歸。桌機完整呈現與完整無障礙檢查由使用者集中人工驗收，與自動化結果分開記錄。既有 plan 的明訂範圍須經對應流程調整，不能直接略過。
 
+Web UI 改動交付前，代理依[測試交付契約](.agents/skills/shared/testing-delivery.md#rule-5---ui-焦點的觸控與鍵盤自查)自查受影響流程的觸控及鍵盤焦點，記錄瀏覽器、操作結果與未驗證項目。
+
 BDD 情境透過真實 API、session、正式 migrations 與隔離的測試資料庫執行；瀏覽器情境涵蓋 Chromium 與 WebKit。自動化登入測試替換外部 Google HTTP 回應，因此不等同真實 Google 登入驗證。測試資料庫位於 port 54330，與開發資料庫分開；測試會建立及移除獨立的 worker 資料庫。
 
 分帳功能的測試結果、資料遷移及驗證限制記錄於 [Phase 1B 驗證紀錄](specs/plans/005-owner-managed-trip-splitting/validation.md)。其中瀏覽器視窗尺寸測試不代表已在實體手機或輔助科技上完成驗證。
@@ -128,6 +130,8 @@ docs/                 產品路線圖與開發文件
 ### Skills 客製化調整
 
 本專案使用 Waterball 的 AI BDD skills，並在安裝後依實作經驗補強以下流程：
+
+- **Web 無障礙**：專案內的 [`web-accessibility`](.agents/skills/web-accessibility/SKILL.md) 由 [`AGENTS.md`](AGENTS.md) 在 Web UI 改動時觸發。[上游安裝版本](https://github.com/magnus919/agent-skills/tree/a4ad0cc51b1194e7b770f7008104f89579c87da7/web-accessibility)
 
 - **重構與確認關卡**：讓任務規劃支援純重構、工程交付及明確的人工確認，無需變更 DSL 時可沿用既有回歸測試。
 - **依 UI 影響分流**：區分沒有 UI 影響、沿用既有呈現的資料／行為變更，以及需要設計的新介面或版面變更；需要設計時由 `/ui-plan` 交付 `.pen`、桌機／手機預覽與受影響範圍的確認。

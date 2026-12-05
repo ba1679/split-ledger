@@ -95,11 +95,6 @@
   line-height: 1.6;
   transition: background 0.15s;
 }
-.ds-button:focus-visible,
-.ds-input:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
 .ds-button:disabled {
   opacity: 0.6;
   cursor: wait;

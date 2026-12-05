@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { SessionProvider } from './features/auth/session.js';
 import { App } from './app/App.js';
+import { trackFocusInteractions } from './components/focus.js';
 import { initializeInterfaceLanguage } from './i18n/runtime.js';
 import './design-system.css';
 import './styles/index.css';
@@ -14,6 +15,7 @@ const queryClient = new QueryClient({
 });
 
 initializeInterfaceLanguage();
+trackFocusInteractions();
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

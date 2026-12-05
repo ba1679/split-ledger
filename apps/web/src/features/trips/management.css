@@ -34,9 +34,8 @@
   cursor: pointer;
 }
 .trip-management-menu button:hover,
-.trip-management-menu button:focus-visible {
+.trip-management-menu button:focus-visible:not(:where([data-pointer-focus])) {
   background: var(--soft);
-  outline: 2px solid transparent;
 }
 .trip-management-menu svg {
   color: var(--green);

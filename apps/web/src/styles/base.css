@@ -32,12 +32,32 @@ button:disabled {
   cursor: wait;
   opacity: 0.6;
 }
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible {
+:where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+:where(a[href], button, input, select, textarea, summary, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
+}
+:where(
+  input:not([type]),
+  input:is(
+    [type='text'],
+    [type='search'],
+    [type='email'],
+    [type='tel'],
+    [type='url'],
+    [type='password'],
+    [type='number']
+  ),
+  select,
+  textarea
+):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 0;
+}
+:root [data-pointer-focus]:focus {
+  outline: none;
 }
 h1,
 h2,

@@ -2,6 +2,7 @@ import { tripText, useTripText } from './messages.js';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { CalendarDays, Image, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/button.js';
+import { focusAfterInteraction } from '../../components/focus.js';
 
 const actions = [
   { action: 'dates', label: 'editTripDates', Icon: CalendarDays },
@@ -29,7 +30,7 @@ export function TripManagementMenu({
 
   function close() {
     setOpen(false);
-    trigger.current?.focus();
+    focusAfterInteraction(trigger.current);
   }
 
   useEffect(() => {
@@ -52,7 +53,7 @@ export function TripManagementMenu({
     }
 
     positionMenu();
-    items.current[initialIndex.current]?.focus({ preventScroll: true });
+    focusAfterInteraction(items.current[initialIndex.current]);
     const outside = (event: PointerEvent) => {
       if (anchor.current?.contains(event.target as Node)) return;
 
@@ -149,7 +150,7 @@ export function TripManagementMenu({
               tabIndex={-1}
               className={action === 'trash' ? 'trip-management-danger' : undefined}
               onClick={() => {
-                trigger.current?.focus();
+                focusAfterInteraction(trigger.current);
                 setOpen(false);
                 onSelect(action);
               }}
