@@ -26,3 +26,9 @@
 - d5 確認後，補 C 類前端 feature、DSL、同裝置換帳號快取驗收與跨裝置旅程，再交接相依 tasks。
 - 分類範圍確認後，回交 API／資料 owner 並補分類的讀寫與隔離案例。邀請自動到期沿用 spec 的待定處理。
 - 成員編修所有支出與所有成員可讀的變更歷史留待後續 spec。本輪支出建立者、版本及操作回執仍依目前契約驗收。
+
+## 2026-12-04 確認後增量
+
+- 分類沿現有表單選擇器。後端 [旅行分類選項](../../truth/features/backend/expenses/共享支出的旅行分類選項.feature) 依 API 與 DBML 串接同旅行來源。
+- [C 類 Web 驗收](../../truth/features/frontend/sharing/共享邀請與旅帳協作.feature) 對應 d5 的邀請入口、共享旅行清單、共享與邀請、擁有者／成員同行者、帳本未連結。支出詳情與本次操作查證沿原位置。畫面 IDs 及雙語預覽見 [核准版索引](ui/ui-plan.md)。
+- 本地自動驗證使用真 API、測試 Google 提供者、隔離 PostgreSQL。兩個真實 Google 帳號及鍵盤、VoiceOver 保留集中人工驗收。

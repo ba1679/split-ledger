@@ -1,0 +1,17 @@
+check	exit
+T224-api-list	0
+T224-api	0
+T224-support	0
+T224-unit	0
+T224-web-gen	0
+T224-web-list	0
+T224-web-chromium-list	0
+T224-web-chromium	1
+T224-web-webkit-list	0
+T224-web-webkit	0
+T224-webkit-touch-analysis	0
+T224-typecheck	0
+T224-lint	0
+T224-format	0
+T224-build	0
+T224-smoke	0
