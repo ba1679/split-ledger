@@ -80,13 +80,13 @@ export async function assertOperationBusiness(
       ).toEqual(
         [world.splitting.ids.members.get('Alice'), world.splitting.ids.members.get('Amy')].sort(),
       );
-      if (op === '修改支出')
-        expect(omitFields(rows[0]!, ['amount_minor', 'updated_at'])).toEqual(
-          omitFields(
-            before.expenses.find((row) => row.id === target)!,
-            ['amount_minor', 'updated_at'],
-          ),
+      if (op === '修改支出') {
+        const original = before.expenses.find((row) => row.id === target)!;
+        expect(omitFields(rows[0]!, ['amount_minor', 'updated_at', 'revision'])).toEqual(
+          omitFields(original, ['amount_minor', 'updated_at', 'revision']),
         );
+        expect(rows[0]!.revision).toBe((BigInt(String(original.revision)) + 1n).toString());
+      }
       const response = await ownerRead(world, `/api/trips/${state.tripId}/expenses/${target}`);
       expect(response.status()).toBe(200);
       const data = await response.json();

@@ -103,8 +103,9 @@ export async function assertInitialResult(world: LedgerWorld, content: string): 
     case '旅行資料': {
       const trip = state.authority as Trip;
       await expect(region.getByRole('heading', { name: trip.name, exact: true })).toBeVisible();
-      await expect(region).toContainText(trip.startDate!);
-      await expect(region).toContainText(trip.endDate!);
+      await expect(page.locator('.ledger-trip-dates')).toHaveText(
+        `${trip.startDate} — ${trip.endDate}`,
+      );
       break;
     }
     case '各幣別總額': {

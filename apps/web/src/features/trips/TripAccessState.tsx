@@ -1,5 +1,5 @@
 import { tripText, useTripText } from './messages.js';
-import React, { type RefObject } from 'react';
+import React, { useEffect, useRef, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { QueryState } from '../../components/QueryState.js';
@@ -7,6 +7,23 @@ import { Icon } from '../../components/Icon.js';
 import { useSession } from '../auth/session.js';
 import { expenseDraftKey, type RetainedExpenseDraft } from '../expenses/expense-draft.js';
 import type { TripState } from './management-api.js';
+
+export function TripAccessDenied() {
+  useTripText();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <section className="state">
+      <h1 ref={heading} tabIndex={-1}>
+        {tripText('tripNotFound')}
+      </h1>
+      <Link to="/trips">{tripText('backToTripList')}</Link>
+    </section>
+  );
+}
 
 export function TripAccessState({
   authority,

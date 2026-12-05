@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
+import { insertExpenseFixture } from '../seed.js';
 import type { LedgerWorld } from '../world.js';
 import {
   fixtureMinorAmount,
@@ -32,10 +33,18 @@ export async function seedPaymentHistorySources(world: LedgerWorld): Promise<voi
   const client = await world.db.connect();
   try {
     await client.query('BEGIN');
-    await client.query(
-      "INSERT INTO expenses(id,owner_id,trip_id,payer_member_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on) VALUES($1,$2,$3,$4,NULL,'交通',$5,'TWD',$6,'2027-01-20')",
-      [expenseId, ownerId, tripId, aliceId, amountMinor, minorUnit],
-    );
+    await insertExpenseFixture(client, {
+      id: expenseId,
+      ownerId,
+      tripId,
+      payerMemberId: aliceId,
+      categoryId: null,
+      item: '交通',
+      amountMinor,
+      currencyCode: 'TWD',
+      minorUnit,
+      spentOn: '2027-01-20',
+    });
     await client.query(
       'INSERT INTO expense_shares(owner_id,trip_id,expense_id,member_id) VALUES($1,$2,$3,$4)',
       [ownerId, tripId, expenseId, bobId],

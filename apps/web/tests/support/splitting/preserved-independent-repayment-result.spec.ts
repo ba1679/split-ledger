@@ -76,6 +76,7 @@ function snapshot(amount: string): BrowserSplittingSnapshot {
   const expenses = sources.expenses.map((row) => ({
     id: row.id,
     tripId: 'trip',
+    revision: '0',
     item: row.id === 'advance' ? '代付' : '台幣代付',
     currencyCode: row.currency_code,
     amount: row.id === 'advance' ? amount : '300.00',

@@ -19,6 +19,8 @@ import { FormDialog } from '../../components/FormDialog.js';
 import { Icon } from '../../components/Icon.js';
 import { useTranslation } from 'react-i18next';
 import { registerInterfaceMessages } from '../../i18n/runtime.js';
+import { MemberSharing } from '../sharing/MemberSharing.js';
+import '../sharing/messages.js';
 import './members.css';
 
 registerInterfaceMessages('membersPage', {
@@ -363,7 +365,7 @@ export function TripMembers() {
       setAction(null);
       setFailure(
         error instanceof ApiError && error.code === 'MEMBER_IN_USE'
-          ? t('membersPage.inUse', { name: member.name })
+          ? t('membersPage.inUse', { name: member.displayName ?? member.name })
           : error instanceof ApiError && error.status < 500
             ? error.message
             : t('membersPage.deleteUnknown'),
@@ -374,21 +376,33 @@ export function TripMembers() {
     }
   }
 
+  const shared = trip.data?.access?.role === 'collaborator';
+  const sharedWaiting = shared && (!trip.isFetchedAfterMount || !members.isFetchedAfterMount);
+
   const pageHead = (
     <header className="page-head">
       <div>
         <h1>{t('membersPage.title')}</h1>
         <p className="muted">{t('membersPage.intro')}</p>
       </div>
+      {trip.data?.access?.role === 'owner' && !trip.error ? (
+        <Button asChild variant="outline" className="sharing-entry">
+          <Link to={`/trips/${tripId}/sharing`}>{t('sharing.title')}</Link>
+        </Button>
+      ) : null}
     </header>
   );
   const back = (
     <Link className="back" to={`/trips/${tripId}`}>
       <Icon name="back" />
-      <span>{trip.data?.name ?? t('membersPage.ledger')}</span>
+      <span>
+        {!trip.error && !sharedWaiting
+          ? (trip.data?.name ?? t('membersPage.ledger'))
+          : t('membersPage.ledger')}
+      </span>
     </Link>
   );
-  if (!members.data || !trip.data)
+  if (!members.data || !trip.data || trip.error || sharedWaiting)
     return (
       <>
         {back}
@@ -401,7 +415,9 @@ export function TripMembers() {
               ? 'paused'
               : members.fetchStatus
           }
-          pending={members.isPending || trip.isPending}
+          pending={
+            !members.error && !trip.error && (sharedWaiting || members.isPending || trip.isPending)
+          }
           error={members.error ?? trip.error}
           retry={() => {
             void members.refetch();
@@ -409,6 +425,13 @@ export function TripMembers() {
           }}
         />
       </>
+    );
+
+  if (trip.data.access?.role === 'collaborator')
+    return members.error ? (
+      <QueryState error={members.error} retry={() => void members.refetch()} />
+    ) : (
+      <MemberSharing trip={trip.data} members={members.data.items} />
     );
 
   return (
@@ -455,7 +478,7 @@ export function TripMembers() {
                   {[...member.name][0]}
                 </span>
                 <div>
-                  <strong>{member.name}</strong>
+                  <strong>{member.displayName ?? member.name}</strong>
                   <p className="muted">
                     {member.role === 'owner' ? (
                       t('membersPage.owner')
@@ -482,7 +505,9 @@ export function TripMembers() {
                 <div className="member-actions">
                   <Button
                     variant="ghost"
-                    aria-label={t('membersPage.renameFor', { name: member.name })}
+                    aria-label={t('membersPage.renameFor', {
+                      name: member.displayName ?? member.name,
+                    })}
                     disabled={busy}
                     onClick={() => {
                       setFailure('');
@@ -494,7 +519,9 @@ export function TripMembers() {
                   {member.isActive ? (
                     <Button
                       variant="ghost"
-                      aria-label={t('membersPage.deactivateFor', { name: member.name })}
+                      aria-label={t('membersPage.deactivateFor', {
+                        name: member.displayName ?? member.name,
+                      })}
                       disabled={busy}
                       onClick={() => {
                         setFailure('');
@@ -506,7 +533,9 @@ export function TripMembers() {
                   ) : (
                     <ActionButton
                       busy={busy && activationId === member.id}
-                      label={t('membersPage.reactivateFor', { name: member.name })}
+                      label={t('membersPage.reactivateFor', {
+                        name: member.displayName ?? member.name,
+                      })}
                       variant="ghost"
                       disabled={busy}
                       onClick={() => {
@@ -518,7 +547,9 @@ export function TripMembers() {
                   )}
                   <Button
                     variant="ghost"
-                    aria-label={t('membersPage.deleteFor', { name: member.name })}
+                    aria-label={t('membersPage.deleteFor', {
+                      name: member.displayName ?? member.name,
+                    })}
                     disabled={busy}
                     onClick={() => {
                       setFailure('');
@@ -541,7 +572,7 @@ export function TripMembers() {
               : action.kind === 'delete'
                 ? 'membersPage.deleteTitle'
                 : 'membersPage.deactivateTitle',
-            { name: action.member.name },
+            { name: action.member.displayName ?? action.member.name },
           )}
           busy={busy}
           onClose={() => setAction(null)}

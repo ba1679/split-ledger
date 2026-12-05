@@ -11,7 +11,7 @@ export interface AnalysisSource {
 type CategorySum = { category: AnalysisSource['category']; amount: Rational };
 
 /** Both projections use the same sources and historical currency scale. */
-export function aggregateAnalysis(rows: AnalysisSource[], ownerMemberId: string) {
+export function aggregateAnalysis(rows: AnalysisSource[], personalMemberId: string | null) {
   const sourcesByCurrency = new Map<string, { minorUnit: number; sources: AnalysisSource[] }>();
   for (const row of rows) {
     const bucket = sourcesByCurrency.get(row.currencyCode) ?? { minorUnit: 0, sources: [] };
@@ -37,7 +37,8 @@ export function aggregateAnalysis(rows: AnalysisSource[], ownerMemberId: string)
         const members = new Set(row.shareMemberIds);
         if (members.size === 0) throw new Error('Expense has no share members');
         const amount = row.amountMinor * 10n ** BigInt(minorUnit - row.minorUnit);
-        if (members.has(ownerMemberId)) add(personal, row, rational(amount, BigInt(members.size)));
+        if (personalMemberId !== null && members.has(personalMemberId))
+          add(personal, row, rational(amount, BigInt(members.size)));
         if (members.size >= 2) add(group, row, rational(amount));
       }
       const chart = (sums: Map<string, CategorySum>) => {

@@ -48,7 +48,9 @@ Then('畫面分別顯示原次結果與目前旅行狀態', async ({ world, brow
     if (lookup.operationId) expect(lookup.operationId).toBe(operationId);
     if (lookup.tripId) expect(lookup.tripId).toBe(tripId);
   }
-  const remote = page.locator('img:visible[src*="/thumbnail/"]');
+  const remote = page.locator(
+    `img:visible[src^="/api/trips/${tripId}/thumbnail/"], img:visible[src^="/api/trips/trash/${tripId}/thumbnail/"]`,
+  );
   if (variant === '永久刪除' || variant === '保存預設圖') await expect(remote).toHaveCount(0);
   else if (variant === '圖片後已換海邊') {
     await expect.poll(() => remote.count()).toBeGreaterThan(0);

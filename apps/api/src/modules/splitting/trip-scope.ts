@@ -1,6 +1,6 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Database } from '../../db/index.js';
-import { trips } from '../../db/schema.js';
+import { tripMembers, trips, tripShares } from '../../db/schema.js';
 import { HttpError, notFound } from '../../http.js';
 
 /** Call only after establishing the owner-scoped trip, preserving foreign/unknown 404s. */
@@ -24,6 +24,61 @@ export async function requireOwnedTrip(
   assertActiveTrip(trip);
 
   return trip;
+}
+
+export function activeShareFor(actorId: string) {
+  return and(
+    eq(tripShares.tripId, trips.id),
+    eq(tripShares.ownerId, trips.ownerId),
+    eq(tripShares.accountId, actorId),
+    isNull(tripShares.endedAt),
+  );
+}
+
+export async function requireReadableTrip(
+  db: Pick<Database, 'select'>,
+  actorId: string,
+  tripId: string,
+) {
+  const [row] = await db
+    .select({
+      trip: trips,
+      share: { id: tripShares.id, linkedMemberId: tripShares.linkedMemberId },
+    })
+    .from(trips)
+    .leftJoin(tripShares, activeShareFor(actorId))
+    .where(eq(trips.id, tripId));
+  if (!row) throw notFound();
+  if (row.trip.ownerId === actorId) {
+    assertActiveTrip(row.trip);
+
+    return { ...row.trip, share: null };
+  }
+  if (!row.share || row.trip.deletedAt) throw notFound();
+
+  return { ...row.trip, share: row.share };
+}
+
+export async function readTripMemberIds(
+  db: Pick<Database, 'select'>,
+  trip: Awaited<ReturnType<typeof requireReadableTrip>>,
+) {
+  const [owner] = await db
+    .select({ id: tripMembers.id })
+    .from(tripMembers)
+    .where(
+      and(
+        eq(tripMembers.tripId, trip.id),
+        eq(tripMembers.ownerId, trip.ownerId),
+        eq(tripMembers.role, 'owner'),
+      ),
+    );
+  if (!owner) throw notFound();
+
+  return {
+    ownerMemberId: owner.id,
+    personalMemberId: trip.share ? trip.share.linkedMemberId : owner.id,
+  };
 }
 
 export async function advanceAccountingRevision(

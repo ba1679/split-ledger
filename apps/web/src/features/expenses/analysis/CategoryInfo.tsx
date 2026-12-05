@@ -43,7 +43,9 @@ export function CategoryInfo({
   return (
     <section role="dialog" aria-label={t('expenses.categoryInfo')} className="analysis-info-card">
       <header>
-        <strong className="analysis-info-name">{row.category?.name ?? t('expenses.uncategorized')}</strong>
+        <strong className="analysis-info-name">
+          {row.category?.name ?? t('expenses.uncategorized')}
+        </strong>
         <Button
           ref={close}
           variant="ghost"
@@ -58,7 +60,9 @@ export function CategoryInfo({
         {currency} {displayAmount(formatShareAmount(row.amount))}
       </p>
       <p className="analysis-info-percent">
-        {t(kind === '個人' ? 'expenses.personalPercent' : 'expenses.groupPercent', { percent: formatAnalysisPercent(row.amount, chart.total) })}
+        {t(kind === '個人' ? 'expenses.personalPercent' : 'expenses.groupPercent', {
+          percent: formatAnalysisPercent(row.amount, chart.total),
+        })}
       </p>
     </section>
   );

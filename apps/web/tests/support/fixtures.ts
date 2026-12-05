@@ -14,6 +14,7 @@ export const test = apiTest.extend<AnalysisTestOptions, { webServer: string }>({
   hasTouch: async ({ analysisViewport }, use, testInfo) => {
     await use(
       analysisViewport === 'mobile' ||
+        testInfo.tags.includes('@mobile-touch') ||
         testInfo.tags.some((tag) => ['@F007-F02', '@F007-F32', '@F007-F58'].includes(tag)),
     );
   },

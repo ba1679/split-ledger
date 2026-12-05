@@ -23,7 +23,12 @@ const submission = (): LostExpenseCorrectionState => ({
     payerMemberId: 'alice',
     shareMemberIds: ['alice', 'amy', 'bob'],
   },
-  ids: { commandId: 'original-expense', mutationIds: ['original-expense'], lookupIds: [] },
+  operationId: 'original-operation',
+  ids: {
+    commandId: 'original-expense',
+    mutationIds: ['original-expense'],
+    lookupIds: ['original-operation'],
+  },
   mutations: [
     { method: 'PATCH', path: '/api/trips/trip/expenses/original-expense', body: { amount: '200' } },
   ],

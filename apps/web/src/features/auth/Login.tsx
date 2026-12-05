@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ActionButton } from '../../components/waiting/ActionButton.js';
 import React, { useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { authClient, useSession } from './session.js';
+import { startGoogleSignIn, useSession } from './session.js';
 import { LanguageMenu } from '../../components/LanguageMenu.js';
 
 export function Login() {
@@ -22,11 +22,7 @@ export function Login() {
     setError('');
 
     try {
-      const result = await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: `${window.location.origin}/trips`,
-        errorCallbackURL: `${window.location.origin}/?error=login`,
-      });
+      const result = await startGoogleSignIn('/trips');
 
       if (result.error) {
         setError('login.retry');

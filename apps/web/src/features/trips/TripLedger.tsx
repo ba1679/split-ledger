@@ -23,8 +23,15 @@ import { formatShareAmount } from '../expenses/ExpenseShares.js';
 import type { SettlementView } from '../settlement/types.js';
 import { balanceStatus, formatBalanceAmount } from '../settlement/balance-status.js';
 import { Icon } from '../../components/Icon.js';
-import { useLedgerEntryState, useUnavailableLedgerCleanup } from './use-ledger-entry-state.js';
-import { TripAccessState } from './TripAccessState.js';
+import '../sharing/messages.js';
+import { tripReadOptions } from './trip-query.js';
+import {
+  isTripAccessDenied,
+  useLedgerEntryState,
+  useUnavailableLedgerCleanup,
+} from './use-ledger-entry-state.js';
+import { TripAccessDenied, TripAccessState } from './TripAccessState.js';
+import { CompanionClaim } from '../sharing/CompanionClaim.js';
 
 function TripLedgerHeading({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
@@ -113,9 +120,9 @@ function LedgerBalances({
                   className="ledger-balance-row"
                   key={member.id}
                   role="group"
-                  aria-label={`${member.name} ${currency}`}
+                  aria-label={`${member.displayName ?? member.name} ${currency}`}
                 >
-                  <span>{member.name}</span>
+                  <span>{member.displayName ?? member.name}</span>
                   <span className="muted">
                     {t(balanceStatus(sign, member.id, currency, settlement.arrangements))}
                   </span>
@@ -141,8 +148,7 @@ export function TripLedger() {
 
   const authority = useLedgerEntryState(tripId, unavailableHeading);
   const trip = useQuery({
-    queryKey: ['account', account!.id, 'trip', tripId],
-    queryFn: ({ signal }) => apiRequest<Trip>(`/api/trips/${tripId}`, { signal }),
+    ...tripReadOptions(account!.id, tripId),
     enabled: authority.data?.state === 'active',
   });
 
@@ -190,13 +196,26 @@ export function TripLedger() {
     ).values(),
   ];
   const totalCount = expenses.data?.pages.at(-1)?.totalCount ?? 0;
-  useUnavailableLedgerCleanup(tripId, authority.data);
+  const accessLost = useUnavailableLedgerCleanup(
+    tripId,
+    authority.data,
+    [
+      authority.error,
+      trip.error,
+      expenses.error,
+      members.error,
+      settlement.error,
+      totals.error,
+    ].some(isTripAccessDenied),
+  );
   if (authority.isPending || authority.error || authority.data.state !== 'active')
     return (
       <>
         <TripAccessState authority={authority} tripId={tripId!} heading={unavailableHeading} />
       </>
     );
+
+  if (accessLost) return <TripAccessDenied />;
 
   if (trip.isPending || trip.error)
     return (
@@ -214,9 +233,14 @@ export function TripLedger() {
       </>
     );
 
+  const unlinked = trip.data.access?.role === 'collaborator' && !trip.data.access.linkedMemberId;
+
   return (
     <>
       <TripLedgerHeading trip={trip.data} />
+      {unlinked && location.state?.companionOnboarding ? (
+        <CompanionClaim key={trip.data.access.activeShareId} trip={trip.data} onboarding />
+      ) : null}
       {location.state?.messageKey || location.state?.message ? (
         <p className="feedback" role="status">
           {location.state.messageKey ? t(location.state.messageKey) : location.state.message}
@@ -231,7 +255,14 @@ export function TripLedger() {
             </Link>
           </div>
           <p className="muted ledger-currency-note">{tripText('separateByCurrency')}</p>
-          {totals.isPending || totals.error ? (
+          {unlinked ? (
+            <div>
+              <p className="muted">{t('sharing.unlinkedSpending')}</p>
+              <Link className="ledger-analysis-link" to={`/trips/${tripId}/members#claim-heading`}>
+                {t('sharing.claim')}
+              </Link>
+            </div>
+          ) : totals.isPending || totals.error ? (
             <QueryState
               label={tripText('totalsByCurrency')}
               layout="summary"
@@ -266,7 +297,9 @@ export function TripLedger() {
           <div className="ledger-summary-heading">
             <h2>{tripText('balancesDue')}</h2>
           </div>
-          {members.data && settlement.data ? (
+          {unlinked ? (
+            <p className="muted">{t('sharing.unlinkedBalance')}</p>
+          ) : members.data && settlement.data ? (
             <LedgerBalances members={members.data.items} settlement={settlement.data} />
           ) : (
             <QueryState

@@ -24,6 +24,7 @@ registerInterfaceMessages('common', {
   pageMissing: ['找不到這個頁面', 'Page not found'],
   backToTrips: ['返回我的旅行', 'Back to trips'],
   close: ['關閉', 'Close'],
+  cancel: ['取消', 'Cancel'],
   optional: ['選填', 'Optional'],
   loading: ['正在讀取{{label}}', 'Loading {{label}}'],
   processing: ['正在處理{{label}}', 'Working on {{label}}'],

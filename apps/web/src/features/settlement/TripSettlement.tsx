@@ -61,6 +61,7 @@ registerInterfaceMessages('settlementPage', {
   balances: ['成員淨額', 'Member balances'],
   paymentFor: ['{{payer}} 付款給 {{payee}} {{currency}}', '{{payer}} pays {{payee}} {{currency}}'],
   settle: ['結清', 'Record payment'],
+  pay: ['記錄付款', 'Record payment'],
   actualRepayments: ['實際還款', 'Payments made'],
   recordRepayment: ['記錄還款', 'Record a separate payment'],
   repaymentHistory: ['還款紀錄', 'Payments made'],
@@ -159,13 +160,22 @@ export function TripSettlement() {
       </div>
     </header>
   );
+  const sharedWaiting =
+    query.data?.trip.access?.role === 'collaborator' && !query.isFetchedAfterMount;
+  const rejected =
+    (query.error instanceof ApiError && query.error.status === 404) ||
+    (query.data?.trip.access?.role === 'collaborator' && Boolean(query.error));
   const back = (
     <Link className="back" to={`/trips/${tripId}`}>
       <Icon name="back" />
-      <span>{query.data?.trip.name ?? t('settlementPage.ledger')}</span>
+      <span>
+        {!rejected && !sharedWaiting
+          ? (query.data?.trip.name ?? t('settlementPage.ledger'))
+          : t('settlementPage.ledger')}
+      </span>
     </Link>
   );
-  if (!query.data)
+  if (!query.data || rejected || sharedWaiting)
     return (
       <>
         {back}
@@ -174,7 +184,7 @@ export function TripSettlement() {
           label={t('settlementPage.arrangements')}
           layout="list"
           fetchStatus={query.fetchStatus}
-          pending={query.isPending}
+          pending={!query.error && (sharedWaiting || query.isPending)}
           error={query.error}
           retry={() => {
             void query.refetch();
@@ -183,7 +193,9 @@ export function TripSettlement() {
       </>
     );
   const { settlement, members, repayments } = query.data;
-  const names = new Map(members.map((member) => [member.id, member.name]));
+  const access = query.data.trip.access;
+  const editable = access?.role !== 'collaborator';
+  const names = new Map(members.map((member) => [member.id, member.displayName ?? member.name]));
   let explanation = settlement.explanation;
   if ('explanationDetails' in settlement) {
     const { kind, directArrangements } = settlement.explanationDetails;
@@ -236,28 +248,30 @@ export function TripSettlement() {
             <h2 id="simplification-title">{t('settlement.simplify')}</h2>
             <p className="muted">{t('settlementPage.simplifyHint')}</p>
           </div>
-          <button
-            type="button"
-            className="simplification-switch"
-            role="switch"
-            aria-label={t('settlement.simplify')}
-            aria-checked={settlement.simplifyDebts}
-            aria-busy={saving}
-            aria-disabled={saving || failure?.unknown || undefined}
-            disabled={failure?.unknown}
-            onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true });
-              void changeMode(!settlement.simplifyDebts);
-            }}
-          >
-            <span className="switch-track" />
-            {saving ? (
-              <BusyIndicator
-                className="switch-spinner"
-                accessibleLabel={t('settlementPage.updating')}
-              />
-            ) : null}
-          </button>
+          {editable ? (
+            <button
+              type="button"
+              className="simplification-switch"
+              role="switch"
+              aria-label={t('settlement.simplify')}
+              aria-checked={settlement.simplifyDebts}
+              aria-busy={saving}
+              aria-disabled={saving || failure?.unknown || undefined}
+              disabled={failure?.unknown}
+              onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
+                void changeMode(!settlement.simplifyDebts);
+              }}
+            >
+              <span className="switch-track" />
+              {saving ? (
+                <BusyIndicator
+                  className="switch-spinner"
+                  accessibleLabel={t('settlementPage.updating')}
+                />
+              ) : null}
+            </button>
+          ) : null}
         </div>
         <p>{explanation}</p>
         <p className="muted">
@@ -310,10 +324,10 @@ export function TripSettlement() {
                   className="balance-row"
                   key={member.id}
                   role="group"
-                  aria-label={`${member.name} ${currency}`}
+                  aria-label={`${member.displayName ?? member.name} ${currency}`}
                 >
                   <span className="balance-person">
-                    <span>{member.name}</span>
+                    <span>{member.displayName ?? member.name}</span>
                     <span>
                       {t(balanceStatus(sign, member.id, currency, settlement.arrangements))}
                     </span>
@@ -361,13 +375,15 @@ export function TripSettlement() {
                     {arrangement.currencyCode} {formatShareAmount(arrangement.amount)}
                   </strong>
                 </div>
-                <Button asChild variant="outline">
-                  <Link
-                    to={`/trips/${tripId}/settlements/new?arrangementKey=${encodeURIComponent(arrangement.key)}`}
-                  >
-                    {t('settlementPage.settle')}
-                  </Link>
-                </Button>
+                {editable || access?.linkedMemberId === arrangement.debtorMemberId ? (
+                  <Button asChild variant="outline">
+                    <Link
+                      to={`/trips/${tripId}/settlements/new?arrangementKey=${encodeURIComponent(arrangement.key)}`}
+                    >
+                      {t(editable ? 'settlementPage.settle' : 'settlementPage.pay')}
+                    </Link>
+                  </Button>
+                ) : null}
               </div>
             );
           })
@@ -377,9 +393,13 @@ export function TripSettlement() {
       </section>
       <section className="repayment-history">
         <h2>{t('settlementPage.actualRepayments')}</h2>
-        <Button asChild variant="outline">
-          <Link to={`/trips/${tripId}/repayments/new`}>{t('settlementPage.recordRepayment')}</Link>
-        </Button>
+        {editable ? (
+          <Button asChild variant="outline">
+            <Link to={`/trips/${tripId}/repayments/new`}>
+              {t('settlementPage.recordRepayment')}
+            </Link>
+          </Button>
+        ) : null}
         <ul aria-label={t('settlementPage.repaymentHistory')}>
           {repayments.map((repayment) => (
             <li key={repayment.id}>

@@ -23,11 +23,13 @@ export function formatShareAmount(amount: ExactAmount, minimumFractionDigits = 0
 
 export function ExpenseShares({ expense, members }: { expense: Expense; members: TripMember[] }) {
   const { t, i18n } = useTranslation();
-  const names = new Map(members.map((member) => [member.id, member.name]));
+  const names = new Map(members.map((member) => [member.id, member.displayName ?? member.name]));
 
   return (
     <div className="saved-expense-sharing">
-      <p className="field-hint">{t('expenses.payerLine', { name: names.get(expense.payerMemberId) })}</p>
+      <p className="field-hint">
+        {t('expenses.payerLine', { name: names.get(expense.payerMemberId) })}
+      </p>
       {i18n.language === 'en' ? <p className="field-hint">{t('expenses.shareHeader')}</p> : null}
       <ul className="expense-share-list" aria-label={t('expenses.sharingList')}>
         {expense.shares.map((share) => {

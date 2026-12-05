@@ -17,7 +17,8 @@ export function assertSingleCorrectionSubmission(state: LostExpenseCorrectionSta
   expect(state.mutations[0]!.path).toBe(`/api/trips/${state.tripId}/expenses/${state.expenseId}`);
   assertDinnerCorrectionPayload(state.mutations[0]!.body, state.draft);
   expect(state.ids.mutationIds).toEqual([state.expenseId]);
-  expect(state.ids.lookupIds.every((id) => id === state.expenseId)).toBe(true);
+  expect(state.operationId).toEqual(expect.any(String));
+  expect(state.ids.lookupIds).toEqual([state.operationId]);
 }
 
 export async function saveExpenseCorrection(page: Page, world: LedgerWorld): Promise<void> {

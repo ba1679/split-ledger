@@ -1,7 +1,11 @@
 import { expect } from '@playwright/test';
 import type { LedgerWorld } from '../world.js';
 import { callApi } from '../seed.js';
-import { fixtureMinorAmount, snapshotSplittingSources } from './expense-fixture.js';
+import {
+  expenseAfterRevision,
+  fixtureMinorAmount,
+  snapshotSplittingSources,
+} from './expense-fixture.js';
 import { splittingMemberId, splittingTripId } from './members-fixture.js';
 import type { SourceSnapshot } from './types.js';
 
@@ -19,7 +23,7 @@ export function assertReplacedDinnerRows(
   expect(old, 'Given must persist dinner').toBeDefined();
   expect(current, 'Correction must preserve dinner identity').toBeDefined();
   expect(current).toEqual({
-    ...old,
+    ...expenseAfterRevision(old!),
     amount_minor: fixtureMinorAmount('200', Number(old!.minor_unit)).toString(),
     payer_member_id: amyId,
     updated_at: current!.updated_at,

@@ -2,7 +2,11 @@ import { expect } from '@playwright/test';
 import type { ExactAmount } from '@split-ledger/shared';
 import type { LedgerWorld } from '../world.js';
 import { callApi } from '../seed.js';
-import { independentSplittingOracle, snapshotSplittingSources } from './expense-fixture.js';
+import {
+  expenseAfterRevision,
+  independentSplittingOracle,
+  snapshotSplittingSources,
+} from './expense-fixture.js';
 import { splittingMemberId, splittingTripId } from './members-fixture.js';
 import type { SourceSnapshot } from './types.js';
 
@@ -23,7 +27,7 @@ export function assertInactiveShareRows(
   expect(oldExpense).toBeDefined();
   expect(newExpense).toBeDefined();
   expect(newExpense).toEqual({
-    ...oldExpense,
+    ...expenseAfterRevision(oldExpense!),
     item: '車票修正',
     updated_at: newExpense!.updated_at,
   });

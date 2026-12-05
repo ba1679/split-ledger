@@ -90,7 +90,7 @@ export async function arrangePagination(page: Page, world: LedgerWorld): Promise
       const expenseId = randomUUID(),
         jpy = index <= 20;
       await client.query(
-        'INSERT INTO expenses(id,owner_id,trip_id,payer_member_id,item,amount_minor,currency_code,minor_unit,spent_on) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+        'INSERT INTO expenses(id,owner_id,creator_account_id,trip_id,payer_member_id,item,amount_minor,currency_code,minor_unit,spent_on) VALUES($1,$2,$2,$3,$4,$5,$6,$7,$8,$9)',
         [
           expenseId,
           owner,

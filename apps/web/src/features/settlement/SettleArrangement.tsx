@@ -25,6 +25,11 @@ import { QueryState } from '../../components/QueryState.js';
 import { Icon } from '../../components/Icon.js';
 import { formatShareAmount } from '../expenses/ExpenseShares.js';
 import { useSession } from '../auth/session.js';
+import { TripAccessDenied } from '../trips/TripAccessState.js';
+import {
+  isTripAccessDenied,
+  useUnavailableLedgerCleanup,
+} from '../trips/use-ledger-entry-state.js';
 import type {
   SettlementArrangement,
   SettlementRecord,
@@ -42,6 +47,7 @@ import './settle.css';
 registerInterfaceMessages('settleForm', {
   form: ['結清表單', 'Payment form'],
   changed: ['付款安排已更新，請重新載入。', 'Payment arrangements have changed. Reload them.'],
+  ownPaymentOnly: ['只能記錄自己的付款。', 'You can only record your own payments.'],
   back: ['返回安排', 'Back to arrangements'],
   amountInvalid: [
     '請輸入符合幣別位數的正數實付金額。',
@@ -50,7 +56,7 @@ registerInterfaceMessages('settleForm', {
   dateInvalid: ['請輸入有效結清日期（YYYY/MM/DD）。', 'Enter a valid payment date (YYYY/MM/DD).'],
   title: ['記錄實付', 'Record a payment'],
   intro: [
-    '填入實際收到的金額；不足額時記錄部分還款，剩餘欠款會保留。',
+    '填入實際支付的金額；不足額時記錄部分還款，剩餘欠款會保留。',
     'Enter the amount actually paid. A partial payment leaves the remaining amount due.',
   ],
   due: ['這筆安排的應付金額', 'Amount due for this arrangement'],
@@ -181,6 +187,7 @@ export function SettleArrangement() {
   const [search] = useSearchParams();
   const { account } = useSession();
   const [visitId] = useState(() => crypto.randomUUID());
+  const [paymentRejectedTrip, setPaymentRejectedTrip] = useState<string>();
   const base = `/api/trips/${tripId}`;
   const query = useQuery({
     queryKey: [
@@ -203,10 +210,19 @@ export function SettleArrangement() {
       return { trip, members: members.items, settlement, currencies };
     },
     staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    // Recheck shared access while the editor retains its original arrangement.
+    refetchOnWindowFocus: ({ state }) =>
+      state.data?.trip.access?.role === 'collaborator' ? 'always' : false,
+    refetchOnReconnect: ({ state }) =>
+      state.data?.trip.access?.role === 'collaborator' ? 'always' : false,
   });
+  const accessLost = useUnavailableLedgerCleanup(
+    tripId,
+    undefined,
+    (tripId !== undefined && paymentRejectedTrip === tripId) || isTripAccessDenied(query.error),
+  );
 
+  if (accessLost) return <TripAccessDenied />;
   if (!query.data)
     return (
       <QueryState
@@ -227,6 +243,7 @@ export function SettleArrangement() {
       key={`${account!.id}:${tripId}:${key}`}
       initial={query.data}
       arrangementKey={key}
+      onAccessLost={() => setPaymentRejectedTrip(tripId)}
     />
   );
 }
@@ -234,6 +251,7 @@ export function SettleArrangement() {
 function LoadedSettlement({
   initial,
   arrangementKey,
+  onAccessLost,
 }: {
   initial: {
     trip: Trip;
@@ -242,18 +260,22 @@ function LoadedSettlement({
     currencies: CurrencyList;
   };
   arrangementKey: string | null;
+  onAccessLost: () => void;
 }) {
   const { t } = useTranslation();
-  // The command must keep the exact arrangement the owner opened, even if a later
+  // The command must keep the exact arrangement the user opened, even if a later
   // query changes after a committed POST or another device edits the trip.
   const [snapshot] = useState(initial);
   const arrangement = snapshot.settlement.arrangements.find(
     (entry) => entry.key === arrangementKey,
   );
-  if (!arrangement)
+  const access = snapshot.trip.access;
+  const canPay =
+    access?.role !== 'collaborator' || access.linkedMemberId === arrangement?.debtorMemberId;
+  if (!arrangement || !canPay)
     return (
       <div className="settle-page" role="region" aria-label={t('settleForm.form')}>
-        <p role="alert">{t('settleForm.changed')}</p>
+        <p role="alert">{t(arrangement ? 'settleForm.ownPaymentOnly' : 'settleForm.changed')}</p>
         <Link to={`/trips/${snapshot.trip.id}/settlement`}>{t('settleForm.back')}</Link>
       </div>
     );
@@ -264,6 +286,7 @@ function LoadedSettlement({
       members={snapshot.members}
       arrangement={arrangement}
       revision={snapshot.settlement.accountingRevision}
+      onAccessLost={onAccessLost}
       precision={
         snapshot.currencies.items.find((currency) => currency.code === arrangement.currencyCode)
           ?.minorUnit ?? arrangement.amount.minorUnit
@@ -278,12 +301,14 @@ function SettleEditor({
   arrangement,
   revision,
   precision,
+  onAccessLost,
 }: {
   trip: Trip;
   members: TripMember[];
   arrangement: SettlementArrangement;
   revision: string;
   precision: number;
+  onAccessLost: () => void;
 }) {
   const { t } = useTranslation();
   const { account } = useSession();
@@ -321,7 +346,7 @@ function SettleEditor({
     }
   }, [unknown]);
   const amountId = useId();
-  const names = new Map(members.map((member) => [member.id, member.name]));
+  const names = new Map(members.map((member) => [member.id, member.displayName ?? member.name]));
   const payer = names.get(arrangement.debtorMemberId);
   const payee = names.get(arrangement.creditorMemberId);
   const locked = busy || checking || Boolean(unknown) || Boolean(saved) || stale;
@@ -349,6 +374,22 @@ function SettleEditor({
         }),
       ),
     );
+  }
+
+  async function recheckSharedAccess() {
+    if (trip.access?.role !== 'collaborator' || !alive.current) return false;
+
+    try {
+      await apiRequest<Trip>(base, { signal: AbortSignal.timeout(5000) });
+    } catch (error) {
+      if (alive.current && isTripAccessDenied(error)) {
+        onAccessLost();
+
+        return true;
+      }
+    }
+
+    return false;
   }
 
   async function verify(command: SettleArrangementRequest) {
@@ -386,6 +427,7 @@ function SettleEditor({
       } catch {
         // Retain the original command and draft when neither result is confirmed.
       }
+      await recheckSharedAccess();
     } finally {
       checkingNow.current = false;
       if (alive.current) setChecking(false);
@@ -432,7 +474,10 @@ function SettleEditor({
       else await verify(command);
     } catch (error) {
       if (!alive.current) return;
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+      if (trip.access?.role === 'collaborator' && isTripAccessDenied(error)) {
+        // A missing payment participant can also produce 404 while the trip is still readable.
+        if (!(await recheckSharedAccess()) && alive.current) setStale(true);
+      } else if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
         if (['ACCOUNTING_REVISION_CONFLICT', 'ARRANGEMENT_NOT_FOUND'].includes(error.code))
           setStale(true);
         else setFailure(error);
@@ -515,7 +560,9 @@ function SettleEditor({
         ) : null}
         {failure ? (
           <p role="alert" className="error">
-            {apiErrorMessage(failure)}
+            {failure.code === 'SETTLEMENT_PAYER_REQUIRED'
+              ? t('settleForm.ownPaymentOnly')
+              : apiErrorMessage(failure)}
           </p>
         ) : null}
         {unknown ? (

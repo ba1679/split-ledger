@@ -24,7 +24,9 @@ export function createAuth(db: Database, config: AuthConfig) {
     secret: config.secret,
     trustedOrigins: [config.appOrigin],
     database: drizzleAdapter(db, { provider: 'pg', schema, schemaName: 'auth' }),
-    socialProviders: config.google ? { google: config.google } : {},
+    socialProviders: config.google
+      ? { google: { ...config.google, overrideUserInfoOnSignIn: true } }
+      : {},
     emailAndPassword: { enabled: false },
     session: { cookieCache: { enabled: false } },
     advanced: {

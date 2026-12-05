@@ -2,14 +2,15 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiRequest, type Trip } from '../../../api/index.js';
+import { tripReadOptions } from '../../trips/trip-query.js';
 import { getExpenseAnalysis } from '../../../api/expense-analysis.js';
 import { useSession } from '../../auth/session.js';
 import {
+  isTripAccessDenied,
   useLedgerEntryState,
   useUnavailableLedgerCleanup,
 } from '../../trips/use-ledger-entry-state.js';
-import { TripAccessState } from '../../trips/TripAccessState.js';
+import { TripAccessDenied, TripAccessState } from '../../trips/TripAccessState.js';
 import { ChartPie } from 'lucide-react';
 import { AnalysisReadState } from './AnalysisReadState.js';
 import { Button } from '../../../components/ui/button.js';
@@ -69,8 +70,7 @@ export function TripExpenseAnalysis() {
   const selectionKey = ['account', account!.id, 'analysis-currency', tripId];
   const [selected, setSelected] = useState(() => client.getQueryData<string>(selectionKey));
   const trip = useQuery({
-    queryKey: ['account', account!.id, 'trip', tripId],
-    queryFn: ({ signal }) => apiRequest<Trip>(`/api/trips/${tripId}`, { signal }),
+    ...tripReadOptions(account!.id, tripId),
     enabled: authority.data?.state === 'active',
   });
   const analysis = useQuery({
@@ -78,8 +78,13 @@ export function TripExpenseAnalysis() {
     queryFn: ({ signal }) => getExpenseAnalysis(tripId!, signal),
     enabled: authority.data?.state === 'active',
   });
-  useUnavailableLedgerCleanup(tripId, authority.data);
+  const accessLost = useUnavailableLedgerCleanup(
+    tripId,
+    authority.data,
+    [authority.error, trip.error, analysis.error].some(isTripAccessDenied),
+  );
   const data = analysis.data;
+  const unlinked = data?.personalMemberId === null;
   const currency =
     data?.currencies.find((row) => row.currencyCode === selected) ?? data?.currencies[0];
   useEffect(() => {
@@ -99,7 +104,15 @@ export function TripExpenseAnalysis() {
   }, [authority.data]);
   if (authority.isPending || authority.error || authority.data.state !== 'active')
     return <TripAccessState authority={authority} tripId={tripId!} heading={heading} />;
-  const selectedChart = currency?.[selection?.kind === '團體' ? 'group' : 'personal'];
+  if (accessLost) return <TripAccessDenied />;
+  const selectedChart =
+    selection?.kind === '團體' ? currency?.group : unlinked ? undefined : currency?.personal;
+  const unlinkedNotice = unlinked ? (
+    <section className="analysis-empty analysis-message" aria-label={t('expenses.personalTitle')}>
+      <h2>{t('expenses.personalTitle')}</h2>
+      <p>{t('sharing.unlinkedSpending')}</p>
+    </section>
+  ) : null;
   const selectedRow = selectedChart?.categories.find((row) => categoryKey(row) === selection?.id);
   const closeInfo = () => {
     returningTo.current = selection;
@@ -201,16 +214,18 @@ export function TripExpenseAnalysis() {
                 </div>
               ) : null}
               <div className="analysis-cards">
-                <CategorySpendingCard
-                  kind="個人"
-                  informationOpen={!!selectedRow}
-                  onInspect={(row, trigger) =>
-                    setSelection({ kind: '個人', id: categoryKey(row), trigger })
-                  }
-                  chart={currency.personal}
-                  currency={currency.currencyCode}
-                  colors={colors}
-                />
+                {unlinkedNotice ?? (
+                  <CategorySpendingCard
+                    kind="個人"
+                    informationOpen={!!selectedRow}
+                    onInspect={(row, trigger) =>
+                      setSelection({ kind: '個人', id: categoryKey(row), trigger })
+                    }
+                    chart={currency.personal}
+                    currency={currency.currencyCode}
+                    colors={colors}
+                  />
+                )}
                 {data.hasSharedExpenses ? (
                   <CategorySpendingCard
                     kind="團體"
@@ -229,14 +244,17 @@ export function TripExpenseAnalysis() {
               <p className="analysis-hint">{t('expenses.analysisHint')}</p>
             </>
           ) : (
-            <section className="analysis-empty analysis-message">
-              <ChartPie size={32} aria-hidden="true" />
-              <h2>{t('expenses.analysisEmptyTitle')}</h2>
-              <p>{t('expenses.analysisEmptyDescription')}</p>
-              <Button asChild variant="default">
-                <Link to={`/trips/${tripId}/expenses/new`}>{t('expenses.recordOne')}</Link>
-              </Button>
-            </section>
+            <>
+              {unlinkedNotice}
+              <section className="analysis-empty analysis-message">
+                <ChartPie size={32} aria-hidden="true" />
+                <h2>{t('expenses.analysisEmptyTitle')}</h2>
+                <p>{t('expenses.analysisEmptyDescription')}</p>
+                <Button asChild variant="default">
+                  <Link to={`/trips/${tripId}/expenses/new`}>{t('expenses.recordOne')}</Link>
+                </Button>
+              </section>
+            </>
           )}
         </>
       )}

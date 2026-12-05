@@ -127,3 +127,51 @@
 | `分類分析的個人對象為 Alice 的擁有者成員` | 無 | 不支援 | member ID 與 user ID 分離 | 驗200及 ownerMemberId 恰為 DB 此 trip owner-role 成員 ID，非 user ID、付款人或同名帳號；personal categories 以該 member 歷史份額獨立核對，來源不變。 |
 | `分類分析支出 "{項目}" 仍保留原本三個成員的歷史分攤` | 項目 string | 不支援 | Alice、原 Amy 的穩定 ID、Bob | 驗 response 中受影響 personal/group 金額與停用前獨立期望相同；DB expense_shares 仍是三個原 ID，原 Amy 名稱/active 改動未刪除歷史關聯；查詢未修改來源。 |
 | `分類分析讀取被拒絕為 "{原因}"` | 原因 enum：未登入、不存在、垃圾桶 | 不支援 | 未登入=401 UNAUTHENTICATED；不存在=404 NOT_FOUND；本人垃圾桶=409 TRIP_TRASHED | 驗 status 及 ApiError code；body 不含 analysis/expense/member/category/amount payload，404 不區分他人/未知/purged。DB 證明 credential/ownership/lifecycle 與預期相符，前後帳務及 auth 狀態不因失敗查詢改變；purged 維持不存在、不可重建或洩漏。 |
+
+## 共享支出寫入 DSL
+
+共享前態沿用[旅行共享資料約束](../sharing/dsl.md)。
+
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | StepDef 實作語意 |
+| --- | --- | --- | --- | --- |
+| `甲擁有日本旅行，乙與丙是有效共享成員，小美仍可認領` | 無 | 不支援 | 無 | 建立 active 旅行、甲乙丙隔離 session、乙丙未連結的有效 share、甲與原小美為旅行啟用成員。 |
+| `乙新增甲代付並由甲與小美平分的未分類車票` | 無 | 不支援 | 無 | 以乙 POST /api/trips/{tripId}/expenses，同一請求帶新支出 UUID、新 X-Operation-Id、可信 Origin、項目車票、JPY 600、日期與三個付款或分攤識別，categoryId 省略。 |
+| `車票保存為乙建立且兩人各分攤 JPY 300` | 無 | 不支援 | 無 | 201，驗 ID、creatorAccountId=乙、payerMemberId=甲、category=null、精確份額各 JPY 300；DB 只有一筆支出與兩個原 memberId 關聯，旅行帳務 revision 遞增一次。 |
+| `乙新增車票時省略付款及分攤者` | 無 | 不支援 | 無 | 以乙送有效 JPY 600 新車票、UUID、X-Operation-Id、日期與可信 Origin 至 POST /api/trips/{tripId}/expenses，省略 payerMemberId、shareMemberIds。 |
+| `省略共同支出必要欄位遭拒且沒有新增帳務` | 無 | 不支援 | 無 | 400，DB 無新增支出與分攤，帳務 revision 不變。 |
+| `乙在日本旅行建立了由甲代付的車票` | 無 | 不支援 | 無 | 存一筆乙為 creatorAccountId、甲為付款人、甲和小美各分攤 JPY 300 的 JPY 600 車票，保留 expenseId、revision 與既有甲帳號建立的餐費；車票保存甲的交通分類供清除操作使用。 |
+| `目前編修情境為"{情境}"` | 情境 enum：原車票、擁有者已改付款人、重新加入 | 不支援 | 無 | 原車票維持原付款人；擁有者已改付款人則存原小美為付款人、creator 不變、revision 遞增；重新加入為 ended 舊 share 與 active 新 share，核准後仍是原小美 ID。三者留目前 revision 與來源快照。 |
+| `在日本旅行以"{編修}"編修車票` | 編修 enum：甲換付款人、乙更名、乙清除分類 | 不支援 | 無 | 各列以可信 Origin、目前支出 revision 及新 X-Operation-Id 只送一次 PATCH /api/trips/{tripId}/expenses/{expenseId}：甲換付款人 PATCH payerMemberId=原小美；乙更名 PATCH item=改札車票；乙清除分類 PATCH categoryId=null。使用該列帳號的有效 session。 |
+| `車票的保存結果符合"{保存結果}"` | 保存結果 enum：付款人是小美、項目更新、未分類 | 不支援 | 無 | 修改驗 200、creatorAccountId 永遠為乙、支出與帳務 revision 遞增一次；換付款人驗原小美 ID，更名驗新項目並留原小美為 payer，未分類驗 category=null 且份額、付款不動。 |
+| `共享支出寫入的情境為"{操作者與目標}"` | 情境 enum：丙改乙車票、乙改甲餐費、乙已被撤權 | 不支援 | 無 | 記下有效共享成員及其他帳號建立的支出 UUID。撤權情境先以甲移除乙。保留兩筆支出與帳務來源快照。 |
+| `共享成員提交"{寫入}"` | 寫入 enum：修改、刪除 | 不支援 | 無 | 使用前態選定的 session 與 UUID 送一次請求。修改送 PATCH 合法新項目，刪除送 DELETE，皆帶最新 X-Expected-Expense-Revision、X-Operation-Id 與可信 Origin。 |
+| `共享支出寫入結果為"{結果}"` | 結果 enum：修改成功、刪除成功、找不到 | 不支援 | 無 | 有權 PATCH 驗 200、保留建立者與原分攤並增加版本；有權 DELETE 驗 204、目標支出及分攤移除。其餘支出及實付不變。撤權後驗 404 及來源完全不變。 |
+| `甲已將乙的車票金額更新到 JPY 800` | 無 | 不支援 | 無 | 存車票最新版本與分攤 JPY 400 各一，保留乙編輯時看到的上一個支出 revision；記錄兩種 revision，且不改 creatorAccountId。 |
+| `乙使用"{畫面版本}"車票版本送出"{寫入}"` | 畫面版本 enum：舊畫面、重新讀取；寫入 enum：修改、刪除 | 不支援 | 無 | 以乙送一次 PATCH 新項目或 DELETE，同時送新 X-Operation-Id 和可信 Origin；舊畫面用上一個、重新讀取用目前 X-Expected-Expense-Revision。 |
+| `支出版本檢查結果為"{版本結果}"` | 版本結果 enum：衝突、成功 | 不支援 | 無 | 衝突驗 409 EXPENSE_REVISION_CONFLICT，保留 JPY 800、原項目、兩個 JPY 400 份額與 revisions；成功驗 200、項目新值、creatorAccountId=乙、金額仍 JPY 800、revision 更新，DB 與甲可讀取的來源一致。 |
+| `車票原始提交已保存收據，但乙客戶端未收到回應` | 無 | 不支援 | 無 | 保存符合 SharingOperationResult 最小資料的乙 create receipt 與原 X-Operation-Id 及指紋，車票和份額各只有一次； |
+| `查證時乙的共享狀態為"{存取情境}"` | 存取情境 enum：仍有共享、已被撤權 | 不支援 | 無 | 仍有共享時保留 active share，已被撤權時在 DB 將乙 share 結束。保留原 operationId 及資料快照。 |
+| `帳號"{查證帳號}"查證乙原操作` | 查證帳號 enum：乙、丙 | 不支援 | 無 | 以指定帳號的有效 session GET /api/sharing-operations/{operationId}，只送一次。 |
+| `操作查證回覆"{查證結果}"` | 查證結果 enum：最小收據、找不到 | 不支援 | 無 | 原操作者驗 200，只含 SharingOperationResult 契約最小欄位，不含支出內容、付款或分攤、現行授權；其他帳號驗 404 OPERATION_NOT_FOUND。車票與分攤筆數、revision、有效 share 均不變。 |
+| `車票已有乙原請求與落地的操作收據` | 無 | 不支援 | 無 | 保存相同 operationId、請求指紋、commit receipt 與原車票。 |
+| `乙用原操作 UUID 重送"{請求內容}"` | 請求內容 enum：相同內容、不同內容 | 不支援 | 無 | 以乙 POST /api/trips/{tripId}/expenses 並帶原 X-Operation-Id。相同內容重送原 payload；不同內容只改項目名稱，維持 UUID 及其他欄位。 |
+| `重送回覆"{重送結果}"且維持單筆車票` | 重送結果 enum：原最小收據、操作衝突 | 不支援 | 無 | 相同指紋驗 200 及原最小收據；不同指紋驗 409 OPERATION_ID_CONFLICT，不含受保護內容。DB 維持同一車票、原兩個分攤及同一帳務 revision；甲、乙同步讀取的持久來源均只有該一筆。 |
+| `日本旅行已有小美的原還款和結清` | 無 | 不支援 | 無 | 保存小美對甲的獨立 JPY 100 還款，以及一筆與車票不同幣別且已足額結清的 TWD 支出與實付、差額紀錄。記下原帳務 revision 和各來源 UUID。 |
+| `帳號"{刪除帳號}"以目前版本刪除車票` | 刪除帳號 enum：甲、乙 | 不支援 | 無 | 以指定帳號與可信 Origin 送一次 DELETE /api/trips/{tripId}/expenses/{expenseId}，附目前 X-Expected-Expense-Revision、新 X-Operation-Id，無本文。 |
+| `車票及分攤移除且原還款與結清保留` | 無 | 不支援 | 無 | 204 且無本文。DB 查無車票及其分攤，原帳務 revision 加一，其餘來源與快照相同。以甲與乙各自 session 重新讀取支出清單，均無原 ID，結算重算排除原車票貢獻。比對原實付、結清與調整快照。 |
+
+## 共享支出的旅行分類選項
+
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | StepDef 實作語意 |
+| --- | --- | --- | --- | --- |
+| `乙可存取日本旅行且交通已分類但餐飲只在台南旅行有支出` | 無 | 不支援 | 無 | 建立甲擁有的日本與台南旅行及乙有效共享。交通只在日本使用，餐飲只在台南使用。記旅行、分類、支出、共享、成員及帳號 ID。 |
+| `甲已結束乙的日本旅行共享` | 無 | 不支援 | 無 | 使用甲 session 與新 UUID 送移除共享命令並核對 204。保留原帳務資料。 |
+| `乙讀取日本旅行的支出分類選項` | 無 | 不支援 | 無 | 以乙的 session 呼叫旅行 expense-category-options，記下完整回應與讀取前來源／回執。 |
+| `只回傳目前交通分類識別與名稱` | 無 | 不支援 | 無 | 核對精確的交通 ID 與目前名稱。不得含台南分類或帳號使用筆數，讀取前後來源一致。 |
+| `日本旅行分類選項回傳通用的找不到` | 無 | 不支援 | 無 | 核對 404 NOT_FOUND 與原來源／操作收據，回應不揭露分類。 |
+| `乙新增分類為{string}的日本旅行支出` | 分類名稱，交通或餐飲 | 不支援 | 無 | 以乙 session、operation UUID、原同行者 ID 及指定 categoryId POST 新支出，保留前態。 |
+| `乙已在日本旅行保存未分類支出` | 無 | 不支援 | 無 | 先保存乙為建立者且 category=null、初始版本 0 的支出，記同筆 ID。 |
+| `甲已清除日本旅行唯一一筆支出的交通分類` | 無 | 不支援 | 無 | 用甲 session 對原交通支出傳版本 0、categoryId=null，驗成功版本 1 及交通最後一筆關聯已清除。 |
+| `乙將自己的日本旅行支出改為交通` | 無 | 不支援 | 無 | 以乙 session、原 ID、operation UUID 和版本 0 PATCH 原支出為交通。 |
+| `同一筆支出保存交通分類及乙的建立者身分` | 無 | 不支援 | 無 | 依命令核對 201 或 200、原 ID、建立者、精確分類 ID 與最新版本，另驗實際資料及該次操作收據。 |
+| `分類不可用且帳務與操作收據不變` | 無 | 不支援 | 無 | 核對 404 NOT_FOUND，所有來源及操作收據與寫入前相同。 |

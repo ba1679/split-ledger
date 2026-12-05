@@ -46,19 +46,30 @@ export async function assertPaginationBusy(world: LedgerWorld): Promise<void> {
   expect(box).not.toBeNull();
   for (const dimension of ['width', 'height'] as const)
     expect(Math.abs(box![dimension] - state.box![dimension])).toBeLessThanOrEqual(1);
-  const painted = await rows.evaluateAll((elements) =>
-    elements
+  const painted = await rows.evaluateAll((elements) => {
+    // The approved ledger header and mobile navigation already overlay content while scrolling.
+    const chrome = [
+      ...document.querySelectorAll('.ledger-page-header, .bottom-nav, .ledger-mobile-add'),
+    ].map((element) => element.getBoundingClientRect());
+
+    return elements
       .map((element) => {
-        const box = element.getBoundingClientRect(),
-          y = box.y + box.height / 2,
-          x = box.x + box.width / 2;
+        const box = element.getBoundingClientRect();
+        const y = box.y + box.height / 2;
+        const x = box.x + box.width / 2;
         if (y <= 0 || y >= innerHeight || x <= 0 || x >= innerWidth) return null;
+        if (
+          chrome.some(
+            ({ left, right, top, bottom }) => x >= left && x <= right && y >= top && y <= bottom,
+          )
+        )
+          return null;
         const hit = document.elementFromPoint(x, y);
 
         return hit !== null && element.contains(hit);
       })
-      .filter((value) => value !== null),
-  );
+      .filter((value) => value !== null);
+  });
   expect(
     painted.length,
     'At least one already-loaded row must remain exposed near the tail',

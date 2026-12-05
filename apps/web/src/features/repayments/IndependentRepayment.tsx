@@ -227,7 +227,7 @@ function RepaymentEditor({
     payeeId = useId(),
     amountId = useId();
   const active = members.filter((member) => member.isActive);
-  const names = new Map(members.map((member) => [member.id, member.name]));
+  const names = new Map(members.map((member) => [member.id, member.displayName ?? member.name]));
   const precision = currencies.items.find((entry) => entry.code === currency)?.minorUnit;
   const due = settlement.arrangements.find(
     (entry) =>
@@ -416,7 +416,7 @@ function RepaymentEditor({
                 <option value="">{t('repaymentForm.choosePayer')}</option>
                 {active.map((member) => (
                   <option key={member.id} value={member.id}>
-                    {member.name}
+                    {member.displayName ?? member.name}
                   </option>
                 ))}
               </Select>
@@ -434,7 +434,7 @@ function RepaymentEditor({
                 <option value="">{t('repaymentForm.choosePayee')}</option>
                 {active.map((member) => (
                   <option key={member.id} value={member.id}>
-                    {member.name}
+                    {member.displayName ?? member.name}
                   </option>
                 ))}
               </Select>

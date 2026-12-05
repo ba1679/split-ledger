@@ -6,7 +6,7 @@ trips:
     security:
       - BetterAuthSession: []
     summary: 分頁列出自己的旅行帳本
-    description: 只回傳目前 session 所屬帳號的 active 旅行；垃圾桶與已 purge 旅行不在此清單。按 createdAt、id 由新到舊排序；cursor 綁定本帳號與排序條件。
+    description: 回傳目前帳號擁有或仍有效共享的 active 旅行，每個旅行只出現一次；垃圾桶與已 purge 旅行不在此清單。按 createdAt、id 由新到舊排序；cursor 綁定本帳號、可見關係及排序條件；退出或移除後立即不再列出。
     parameters:
       - $ref: ../components/parameters.yaml#/PageLimit
       - $ref: ../components/parameters.yaml#/PageCursor
@@ -83,7 +83,7 @@ trip:
     x-session-required: true
     security:
       - BetterAuthSession: []
-    summary: 查看自己的旅行帳本
+    summary: 查看可存取的旅行帳本
     responses:
       '200':
         description: 旅行帳本。
@@ -98,7 +98,7 @@ trip:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '404':
-        description: 旅行不存在或不屬於目前帳號，皆回相同 NOT_FOUND。
+        description: 旅行不存在或目前帳號無權存取，皆回相同 NOT_FOUND。
         content:
           application/json:
             schema:
@@ -115,7 +115,7 @@ trip:
     x-session-required: true
     security:
       - BetterAuthSession: []
-    summary: 修改旅行資訊或 Simplify Debts 設定
+    summary: 由擁有者修改旅行資訊或 Simplify Debts 設定
     description: 省略欄位保留原值；日期傳 null 清除。合併現有值後檢查日期先後；失敗時原資料不變。切換 simplifyDebts 僅改付款建議、遞增 accountingRevision，不改支出、份額、還款與結清歷史。
     requestBody:
       required: true
@@ -143,7 +143,7 @@ trip:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
       '404':
-        description: 旅行不存在或不屬於目前帳號。
+        description: 旅行不存在或目前帳號無權存取。
         content:
           application/json:
             schema:

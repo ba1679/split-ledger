@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
+import { insertExpenseFixture } from '../seed.js';
 import type { LedgerWorld } from '../world.js';
 import type { PendingSettlementSnapshot } from './current-arrangement-fixture.js';
 import { snapshotSplittingSources } from './expense-fixture.js';
@@ -39,10 +40,18 @@ export async function seedExpenseAfterArrangement(world: LedgerWorld): Promise<v
       ['JPY'],
     );
     expect(currency.rows).toEqual([{ minor_unit: 0 }]);
-    await connection.query(
-      'INSERT INTO expenses(id,owner_id,trip_id,payer_member_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on) VALUES($1,$2,$3,$4,NULL,$5,10,$6,0,$7)',
-      [expenseId, ownerId, tripId, aliceId, '另一裝置新增的個人支出', 'JPY', '2027-01-20'],
-    );
+    await insertExpenseFixture(connection, {
+      id: expenseId,
+      ownerId,
+      tripId,
+      payerMemberId: aliceId,
+      categoryId: null,
+      item: '另一裝置新增的個人支出',
+      amountMinor: '10',
+      currencyCode: 'JPY',
+      minorUnit: 0,
+      spentOn: '2027-01-20',
+    });
     await connection.query(
       'INSERT INTO expense_shares(owner_id,trip_id,expense_id,member_id) VALUES($1,$2,$3,$4)',
       [ownerId, tripId, expenseId, aliceId],

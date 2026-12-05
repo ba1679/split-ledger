@@ -11,12 +11,17 @@ import { Icon } from './Icon.js';
 import { LanguageMenu } from './LanguageMenu.js';
 import { useAvailableTrip } from '../features/trips/use-available-trip.js';
 import { cn } from '../lib/utils.js';
+import type { Trip } from '../api/index.js';
 
 type NavigationSection = 'trips' | 'overview' | 'members' | 'settlement' | null;
 
 function navigationSection(pathname: string, tripId?: string): NavigationSection {
   if (tripId && pathname.replace(/\/$/, '') === `/trips/${tripId}`) return 'overview';
-  if (tripId && pathname === `/trips/${tripId}/members`) return 'members';
+  if (
+    tripId &&
+    (pathname === `/trips/${tripId}/members` || pathname === `/trips/${tripId}/sharing`)
+  )
+    return 'members';
   if (
     tripId &&
     (pathname.startsWith(`/trips/${tripId}/settlement`) ||
@@ -82,7 +87,7 @@ function TripNavigation({
 
 function GlobalSettings({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const { signOut, closing, error } = useSession();
+  const { error } = useSession();
 
   return (
     <FormDialog
@@ -97,18 +102,7 @@ function GlobalSettings({ onClose }: { onClose: () => void }) {
         <ChevronRight className="settings-arrow" aria-hidden="true" />
       </Link>
       <LanguageMenu className="settings-language-menu" inline />
-      <Button
-        variant="ghost"
-        className="sheet-item sheet-sign-out"
-        disabled={closing}
-        aria-busy={closing}
-        onClick={() => {
-          void signOut();
-        }}
-      >
-        <LogOut className="icon" size={19} aria-hidden="true" />
-        <span>{t('common.signOut')}</span>
-      </Button>
+      <SignOutButton className="sheet-item sheet-sign-out" />
       {error ? (
         <p className="error" role="alert">
           {error.message}
@@ -118,22 +112,39 @@ function GlobalSettings({ onClose }: { onClose: () => void }) {
   );
 }
 
+function SignOutButton({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  const { signOut, closing } = useSession();
+
+  return (
+    <Button
+      variant="ghost"
+      className={className}
+      disabled={closing}
+      aria-busy={closing}
+      onClick={() => void signOut()}
+    >
+      <LogOut className="icon" size={19} aria-hidden="true" />
+      <span>{t('common.signOut')}</span>
+    </Button>
+  );
+}
+
 function Navigation({
   mobile = false,
   home,
   openSettings,
+  availableTrip,
 }: {
   mobile?: boolean;
   home: boolean;
   openSettings: () => void;
+  availableTrip?: Trip;
 }) {
   const { t } = useTranslation();
-  const tripMatch = useMatch('/trips/:tripId/*');
-  const matchedId = tripMatch?.params.tripId;
-  const tripId = matchedId === 'trash' ? undefined : matchedId;
+  const tripId = availableTrip?.id;
   const { pathname } = useLocation();
   const section = navigationSection(pathname, tripId);
-  const availableTrip = useAvailableTrip(tripId);
   const floatingEntry = mobile && section === 'overview' && availableTrip;
 
   return (
@@ -142,12 +153,7 @@ function Navigation({
         className={cn({ 'bottom-nav': mobile, 'ledger-bottom-nav': floatingEntry })}
         aria-label={t(mobile ? 'common.mobileNavigation' : 'common.navigation')}
       >
-        <TripNavigation
-          section={section}
-          tripId={availableTrip ? tripId : undefined}
-          mobile={mobile}
-          home={home}
-        />
+        <TripNavigation section={section} tripId={tripId} mobile={mobile} home={home} />
         {mobile && home ? <SettingsButton onClick={openSettings} mobile /> : null}
       </nav>
       {floatingEntry ? (
@@ -198,6 +204,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const { account, error } = useSession();
   const home = Boolean(useMatch({ path: '/trips', end: true }));
+  const matchedId = useMatch('/trips/:tripId/*')?.params.tripId;
+  const availableTrip = useAvailableTrip(matchedId === 'trash' ? undefined : matchedId);
+  const sharedTrip = availableTrip?.access?.role === 'collaborator';
   const [settingsOpen, setSettingsOpen] = useState(false);
   const showSettings = home && settingsOpen;
   const openSettings = () => setSettingsOpen(true);
@@ -206,15 +215,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <aside className="sidebar">
         <Brand className="brand" />
-        <Navigation home={home} openSettings={openSettings} />
+        <Navigation home={home} openSettings={openSettings} availableTrip={availableTrip} />
         <footer>
           <p>{t('common.accountLedger', { name: account?.name })}</p>
           {home ? <SettingsButton onClick={openSettings} /> : null}
+          {sharedTrip ? <SignOutButton className="shared-trip-sign-out" /> : null}
         </footer>
       </aside>
       <main className="main">
         <header className="mobile-brand-header">
           <Brand className="brand" />
+          {sharedTrip ? <SignOutButton className="shared-trip-sign-out" /> : null}
         </header>
         {error && !showSettings ? (
           <p className="error" role="alert">
@@ -223,7 +234,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : null}
         {children}
       </main>
-      <Navigation mobile home={home} openSettings={openSettings} />
+      <Navigation mobile home={home} openSettings={openSettings} availableTrip={availableTrip} />
       {showSettings ? <GlobalSettings onClose={() => setSettingsOpen(false)} /> : null}
     </>
   );

@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import type { LedgerWorld } from '../world.js';
 import {
   callApi,
+  insertExpenseFixture,
   requireProductTable,
   seedCategory,
   seedExpense,
@@ -74,8 +75,7 @@ export async function sharedSnapshot(world: LedgerWorld) {
 }
 
 /** All rows go through production constraints; no test-created schema or disabled triggers. */
-export async function seedLifecycleBaseline(world: LedgerWorld, state: string): Promise<void> {
-  expect(lifecycleStates).toContain(state);
+export async function seedLifecycleSources(world: LedgerWorld) {
   await requireProductColumns(world, 'trips', [
     'deleted_at',
     'lifecycle_revision',
@@ -175,21 +175,18 @@ export async function seedLifecycleBaseline(world: LedgerWorld, state: string): 
       );
     for (const expense of expenses) {
       const id = randomUUID();
-      await client.query(
-        'INSERT INTO expenses(id,owner_id,trip_id,payer_member_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
-        [
-          id,
-          alice.id,
-          trip.id,
-          expense.payer,
-          expense.name === '晚餐' ? category.id : null,
-          expense.name,
-          expense.amount,
-          expense.currency,
-          expense.currency === 'JPY' ? 0 : 2,
-          '2027-03-11',
-        ],
-      );
+      await insertExpenseFixture(client, {
+        id,
+        ownerId: alice.id,
+        tripId: trip.id,
+        payerMemberId: expense.payer,
+        categoryId: expense.name === '晚餐' ? category.id : null,
+        item: expense.name,
+        amountMinor: expense.amount,
+        currencyCode: expense.currency,
+        minorUnit: expense.currency === 'JPY' ? 0 : 2,
+        spentOn: '2027-03-11',
+      });
       for (const member of expense.shares)
         await client.query(
           'INSERT INTO expense_shares(owner_id,trip_id,expense_id,member_id) VALUES($1,$2,$3,$4)',
@@ -265,6 +262,13 @@ export async function seedLifecycleBaseline(world: LedgerWorld, state: string): 
   world.splitting.ids.repayments.set('獨立還款', independent);
   world.splitting.ids.repayments.set('結清付款', payment);
   world.splitting.ids.settlements.set('結清', settlement);
+
+  return { alice, trip, members, mountain };
+}
+
+export async function seedLifecycleBaseline(world: LedgerWorld, state: string): Promise<void> {
+  expect(lifecycleStates).toContain(state);
+  const { alice, trip, members, mountain } = await seedLifecycleSources(world);
   // Preserve an actual previously valid form before arranging the trash state.
   const arrangementResponse = await world.api.get(`/api/trips/${trip.id}/settlement`, {
     headers: { cookie: alice.cookie },

@@ -10,11 +10,17 @@ export interface Identity {
   cookie: string;
 }
 
+export interface InvitationFixture {
+  id: string;
+  token: string;
+}
+
 export class LedgerWorld {
   readonly tripManagement = createTripManagementContext();
   readonly splitting: SplittingWorldState;
   readonly state = new Map<string, unknown>();
   readonly users = new Map<string, Identity>();
+  readonly sharing = { invitations: new Map<string, InvitationFixture>() };
   response?: APIResponse;
   constructor(
     readonly db: pg.Pool,

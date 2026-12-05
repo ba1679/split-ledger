@@ -69,7 +69,12 @@ export async function changeSnackOnAnotherDevice(page: Page, world: LedgerWorld)
     );
     const updated = after.sources.expenses.find((row) => row.id === expenseId)!;
     const old = before.sources.expenses.find((row) => row.id === expenseId)!;
-    expect(updated).toEqual({ ...old, amount_minor: '200', updated_at: updated.updated_at });
+    expect(updated).toEqual({
+      ...old,
+      amount_minor: '200',
+      revision: (BigInt(String(old.revision)) + 1n).toString(),
+      updated_at: updated.updated_at,
+    });
     expect(after.sources.expenses.filter((row) => row.id !== expenseId)).toEqual(
       before.sources.expenses.filter((row) => row.id !== expenseId),
     );

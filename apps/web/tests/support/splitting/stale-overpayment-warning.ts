@@ -67,7 +67,12 @@ export async function lowerExpenseOnAnotherDevice(page: Page, world: LedgerWorld
   );
   const saved = after.sources.expenses.find((row) => row.id === expense!.id)!;
   const old = before.sources.expenses.find((row) => row.id === expense!.id)!;
-  expect(saved).toEqual({ ...old, amount_minor: '900', updated_at: saved.updated_at });
+  expect(saved).toEqual({
+    ...old,
+    amount_minor: '900',
+    revision: (BigInt(String(old.revision)) + 1n).toString(),
+    updated_at: saved.updated_at,
+  });
   expect(after.sources.shares.filter((row) => row.expense_id !== expense!.id)).toEqual(
     before.sources.shares.filter((row) => row.expense_id !== expense!.id),
   );

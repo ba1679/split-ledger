@@ -1,13 +1,13 @@
 import type { TripManagementHooks } from './management/dependencies.js';
 import { registerTripThumbnailRoutes } from './management/image-routes.js';
 import { registerTripManagementRoutes } from './management/routes.js';
-import { Type } from '@sinclair/typebox';
+import { Type, type Static } from '@sinclair/typebox';
 import { randomUUID } from 'node:crypto';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { Database } from '../../db/index.js';
-import { trips, expenses, tripMembers } from '../../db/schema.js';
+import { trips, expenses, tripMembers, tripShares } from '../../db/schema.js';
 import {
   DateOnly,
   Timestamp,
@@ -20,7 +20,7 @@ import {
 } from '../../http.js';
 import { decodeTripCursor, encodeTripCursor, tripPageLimit } from '../../pagination.js';
 import { requireUser, type Auth, type AuthConfig } from '../auth/index.js';
-import { assertActiveTrip } from '../splitting/trip-scope.js';
+import { activeShareFor, assertActiveTrip, requireReadableTrip } from '../splitting/trip-scope.js';
 
 const Trip = Type.Object(
   {
@@ -30,6 +30,11 @@ const Trip = Type.Object(
     endDate: DateOnly,
     expenseCount: Type.Integer({ minimum: 0 }),
     ownerMemberId: Uuid,
+    access: Type.Object({
+      role: Type.Union([Type.Literal('owner'), Type.Literal('collaborator')]),
+      activeShareId: Type.Union([Uuid, Type.Null()]),
+      linkedMemberId: Type.Union([Uuid, Type.Null()]),
+    }),
     simplifyDebts: Type.Boolean(),
     accountingRevision: Type.String({ pattern: '^(?:0|[1-9][0-9]*)$' }),
     lifecycleRevision: Type.String({ pattern: '^(?:0|[1-9][0-9]*)$' }),
@@ -85,27 +90,33 @@ const projection = {
 };
 const countJoin = and(eq(expenses.ownerId, trips.ownerId), eq(expenses.tripId, trips.id));
 
-function view(row: {
-  createdAt: Date;
-  updatedAt: Date;
-  cursorTime: string;
-  id: string;
-  name: string;
-  startDate: string | null;
-  endDate: string | null;
-  expenseCount: number;
-  ownerMemberId: string;
-  simplifyDebts: boolean;
-  accountingRevision: bigint;
-  lifecycleRevision: bigint;
-  thumbnailRevision: bigint;
-  hasThumbnail: boolean;
-  deletedAt: Date | null;
-}) {
+function view(
+  row: {
+    createdAt: Date;
+    updatedAt: Date;
+    cursorTime: string;
+    id: string;
+    name: string;
+    startDate: string | null;
+    endDate: string | null;
+    expenseCount: number;
+    ownerMemberId: string;
+    simplifyDebts: boolean;
+    accountingRevision: bigint;
+    lifecycleRevision: bigint;
+    thumbnailRevision: bigint;
+    hasThumbnail: boolean;
+    deletedAt: Date | null;
+  },
+  share?: { id: string; linkedMemberId: string | null } | null,
+): Static<typeof Trip> {
   const { cursorTime: _cursorTime, deletedAt: _deletedAt, ...rest } = row;
 
   return {
     ...rest,
+    access: share
+      ? { role: 'collaborator', activeShareId: share.id, linkedMemberId: share.linkedMemberId }
+      : { role: 'owner', activeShareId: null, linkedMemberId: row.ownerMemberId },
     accountingRevision: row.accountingRevision.toString(),
     lifecycleRevision: row.lifecycleRevision.toString(),
     thumbnailRevision: row.thumbnailRevision.toString(),
@@ -218,19 +229,23 @@ export function registerTripRoutes(
         ? decodeTripCursor(request.query.cursor, user.id, config.secret)
         : undefined;
       const rows = await db
-        .select(projection)
+        .select({
+          trip: projection,
+          share: { id: tripShares.id, linkedMemberId: tripShares.linkedMemberId },
+        })
         .from(trips)
         .leftJoin(expenses, countJoin)
+        .leftJoin(tripShares, activeShareFor(user.id))
         .where(
           and(
-            eq(trips.ownerId, user.id),
+            or(eq(trips.ownerId, user.id), sql`${tripShares.id} IS NOT NULL`),
             isNull(trips.deletedAt),
             cursor
               ? sql`(${trips.createdAt},${trips.id}) < (${cursor.time}::timestamptz,${cursor.id}::uuid)`
               : undefined,
           ),
         )
-        .groupBy(trips.id)
+        .groupBy(trips.id, tripShares.id)
         .orderBy(desc(trips.createdAt), desc(trips.id))
         .limit(limit + 1);
       const page = rows.slice(0, limit);
@@ -238,12 +253,12 @@ export function registerTripRoutes(
       const nextCursor =
         rows.length > limit && last
           ? encodeTripCursor(
-              { owner: user.id, scope: 'trips', time: last.cursorTime, id: last.id },
+              { owner: user.id, scope: 'trips', time: last.trip.cursorTime, id: last.trip.id },
               config.secret,
             )
           : null;
 
-      return { items: page.map(view), nextCursor };
+      return { items: page.map(({ trip, share }) => view(trip, share)), nextCursor };
     },
   );
 
@@ -257,17 +272,21 @@ export function registerTripRoutes(
     },
     async (request, reply) => {
       const user = await requireUser(auth, request, reply);
-      const [trip] = await db
-        .select(projection)
-        .from(trips)
-        .leftJoin(expenses, countJoin)
-        .where(and(eq(trips.ownerId, user.id), eq(trips.id, request.params.tripId)))
-        .groupBy(trips.id);
 
-      if (!trip) throw notFound();
-      assertActiveTrip(trip);
+      return db.transaction(
+        async (tx) => {
+          const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
+          const [row] = await tx
+            .select(projection)
+            .from(trips)
+            .leftJoin(expenses, countJoin)
+            .where(eq(trips.id, trip.id))
+            .groupBy(trips.id);
 
-      return view(trip);
+          return view(row!, trip.share);
+        },
+        { isolationLevel: 'repeatable read', accessMode: 'read only' },
+      );
     },
   );
 

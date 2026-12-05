@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import type { LedgerWorld } from '../world.js';
-import { snapshotSplittingSources } from './expense-fixture.js';
+import { expenseAfterRevision, snapshotSplittingSources } from './expense-fixture.js';
 import { splittingTripId } from './members-fixture.js';
 
 /** Correct the existing source amount without replacing the expense or sharing identities. */
@@ -31,7 +31,7 @@ export async function changeOriginalExpenseToEightHundred(world: LedgerWorld): P
   expect(reply).toMatchObject({ id: expenseId, amount: '800', currencyCode: 'JPY' });
   expect(after.expenses).toHaveLength(1);
   expect(after.expenses[0]).toMatchObject({
-    ...original,
+    ...expenseAfterRevision(original!),
     amount_minor: (800n * 10n ** BigInt(Number(original.minor_unit))).toString(),
     updated_at: expect.anything(),
   });

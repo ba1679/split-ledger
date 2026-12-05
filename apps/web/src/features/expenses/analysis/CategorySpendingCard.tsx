@@ -67,7 +67,11 @@ export function CategorySpendingCard({
       </p>
       {rows.length ? (
         <div className="analysis-ring">
-          <ChartContainer config={{}} className="analysis-chart" aria-label={t(personal ? 'expenses.personalChart' : 'expenses.groupChart')}>
+          <ChartContainer
+            config={{}}
+            className="analysis-chart"
+            aria-label={t(personal ? 'expenses.personalChart' : 'expenses.groupChart')}
+          >
             <PieChart accessibilityLayer={false}>
               <Pie
                 data={data}

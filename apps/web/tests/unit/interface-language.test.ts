@@ -30,6 +30,7 @@ describe('interface language', () => {
       throw new Error('Storage blocked');
     });
     vi.stubGlobal('document', document);
+    vi.stubGlobal('window', { addEventListener: vi.fn() });
     vi.stubGlobal('localStorage', { getItem });
     vi.stubGlobal('navigator', { language: 'ja', languages: ['ja', 'zh-TW'] });
 

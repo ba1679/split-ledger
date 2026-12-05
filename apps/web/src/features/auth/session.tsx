@@ -8,12 +8,24 @@ import { apiRequest, ApiError, type Account } from '../../api/index.js';
 
 export const authClient = createAuthClient({ baseURL: window.location.origin });
 const sessionKey = ['session'] as const;
+
+export function startGoogleSignIn(destination: '/trips' | '/invite') {
+  const origin = window.location.origin;
+
+  return authClient.signIn.social({
+    provider: 'google',
+    callbackURL: origin + destination,
+    errorCallbackURL:
+      origin + (destination === '/invite' ? '/invite?error=login' : '/?error=login'),
+    ...(destination === '/invite' ? { additionalParams: { prompt: 'select_account' } } : {}),
+  });
+}
 interface SessionState {
   account: Account | null;
   pending: boolean;
   error: Error | null;
   closing: boolean;
-  signOut: () => Promise<void>;
+  signOut: (destination?: '/' | '/invite') => Promise<void>;
   retry: () => void;
 }
 const SessionContext = createContext<SessionState | null>(null);
@@ -57,7 +69,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       void client.cancelQueries().then(() => {
         client.clear();
         client.setQueryData(sessionKey, null);
-        navigate('/', { replace: true });
+        navigate(window.location.pathname === '/invite' ? '/invite' : '/', { replace: true });
       });
     };
 
@@ -66,7 +78,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('ledger:unauthenticated', expire);
   }, [client, navigate]);
 
-  async function signOut() {
+  async function signOut(destination: '/' | '/invite' = '/') {
     setClosing(true);
     setSignOutError(null);
     await client.cancelQueries();
@@ -78,7 +90,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
       client.clear();
       client.setQueryData(sessionKey, null);
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     } catch (error) {
       setSignOutError(error instanceof Error ? error : new Error(t('common.signOutError')));
     } finally {

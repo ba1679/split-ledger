@@ -117,6 +117,14 @@ fieldset {
   border-top: 1px solid var(--line);
   padding-top: 24px;
 }
+.expense-companion-hint {
+  margin: 0 0 20px;
+}
+.expense-companion-hint a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .member-picker {
   margin-bottom: 24px;
 }

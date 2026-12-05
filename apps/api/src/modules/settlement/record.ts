@@ -8,7 +8,7 @@ import { Uuid, Timestamp, ErrorResponse, notFound } from '../../http.js';
 import { requireUser } from '../auth/index.js';
 import { ExactAmountSchema } from '../splitting/http-schema.js';
 import type { SplittingModuleDependencies } from '../splitting/dependencies.js';
-import { requireOwnedTrip } from '../splitting/trip-scope.js';
+import { requireReadableTrip } from '../splitting/trip-scope.js';
 import { RepaymentSchema, repaymentView } from '../repayments/read.js';
 
 export const SettlementRecordSchema = Type.Object(
@@ -122,11 +122,11 @@ export function registerSettlementRecordRoute({ app, db, auth }: SplittingModule
 
       return db.transaction(
         async (tx) => {
-          await requireOwnedTrip(tx, user.id, request.params.tripId);
+          const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
 
           return readSettlementRecord(
             tx,
-            user.id,
+            trip.ownerId,
             request.params.tripId,
             request.params.settlementId,
           );

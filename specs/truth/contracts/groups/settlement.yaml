@@ -8,7 +8,7 @@ settlement:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 查看分幣別精確餘額與付款安排
-    description: 只供旅行 owner；在一致性快照中從現有支出、分攤集合、所有實付及歷史結清調整重建。關閉簡化時保留直接關係並可同對互抵；開啟時按每幣別淨額確定性配對且筆數不得增加。切換模式不改寫來源。省略 include 時精確回傳既有 SettlementView 的欄位集合與繁中 explanation；include=explanationDetails 時同一請求的回應另含原直接安排與說明分支，供 Web 依介面語言呈現。讀取仍唯讀且沿用 owner 與生命週期拒絕規則。
+    description: 供旅行 owner 與有效共享成員唯讀；在一致性快照中從現有支出、分攤集合、所有實付及歷史結清調整重建。關閉簡化時保留直接關係並可同對互抵；開啟時按每幣別淨額確定性配對且筆數不得增加。切換模式不改寫來源。省略 include 時精確回傳既有 SettlementView 的欄位集合與繁中 explanation；include=explanationDetails 時同一請求的回應另含原直接安排與說明分支，供 Web 依介面語言呈現。計算讀取不寫入；沿用有效共享與生命週期拒絕規則。
     responses:
       '200':
         description: 同一帳務 revision 的餘額、安排及三句內說明。省略 include 時為 SettlementView；include=explanationDetails 時為 SettlementViewWithExplanationDetails，既有欄位值維持一致。
@@ -29,7 +29,7 @@ settlement:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行不存在或不屬於目前帳號。
+        description: 旅行不存在或目前帳號無權存取。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
@@ -48,7 +48,7 @@ settlements:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 記錄安排的實付，足額結清或保留部分還款
-    description: 旅行鎖內重算並核對 revision、安排 key、兩端、幣別、模式及精確應付；版本或安排改變不寫入，要求刷新。仍欠至少一個現行最小貨幣單位時，只以預留repaymentId原子新增一筆independent實付，保留剩餘欠款，不新增settlement或差額調整；回應kind=partial。足額、超額與既有不足一個最小單位尾差處理，保存結清快照、一筆settlement實付及兩筆零和調整，不因超付產生反向安排。兩分支均只遞增一次revision。不改寫舊結清歷史。
+    description: 擁有者可登記任何目前安排。有效共享成員的已連結啟用同行者必須是付款人。旅行鎖內重驗權限、重算並核對 revision、安排 key、兩端、幣別、模式及精確應付；版本或安排改變不寫入，要求刷新。仍欠至少一個現行最小貨幣單位時，只以預留repaymentId原子新增一筆independent實付，保留剩餘欠款，不新增settlement或差額調整；回應kind=partial。足額、超額與既有不足一個最小單位尾差處理，保存結清快照、一筆settlement實付及兩筆零和調整，不因超付產生反向安排。兩分支均只遞增一次revision。不改寫舊結清歷史。
     requestBody:
       required: true
       content:
@@ -74,12 +74,12 @@ settlements:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '403':
-        description: Origin 不可信。
+        description: Origin 不可信，或有效共享成員沒有連結安排付款人（SETTLEMENT_PAYER_REQUIRED）。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行或兩端成員不存在、非本人或不屬此旅行。
+        description: 旅行不存在或目前無權存取（含已撤權），或兩端成員不屬此旅行。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
@@ -98,7 +98,7 @@ settlementRecord:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 查證已保存的結清與實付結果
-    description: 僅回傳此旅行 owner 的不可變結清；暫時 404 不足以證明先前寫入未發生，不自動重送。
+    description: 回傳目前可存取旅行的不可變結清；暫時 404 不足以證明先前寫入未發生，不自動重送。
     responses:
       '200':
         description: 已保存的結清快照。
@@ -111,7 +111,7 @@ settlementRecord:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 結清或旅行不存在，或不屬目前 owner。
+        description: 結清或旅行不存在，或目前帳號無權存取。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}

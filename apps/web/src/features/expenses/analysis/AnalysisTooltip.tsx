@@ -62,12 +62,16 @@ export function AnalysisTooltip({
 
           return (
             <>
-              <strong className="analysis-info-name">{source.category?.name ?? t('expenses.uncategorized')}</strong>
+              <strong className="analysis-info-name">
+                {source.category?.name ?? t('expenses.uncategorized')}
+              </strong>
               <span className="analysis-info-amount">
                 {currency} {displayAmount(formatShareAmount(source.amount))}
               </span>
               <small>
-                {t(kind === '個人' ? 'expenses.personalPercent' : 'expenses.groupPercent', { percent: formatAnalysisPercent(source.amount, chart.total) })}
+                {t(kind === '個人' ? 'expenses.personalPercent' : 'expenses.groupPercent', {
+                  percent: formatAnalysisPercent(source.amount, chart.total),
+                })}
               </small>
             </>
           );

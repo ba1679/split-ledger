@@ -9,7 +9,14 @@ export interface Account {
   name: string;
 }
 
+export interface TripAccess {
+  role: 'owner' | 'collaborator';
+  linkedMemberId: string | null;
+  activeShareId: string | null;
+}
+
 export interface Trip {
+  access: TripAccess;
   lifecycleRevision: string;
   thumbnailRevision: string;
   hasThumbnail: boolean;
@@ -43,6 +50,8 @@ export interface CurrencyList {
 }
 
 export interface Expense {
+  creatorAccountId: string;
+  revision: string;
   payerMemberId: string;
   shares: { memberId: string; amount: ExactAmount }[];
   id: string;

@@ -18,6 +18,15 @@ import { SettleArrangement } from '../features/settlement/SettleArrangement.js';
 import { TripMembers } from '../features/members/TripMembers.js';
 import { IndependentRepayment } from '../features/repayments/IndependentRepayment.js';
 
+const InviteLanding = React.lazy(() =>
+  import('../features/sharing/InviteLanding.js').then((module) => ({
+    default: module.InviteLanding,
+  })),
+);
+const TripSharing = React.lazy(() =>
+  import('../features/sharing/TripSharing.js').then((module) => ({ default: module.TripSharing })),
+);
+
 const TripExpenseAnalysis = React.lazy(() =>
   import('../features/expenses/analysis/TripExpenseAnalysis.js').then((module) => ({
     default: module.TripExpenseAnalysis,
@@ -55,6 +64,24 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
+      <Route
+        path="/invite"
+        element={
+          <React.Suspense fallback={<QueryState pending fetchStatus="fetching" />}>
+            <InviteLanding key={location.key} />
+          </React.Suspense>
+        }
+      />
+      <Route
+        path="/trips/:tripId/sharing"
+        element={
+          <PrivatePage>
+            <React.Suspense fallback={<QueryState pending fetchStatus="fetching" />}>
+              <TripSharing key={location.pathname} />
+            </React.Suspense>
+          </PrivatePage>
+        }
+      />
       <Route
         path="/trips"
         element={

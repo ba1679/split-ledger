@@ -233,7 +233,8 @@ export async function assertUnclassified(page: Page, world: LedgerWorld, item = 
     expect(current[0]).toEqual({
       ...originalExpense,
       category_id: null,
-      updated_at: current[0]?.updated_at,
+      updated_at: expect.any(Date),
+      revision: (BigInt(String(originalExpense.revision)) + 1n).toString(),
     });
   } else {
     const saved = (

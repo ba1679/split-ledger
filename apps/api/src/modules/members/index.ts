@@ -9,9 +9,10 @@ export type { RegisterSplittingModule as RegisterMemberRoutes } from '../splitti
 import { Type } from '@sinclair/typebox';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import type { Database } from '../../db/index.js';
 import { tripMembers } from '../../db/schema.js';
+import { memberDisplayNames } from './email-hint.js';
 import {
   Uuid,
   Timestamp,
@@ -21,7 +22,11 @@ import {
   notFound,
   postgresError,
 } from '../../http.js';
-import { requireOwnedTrip, advanceAccountingRevision } from '../splitting/trip-scope.js';
+import {
+  requireOwnedTrip,
+  requireReadableTrip,
+  advanceAccountingRevision,
+} from '../splitting/trip-scope.js';
 import { requireUser, type Auth } from '../auth/index.js';
 
 const Member = Type.Object(
@@ -30,6 +35,7 @@ const Member = Type.Object(
     tripId: Uuid,
     role: Type.Union([Type.Literal('owner'), Type.Literal('companion')]),
     name: Type.String({ minLength: 1 }),
+    displayName: Type.Optional(Type.String({ minLength: 1 })),
     isActive: Type.Boolean(),
     createdAt: Timestamp,
     updatedAt: Timestamp,
@@ -53,12 +59,41 @@ const Patch = Type.Object(
 
 type MemberRow = typeof tripMembers.$inferSelect;
 
-function view({ ownerId: _ownerId, nameKey: _nameKey, ...member }: MemberRow) {
+function view({
+  ownerId: _ownerId,
+  nameKey: _nameKey,
+  googleEmailHint: _googleEmailHint,
+  autoCreated: _autoCreated,
+  ...member
+}: MemberRow) {
   return {
     ...member,
     createdAt: member.createdAt.toISOString(),
     updatedAt: member.updatedAt.toISOString(),
   };
+}
+
+async function assertMemberNameAvailable(
+  db: Pick<Database, 'select'>,
+  tripId: string,
+  name: string,
+  exceptId?: string,
+) {
+  const [taken] = await db
+    .select({ id: tripMembers.id })
+    .from(tripMembers)
+    .where(
+      and(
+        eq(tripMembers.tripId, tripId),
+        eq(
+          tripMembers.nameKey,
+          sql`translate(${name}, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')`,
+        ),
+        exceptId ? ne(tripMembers.id, exceptId) : undefined,
+      ),
+    )
+    .limit(1);
+  if (taken) throw new HttpError(409, 'MEMBER_NAME_CONFLICT', '已有相同名稱的成員。', 'name');
 }
 
 function validName(value: string) {
@@ -101,6 +136,7 @@ const memberReferenceConstraints = new Set([
   'settlements_debtor_fk',
   'settlements_creditor_fk',
   'settlement_adjustments_member_fk',
+  'trip_shares_linked_member_fk',
 ]);
 
 function memberFailure(error: unknown): never {
@@ -140,18 +176,25 @@ export function registerMemberRoutes(app: FastifyInstance, db: Database, auth: A
 
       return db.transaction(
         async (tx) => {
-          const trip = await requireOwnedTrip(tx, user.id, request.params.tripId);
+          const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
           const rows = await tx
             .select()
             .from(tripMembers)
-            .where(and(eq(tripMembers.tripId, trip.id), eq(tripMembers.ownerId, user.id)))
+            .where(and(eq(tripMembers.tripId, trip.id), eq(tripMembers.ownerId, trip.ownerId)))
             .orderBy(
               sql`CASE WHEN ${tripMembers.role}='owner' THEN 0 ELSE 1 END`,
               asc(tripMembers.nameKey),
               asc(tripMembers.id),
             );
 
-          return { items: rows.map(view) };
+          const labels = await memberDisplayNames(tx, rows);
+
+          return {
+            items: rows.map((row) => ({
+              ...view(row),
+              ...(labels.has(row.id) ? { displayName: labels.get(row.id)! } : {}),
+            })),
+          };
         },
         { isolationLevel: 'repeatable read', accessMode: 'read only' },
       );
@@ -171,10 +214,10 @@ export function registerMemberRoutes(app: FastifyInstance, db: Database, auth: A
 
       return db.transaction(
         async (tx) => {
-          await requireOwnedTrip(tx, user.id, request.params.tripId);
+          const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
 
           return view(
-            await readMember(tx, user.id, request.params.tripId, request.params.memberId),
+            await readMember(tx, trip.ownerId, request.params.tripId, request.params.memberId),
           );
         },
         { isolationLevel: 'repeatable read', accessMode: 'read only' },
@@ -203,6 +246,8 @@ export function registerMemberRoutes(app: FastifyInstance, db: Database, auth: A
       try {
         const saved = await db.transaction(async (tx) => {
           await requireOwnedTrip(tx, user.id, request.params.tripId, true);
+          const name = validName(request.body.name);
+          await assertMemberNameAvailable(tx, request.params.tripId, name);
           const [created] = await tx
             .insert(tripMembers)
             .values({
@@ -210,7 +255,7 @@ export function registerMemberRoutes(app: FastifyInstance, db: Database, auth: A
               ownerId: user.id,
               tripId: request.params.tripId,
               role: 'companion',
-              name: validName(request.body.name),
+              name,
               isActive: true,
             })
             .returning();
@@ -250,10 +295,12 @@ export function registerMemberRoutes(app: FastifyInstance, db: Database, auth: A
           await requireOwnedTrip(tx, user.id, tripId, true);
           const prior = await readMember(tx, user.id, tripId, memberId, true);
           if (prior.role === 'owner') throw invalid('固定成員不能修改。');
+          const name = request.body.name === undefined ? prior.name : validName(request.body.name);
+          if (name !== prior.name) await assertMemberNameAvailable(tx, tripId, name, memberId);
           const [updated] = await tx
             .update(tripMembers)
             .set({
-              name: request.body.name === undefined ? prior.name : validName(request.body.name),
+              name,
               isActive: request.body.isActive ?? prior.isActive,
               updatedAt: new Date(),
             })

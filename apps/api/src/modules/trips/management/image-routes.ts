@@ -3,6 +3,7 @@ import { resolveReceiptConflict } from './receipt-conflict.js';
 import { receiptResult } from './operation-result.js';
 import { createHash } from 'node:crypto';
 import { Type } from '@sinclair/typebox';
+import { requireReadableTrip } from '../../splitting/trip-scope.js';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { and, eq } from 'drizzle-orm';
@@ -428,20 +429,23 @@ export function registerTripThumbnailRoutes(
         const user = await requireUser(auth, request, reply);
         const bytes = await db.transaction(
           async (tx) => {
-            const [trip] = await tx
-              .select()
-              .from(trips)
-              .where(and(eq(trips.ownerId, user.id), eq(trips.id, request.params.tripId)));
-            if (!trip) throw notFound();
-            if (trash && trip.deletedAt === null) throw notFound();
-            if (!trash && trip.deletedAt !== null)
-              throw new HttpError(409, 'TRIP_TRASHED', '旅行已在垃圾桶。');
+            const trip = trash
+              ? (
+                  await tx
+                    .select()
+                    .from(trips)
+                    .where(and(eq(trips.ownerId, user.id), eq(trips.id, request.params.tripId)))
+                )[0]
+              : await requireReadableTrip(tx, user.id, request.params.tripId);
+            if (!trip || (trash && trip.deletedAt === null)) throw notFound();
             if (trip.thumbnailRevision !== BigInt(request.params.thumbnailRevision))
               throw notFound();
             const [image] = await tx
               .select({ bytes: tripThumbnails.imageWebp })
               .from(tripThumbnails)
-              .where(and(eq(tripThumbnails.ownerId, user.id), eq(tripThumbnails.tripId, trip.id)));
+              .where(
+                and(eq(tripThumbnails.ownerId, trip.ownerId), eq(tripThumbnails.tripId, trip.id)),
+              );
             if (!image) throw notFound();
 
             return image.bytes;

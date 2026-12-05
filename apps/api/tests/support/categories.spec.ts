@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './fixtures.js';
-import { seedIdentity, seedTrip, seedCategory, seedExpense } from './seed.js';
+import { insertExpenseFixture, seedIdentity, seedTrip, seedCategory, seedExpense } from './seed.js';
 
 test('category names count Unicode code points and fold only ASCII letters', async ({ world }) => {
   const user = await seedIdentity(world);
@@ -91,10 +91,18 @@ test('category deletion waits for a concurrent expense reference and preserves b
     expect(members.rows).toHaveLength(1);
     const memberId = members.rows[0]!.id;
 
-    await client.query(
-      'INSERT INTO expenses(id,owner_id,trip_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on,payer_member_id) VALUES($1,$2,$3,$4,$5,100,$6,0,$7,$8)',
-      [expenseId, user.id, trip.id, category.id, '午餐', 'JPY', '2027-03-11', memberId],
-    );
+    await insertExpenseFixture(client, {
+      id: expenseId,
+      ownerId: user.id,
+      tripId: trip.id,
+      categoryId: category.id,
+      item: '午餐',
+      amountMinor: '100',
+      currencyCode: 'JPY',
+      minorUnit: 0,
+      spentOn: '2027-03-11',
+      payerMemberId: memberId,
+    });
     await client.query(
       'INSERT INTO expense_shares(owner_id,trip_id,expense_id,member_id) VALUES($1,$2,$3,$4)',
       [user.id, trip.id, expenseId, memberId],
@@ -168,8 +176,10 @@ test('clearing classification preserves historical precision and rejects a forei
   });
   const after = (await world.db.query('SELECT * FROM expenses WHERE id=$1', [expense.id])).rows[0];
 
-  expect({ ...after, category_id: before.category_id, updated_at: before.updated_at }).toEqual(
-    before,
-  );
-  expect(after.category_id).toBeNull();
+  expect(after).toEqual({
+    ...before,
+    category_id: null,
+    updated_at: expect.any(Date),
+    revision: (BigInt(before.revision) + 1n).toString(),
+  });
 });

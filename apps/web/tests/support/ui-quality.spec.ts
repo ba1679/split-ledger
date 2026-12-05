@@ -205,7 +205,7 @@ test('empty, offline, pending, unknown and confirmed-save feedback is visible an
   await expect(save).toBeEnabled();
   await item.fill('另一杯咖啡');
   await page.getByLabel('支出金額', { exact: true }).fill('800');
-  await page.route(`**/api/trips/${trip.id}/expenses/*`, (route) => route.abort('failed'));
+  await page.route('**/api/sharing-operations/*', (route) => route.abort('failed'));
   await page.route(`**/api/trips/${trip.id}/expenses`, async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
 
@@ -218,7 +218,7 @@ test('empty, offline, pending, unknown and confirmed-save feedback is visible an
   await expect(item).toHaveValue('另一杯咖啡');
 
   await fits(page);
-  await page.unroute(`**/api/trips/${trip.id}/expenses/*`);
+  await page.unroute('**/api/sharing-operations/*');
   await page.getByRole('button', { name: '重新查證', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: /^支出已保存$/ })).toHaveText(
     '支出已保存',

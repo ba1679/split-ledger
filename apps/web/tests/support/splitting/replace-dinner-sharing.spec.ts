@@ -11,6 +11,7 @@ test('T150: dinner PATCH changes payer and sharing without replacing identity or
   const expense: BrowserExpense = {
     id: 'original',
     tripId: 'trip',
+    revision: '0',
     item: '晚餐',
     amount: '300',
     currencyCode: 'JPY',

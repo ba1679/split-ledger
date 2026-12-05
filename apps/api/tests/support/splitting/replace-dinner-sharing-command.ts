@@ -1,6 +1,10 @@
 import { expect } from '@playwright/test';
 import type { LedgerWorld } from '../world.js';
-import { fixtureMinorAmount, snapshotSplittingSources } from './expense-fixture.js';
+import {
+  expenseAfterRevision,
+  fixtureMinorAmount,
+  snapshotSplittingSources,
+} from './expense-fixture.js';
 import { splittingMemberId, splittingTripId } from './members-fixture.js';
 
 /** One owner command replaces the amount, payer, and complete sharing set together. */
@@ -38,7 +42,7 @@ export async function replaceDinnerSharing(world: LedgerWorld): Promise<void> {
   const after = await snapshotSplittingSources(world, tripId);
   expect(reply).toMatchObject({ id: expenseId, amount: '200', payerMemberId: amy });
   expect(after.expenses.find((row) => row.id === expenseId)).toMatchObject({
-    ...original,
+    ...expenseAfterRevision(original!),
     amount_minor: fixtureMinorAmount('200', Number(original!.minor_unit)).toString(),
     payer_member_id: amy,
     updated_at: expect.anything(),

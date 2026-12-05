@@ -35,6 +35,7 @@ export async function expectedOwnerList(world: LedgerWorld, scope: 'active' | 't
           endDate: row.fixture_end_date,
           expenseCount: row.fixture_expense_count,
           ownerMemberId: row.fixture_owner_member,
+          access: { role: 'owner', linkedMemberId: row.fixture_owner_member, activeShareId: null },
           simplifyDebts: row.simplify_debts,
           accountingRevision: String(row.accounting_revision),
           lifecycleRevision: String(row.lifecycle_revision),
@@ -64,7 +65,7 @@ export async function assertOwnerList(world: LedgerWorld, state: string): Promis
 
   expect(
     all,
-    'Every owner/state row exactly once, in cursor order, with no foreign or accounting projection',
+    'Every owner/state row exactly once, in cursor order, with the expected projection',
   ).toEqual(expected);
   // The ordinary trip selector consumes the same active-list source, even while inspecting trash.
   if (scope === 'trash')

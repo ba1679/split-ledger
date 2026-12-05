@@ -20,6 +20,7 @@ type TripRow = Row & {
   end_date: string | null;
 };
 type ExpenseRow = Row & {
+  revision: string;
   owner_id: string;
   trip_id: string;
   category_id: string | null;
@@ -428,8 +429,12 @@ export async function clearedCategory(w: LedgerWorld) {
   });
   const row = (await expenseRows(w)).find((row) => row.id === prior.id)!;
 
-  expect({ ...row, category_id: prior.category_id, updated_at: prior.updated_at }).toEqual(prior);
-  expect(row.category_id).toBeNull();
+  expect(row).toEqual({
+    ...prior,
+    category_id: null,
+    updated_at: expect.any(Date),
+    revision: (BigInt(prior.revision) + 1n).toString(),
+  });
   await request(w, 'GET', `/api/trips/${prior.trip_id}/expenses/${prior.id}`);
   status(w, 200);
   expect(await body(w)).toMatchObject({

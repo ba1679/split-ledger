@@ -59,7 +59,7 @@ test('compiled startup upgrades existing accounting and preserves migration chec
       categoryName: '餐飲',
     });
     const tables = ['trip_members', 'expenses', 'expense_shares', 'categories'];
-    const before = new Map<string, unknown>();
+    const before = new Map<string, Record<string, unknown>[]>();
 
     for (const table of tables)
       before.set(
@@ -81,11 +81,19 @@ test('compiled startup upgrades existing accounting and preserves migration chec
         }
       })
       .toBe(204);
-    for (const table of tables)
+    for (const table of tables) {
+      const previousRows = before.get(table)!;
+      const expectedRows =
+        table === 'expenses'
+          ? previousRows.map((row) => ({ ...row, creator_account_id: row.owner_id, revision: '0' }))
+          : table === 'trip_members'
+            ? previousRows.map((row) => ({ ...row, google_email_hint: null, auto_created: false }))
+            : previousRows;
       expect(
         (await database.pool.query(`SELECT * FROM ${table} ORDER BY to_jsonb(${table})::text`))
           .rows,
-      ).toEqual(before.get(table));
+      ).toEqual(expectedRows);
+    }
     expect(
       (
         await database.pool.query('SELECT name,sha256 FROM _ledger_migrations ORDER BY name')
@@ -210,10 +218,13 @@ test('production serves assets and SPA pages without swallowing API or asset err
       .toBe(204);
     for (const path of [
       '/',
+      '/invite',
+      '/invite/',
       '/trips',
       '/trips/test-trip',
       '/trips/test-trip/expenses/new',
       '/trips/test-trip/members',
+      '/trips/test-trip/sharing',
       '/trips/test-trip/settlement',
       '/trips/test-trip/settlements/new?arrangementKey=opaque%2Fkey',
       '/trips/test-trip/repayments/new',
@@ -252,6 +263,7 @@ test('production serves assets and SPA pages without swallowing API or asset err
       '/assets/missing.js',
       '/assets/missing',
       '/trips/missing.js',
+      '/invite/unknown',
       '/trips/test-trip/settlements/unknown',
       '/trips/test-trip/repayments/unknown',
       '/trips/test-trip/settlement/unknown',
@@ -268,8 +280,15 @@ test('production serves assets and SPA pages without swallowing API or asset err
     });
 
     expect(post.status).not.toBe(200);
-    for (const path of ['members', 'settlement', 'settlements/new', 'repayments/new']) {
-      const url = `${runtime.origin}/trips/test-trip/${path}`;
+    for (const path of [
+      '/invite',
+      '/trips/test-trip/members',
+      '/trips/test-trip/sharing',
+      '/trips/test-trip/settlement',
+      '/trips/test-trip/settlements/new',
+      '/trips/test-trip/repayments/new',
+    ]) {
+      const url = `${runtime.origin}${path}`;
       const json = await fetch(url, { headers: { accept: 'application/json' } });
 
       expect(json.status).toBe(404);

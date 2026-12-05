@@ -300,7 +300,7 @@ export async function loseCreateResponse(page: Page, world: LedgerWorld, unverif
   await draft(page, world);
   world.set(state('unknown'), unverified ? 'unverified' : 'confirmed');
   world.set(state('probes'), []);
-  await page.route('**/api/trips/*/expenses/*', async (route) => {
+  await page.route('**/api/sharing-operations/*', async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
 
     const id = new URL(route.request().url()).pathname.split('/').at(-1)!;
@@ -322,6 +322,7 @@ export async function loseCreateResponse(page: Page, world: LedgerWorld, unverif
 
     expect(response.status(), 'proxy forwards creation and only loses its response').toBe(201);
     world.set(state('createdId'), (route.request().postDataJSON() as { id: string }).id);
+    world.set(state('operationId'), route.request().headers()['x-operation-id']!);
     await route.abort('failed');
   });
 }
@@ -333,7 +334,7 @@ export async function assertUnknown(page: Page, world: LedgerWorld, confirmed: b
   const originalId = world.get<string>(state('createdId'));
 
   expect(posts[0]!.id).toBe(originalId);
-  expect(world.get<string[]>(state('probes'))).toContain(originalId);
+  expect(world.get<string[]>(state('probes'))).toEqual([world.get<string>(state('operationId'))]);
   const ledger = await readLedger(world);
 
   expect(ledger.stored).toHaveLength(1);

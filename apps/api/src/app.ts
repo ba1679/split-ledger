@@ -15,6 +15,9 @@ import { registerSettlementCreateRoute } from './modules/settlement/create.js';
 import { registerSettlementRecordRoute } from './modules/settlement/record.js';
 import { registerRepaymentCreateRoute } from './modules/repayments/create.js';
 import { registerRepaymentReadRoutes } from './modules/repayments/read.js';
+import { registerClaimRoutes } from './modules/sharing/claims.js';
+import { registerShareRoutes } from './modules/sharing/shares.js';
+import { registerInvitationRoutes } from './modules/sharing/invitations.js';
 import { registerMemberRoutes } from './modules/members/index.js';
 import { checkOrigin, HttpError, invalid, postgresError } from './http.js';
 import type { SplittingHooks } from './modules/splitting/dependencies.js';
@@ -101,8 +104,11 @@ export function buildApp(options: AppOptions = {}) {
       .code(500)
       .send({ code: 'INTERNAL_ERROR', message: '暫時無法完成操作，請稍後再試。' });
   });
-  app.addHook('onRequest', async (request) => {
+  app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0]!;
+
+    if (path.startsWith('/api/') && path !== '/api/currencies')
+      reply.header('Cache-Control', 'private, no-store');
 
     if (
       !path.startsWith('/api/') ||
@@ -161,7 +167,7 @@ export function buildApp(options: AppOptions = {}) {
         return reply.code(404).send({ message: 'Not Found' });
       }
       const page =
-        /^(?:\/|\/categories\/?|\/trips(?:\/[^/.]+(?:\/(?:expenses\/[^/.]+|members|settlement|settlements\/new|repayments\/new))?)?\/?)$/.test(
+        /^(?:\/|\/(?:categories|invite)\/?|\/trips(?:\/[^/.]+(?:\/(?:expenses\/[^/.]+|members|sharing|settlement|settlements\/new|repayments\/new))?)?\/?)$/.test(
           path,
         );
 
@@ -183,6 +189,9 @@ export function buildApp(options: AppOptions = {}) {
   registerAuthRoutes(app, auth, authConfig);
   registerTripRoutes(app, db, auth, authConfig, options.tripManagementHooks);
   registerMemberRoutes(app, db, auth);
+  registerInvitationRoutes(app, db, auth);
+  registerShareRoutes(app, db, auth);
+  registerClaimRoutes(app, db, auth);
   registerSettlementReadRoutes({ app, db, auth, config: authConfig });
   registerSettlementRecordRoute({ app, db, auth, config: authConfig });
   registerSettlementCreateRoute({
