@@ -28,6 +28,7 @@ test('editing keeps a compact field indicator and touch selection leaves no cale
   const selectedDay = calendar.getByRole('button', { name: /^2028 年 2 月 28 日/ });
   await expect(selectedDay).toBeFocused();
   await expect(selectedDay).toHaveCSS('outline-style', 'none');
+  await expect(selectedDay).toHaveCSS('box-shadow', 'none');
   await calendar.getByRole('button', { name: /^2028 年 2 月 29 日/ }).tap();
   await expect(calendar).toBeHidden();
   await expect(date).toHaveValue('2028/02/29');
@@ -131,9 +132,15 @@ test('native select stays clean after touch and shows focus when the keyboard ta
   await currency.tap();
   await expect(currency).toHaveCSS('outline-style', 'none');
   await page.emulateMedia({ contrast: 'more' });
+  await expect(currency).toBeFocused();
   await expect(currency).toHaveCSS('outline-style', 'solid');
   await currency.tap();
   await expect(currency).toHaveCSS('outline-style', 'solid');
+  await page.emulateMedia({ contrast: 'no-preference' });
+  await expect(currency).toBeFocused();
+  await expect(currency).toHaveCSS('outline-style', 'solid');
+  await currency.tap();
+  await expect(currency).toHaveCSS('outline-style', 'none');
 });
 
 test('trip and language menus retain focus with whichever input method is used', async ({

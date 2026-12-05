@@ -56,8 +56,10 @@ button:disabled {
   outline: 2px solid var(--focus-field);
   outline-offset: 0;
 }
-:root [data-pointer-focus]:focus {
-  outline: none;
+@media not ((forced-colors: active) or (prefers-contrast: more)) {
+  :root [data-pointer-focus]:focus {
+    outline: none;
+  }
 }
 h1,
 h2,

@@ -206,10 +206,15 @@ body.date-picker-open {
 .calendar-months .is-selected:hover {
   background: #174733;
 }
-.date-dialog button:focus-visible:not(:where([data-pointer-focus])) {
+.date-dialog button:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px white;
+}
+@media not ((forced-colors: active) or (prefers-contrast: more)) {
+  .date-dialog button[data-pointer-focus]:focus-visible {
+    box-shadow: none;
+  }
 }
 .calendar-footer {
   display: flex;

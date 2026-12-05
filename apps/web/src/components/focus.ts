@@ -9,16 +9,13 @@ function clearPointerFocus() {
 
 function markPointerFocus(element: HTMLElement | SVGElement) {
   clearPointerFocus();
-  if (matchMedia(higherContrast).matches) return;
-
   pointerFocus = element;
   element.setAttribute('data-pointer-focus', '');
 }
 
 export function trackFocusInteractions() {
-  matchMedia(higherContrast).addEventListener('change', (event) => {
-    if (event.matches) clearPointerFocus();
-  });
+  // A contrast preference change ends the current pointer focus styling state.
+  matchMedia(higherContrast).addEventListener('change', clearPointerFocus);
   document.addEventListener(
     'pointerdown',
     (event) => {
