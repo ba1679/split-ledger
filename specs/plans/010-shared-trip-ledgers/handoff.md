@@ -1,8 +1,17 @@
 # Plan 010｜實作交接
 
-- **分支與基礎** `010-shared-trip-ledgers` 自 `main` 的 `b916047c2e7311b2bcfd2ebd79fefc67ddd6f7a4` 建立。規格、設計、介面 truth 與任務清單見 `8f4b842190d86098a1c8dc75d331bc798607968f`。本次測試實作與 T001–T042 回寫放在同分支的下一筆 commit。續跑前用 `git status --short --branch` 核對目前版本及工作樹。
-- **進度** T001–T042 已逐筆核對並回寫 [tasks.md](tasks.md)。前一輪在 `8c6f110` 上完成 T043 的 StepDef 初稿及結清測試前態，修改 `apps/api/tests/steps/account/共享旅行存取.ts` 和 `apps/api/tests/support/sharing/accounting-fixture.ts`。兩檔 TypeScript 語法檢查與 `git diff --check` 均通過。本輪已從權威 feature 展開 T043 的 7 個案例，逐一對上請求分支。T043 尚待真 API 的來源案例驗證，維持未完成。下一步先驗 T043，再走 T044。正式 migration、API 產品功能及 Web 改動仍等 T130。
-- **驗證** Node 24.22.2、pnpm 11.25.0。API 初始 typecheck、既有 API fixture smoke、Chromium 手機表單 smoke 均通過。新增步驟按原 feature 片段透過 playwright-bdd 生成，使用真測試 PostgreSQL、原 Fastify 與兩個可獨立登入的 Google 模擬帳號。舊產品未提供共享 migration 或路由時，保存對應產品 RED。有需要時另以可用的隔離前態驗證目標 HTTP 或 Then，這些證據不等於共享產品驗收。T005–T042 的聚焦記錄依 task 引用存於 `checks/T*.log`。全量後端 bddgen、案例執行、獨立審查及相依前端矩陣待跑。
-- **執行工具** `apps/api/test-results/plan010-control/` 保存本機忽略的 slice config、暫存 Given 與驗證腳本。從 repo 根目錄指定 `PLAN010_FEATURE='specs/truth/features/backend/account/旅行共享存取隔離.feature'`，執行 `bash apps/api/test-results/plan010-control/split-ledger-plan010-verify.sh T043 '<原 feature 句型>' '<預期 RED 關鍵字>'`。每次比對來源 DSL、保存證據、回寫一筆後再走下一筆。正式 config 保留 `fail-on-gen`。本輪只用現有 fixture teardown，測試 runner 均已退出。Docker 和 port 54330 的測試 DB 是開始前已存在的服務。
-- **資源停點** 2026-12-04 08:58（Asia/Taipei）續跑。18 GiB 實體記憶體，既有測試 DB 在 port 54330 可連線，沒有本輪可回收的 Playwright 或 Chromium 程序。入口及間隔重測均為 macOS 記憶體壓力警告（`kern.memorystatus_vm_pressure_level=2`，swap 約 22 GiB）。沿用低記憶體排程，警告解除後用單一 API worker 跑 T043。
-- **UI 與交付** 目前為 API 測試層，無 C 類設計工作。B 類以原表單及既有摘要／分析取數為限。C 類手改 d5 及已確認的配色依 [UI 交接](ui/ui-plan.md)，其餘確認看 T167。共享成員分類選項待定。最終驗收及基準回填待對應範圍完成。
+## 目前進度
+
+- **T001–T224 已完成並回寫**。T147 46/46。d5 取得使用者核准，分類決策為「這趟旅行已使用的分類」。共享管理、邀請登入返回與接受／撤回、認領、移除／退出、支出分類與版本衝突已實作。 [T147 結果](checks/T147-green.log) · [d5 確認](ui/ui-plan.md)
+- **最終回歸**。API 495/495、後端支援 403/403、單元 39/39。既有 Chromium 299/299（原六項失敗完成修正與補跑）、WebKit 24/24 加手機圖表觸控四次通過。B／C 類 Chromium 17/17、代表 WebKit 3/3、桌機 3/3，兩語系共 64 張產品及比較圖。工程檢查與獨立複查完成，無未結事項。 [驗證紀錄](validation.md)
+- **版本與資源**。分支 `010-shared-trip-ledgers`，HEAD `7717407` 加未提交工作樹。16 GiB 模式、單一 worker，所有測試程序已退出。隔離測試 DB 只剩基礎資料庫，容器已停止，PID 0，port 54330 無監聽。 [產品版本清單](checks/T224-product-manifest.txt)
+- **T225 已驗收，T226 已完成**。2026-12-05 使用者以受邀帳號實測部分付款、付清、刪除後返回總覽及 TWD 摘要，並明確確認 T225 通過。baseline-v0.6 回填同版 92 個可編輯畫面及 6 個共用元件，獨立複查通過。T001–T226 全數回寫，工作樹待提交。測試站和原測試資料庫維持可用。 [驗收紀錄](validation.md#t225-產品實機驗收入口) · [基準回填](validation.md#t226-ui-基準回填)
+
+## T130 歷史交接
+
+- **版本與工作樹** `010-shared-trip-ledgers`，HEAD `7717407`，入口工作樹乾淨。遠端三筆 plan commits 與本機等價，本機另有一筆 PR 樣板 commit，`git range-diff b916047...HEAD b916047...@{upstream}` 已核對。本輪工作樹有 `tasks.md`、本交接與 API StepDef／fixture／oracle 修改。未追蹤的程式檔為 `apps/api/tests/steps/sharing/{member-claims,share-lifecycle}.ts`、`apps/api/tests/steps/expenses/shared-expense-writes.ts`。各受影響 API 程式路徑及執行時 SHA-256 見 [T130-source.txt](checks/T130-source.txt)，最後一列補記驗後純空行的雜湊。
+- **驗證** Node 24.22.2、pnpm 11.25.0、PostgreSQL 18.3。正式 API bddgen／`--list` 產生 36 檔、489 例。複審修正後以單一 worker 跑 14 檔、264 例，162 通過、102 為預期 RED：98 例缺 `trip_invitations`、1 例邀請建立缺路由、3 例 active 旅行缺 `access`。支援測試 25/25，修改 API 測試檔的 ESLint 和 `git diff --check` 通過。全測試 TypeScript 檢查仍回報 4 個未修改的 Web 測試錯誤，分布於 fixture 選項、測試資料的 `name` 欄位與兩處 `ImportMeta.glob`。T043–T128 聚焦證據、T129 的 7 例及正式重跑命令見 [checks](checks/)。
+- **獨立複審** `/root/backend_review` 未參與修改或執行 runner。已修新舊 schema 的建立者 fixture、六個 PATCH 版本 oracle、共享關係時間與認領 enum、垃圾桶認領目標，以及拒絕邀請未寫成功收據的斷言。複審無未解決 findings。見 [T130-review.md](checks/T130-review.md)。
+- **執行入口** 正式 `apps/api/playwright.config.ts` 保留 `fail-on-gen`。正式 runner 清除了最初 `apps/api/test-results/` 下的暫存工具；本機複審 runner 留在 `apps/api/.cache/plan010-control/{review-run,review-support}.sh`。T005–T042 舊本機 logs 未隨分支保留，涉及的五份新增 feature 已用正式 config 重跑。
+- **資源契約** `low-memory-16gb`，實體 16 GiB。主代理 `/root` 加一位固定 reviewer、單一重型工作、單一 runner worker。先 API，之後依 plan 跑 Chromium 和選定的 WebKit。測試 DB 為本輪恢復的 `split-ledger-test-db-1`（port 54330），已停止且容器狀態為 exited／PID 0。本輪啟動的 Docker Desktop backend（PID 8675）與各 runner session 均已退出，port 54330 無監聽。代理的 OS 工具 PID 未建立對照。
+- **仍待驗證** 共享前態缺表直到 T144，未到達共享命令與產品斷言的實際執行。接續後端實作須重跑對應 Test Scope，T163 執行完整後端回歸與並發檢查。Web B 類沿現有表單、支出詳情、個人花費及分析的呈現依據；C 類手改 d5 及已確認配色依 [UI 交接](ui/ui-plan.md)。C 類 T167 其餘確認、共享分類決策、整合及人工驗收／基準回填仍依計畫處理。
