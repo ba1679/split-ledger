@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import type { ExactAmount } from '@split-ledger/shared';
+import { insertExpenseFixture } from '../seed.js';
 import type { LedgerWorld } from '../world.js';
 import { requireProductColumns } from './schema.js';
 import { seedSplittingMembers, splittingMemberId, splittingTripId } from './members-fixture.js';
@@ -101,6 +102,16 @@ export const independentSplittingOracle: SplittingOracle = {
   },
 };
 
+/** Legacy snapshots have no per-expense version. The sharing schema increments it on PATCH. */
+export function expenseAfterRevision(expense: Record<string, unknown>) {
+  return {
+    ...expense,
+    ...(Object.hasOwn(expense, 'revision')
+      ? { revision: (BigInt(String(expense.revision)) + 1n).toString() }
+      : {}),
+  };
+}
+
 export async function snapshotSplittingSources(
   world: LedgerWorld,
   tripId = splittingTripId(world),
@@ -168,20 +179,18 @@ export async function seedSplittingExpenses(
       expect(shares.length).toBeGreaterThan(0);
       expect(new Set(shares).size, 'Fixture shares must be unique').toBe(shares.length);
       const id = randomUUID();
-      await connection.query(
-        'INSERT INTO expenses(id,owner_id,trip_id,payer_member_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on) VALUES($1,$2,$3,$4,NULL,$5,$6,$7,$8,$9)',
-        [
-          id,
-          ownerId,
-          tripId,
-          payer,
-          row.項目,
-          amount.toString(),
-          row.幣別,
-          minorUnit,
-          '2027-01-20',
-        ],
-      );
+      await insertExpenseFixture(connection, {
+        id,
+        ownerId,
+        tripId,
+        payerMemberId: payer,
+        categoryId: null,
+        item: row.項目,
+        amountMinor: amount.toString(),
+        currencyCode: row.幣別,
+        minorUnit,
+        spentOn: '2027-01-20',
+      });
       for (const memberId of shares)
         await connection.query(
           'INSERT INTO expense_shares(owner_id,trip_id,expense_id,member_id) VALUES($1,$2,$3,$4)',

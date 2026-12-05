@@ -23,8 +23,8 @@ for (const count of [0, 500, 5000]) {
         await seed.query('BEGIN');
       await seed.query("INSERT INTO trip_members(id,owner_id,trip_id,role,name) SELECT id,$2,$3,'companion','Guest'||ordinality FROM unnest($1::uuid[]) WITH ORDINALITY AS m(id,ordinality)", [extraMembers, owner.id, c.tripId]);
       await seed.query("INSERT INTO categories(id,owner_id,name) SELECT id,$2,'Cost category '||ordinality FROM unnest($1::uuid[]) WITH ORDINALITY AS c(id,ordinality)", [categoryIds, owner.id]);
-      await seed.query(`INSERT INTO expenses(id,owner_id,trip_id,payer_member_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on)
-        SELECT id,$2,$3,$4,CASE WHEN ordinality%13=0 THEN NULL ELSE ($5::uuid[])[(((ordinality-1)/12)%12+1)::int] END,
+      await seed.query(`INSERT INTO expenses(id,owner_id,creator_account_id,trip_id,payer_member_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on)
+        SELECT id,$2,$2,$3,$4,CASE WHEN ordinality%13=0 THEN NULL ELSE ($5::uuid[])[(((ordinality-1)/12)%12+1)::int] END,
         'Cost '||ordinality,(100+ordinality%999999)::bigint,(ARRAY['TWD','JPY','USD'])[(((ordinality-1)/144)%3+1)::int],
         (ordinality%4)::smallint, DATE '2027-01-15' + (ordinality%120)::int
         FROM unnest($1::uuid[]) WITH ORDINALITY AS e(id,ordinality)`, [ids, owner.id, c.tripId, c.ownerMemberId, categoryIds]);

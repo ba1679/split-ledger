@@ -385,6 +385,36 @@ leave:
         content:
           application/json:
             schema: *id001
+companionLink:
+  parameters:
+    - $ref: ../components/parameters.yaml#/TripId
+  post:
+    tags: [sharing]
+    operationId: linkTripCompanion
+    description: 驗證受邀 Google 電郵與有效共享。選定的同行者須由擁有者建立、啟用且未連結。省略 memberId 時只允許在沒有可選同行者的情況新增並連結。
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [operationId]
+            properties:
+              operationId: {type: string, format: uuid}
+              memberId: {type: string, format: uuid}
+    responses:
+      '200':
+        description: 已連結或重送原操作；resourceId 為同行者 ID。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/sharing.yaml#/SharingOperationResult
+      '400': {description: 本文格式錯誤。}
+      '401': {description: 尚未登入。}
+      '403': {description: 寫入請求的 Origin 不可信。}
+      '404': {description: 旅行不存在、無有效共享，或登入 Google 電郵與邀請不符。}
+      '409': {description: 目標資格或帳號連結狀態改變，或操作指紋衝突。}
 claims:
   parameters:
   - $ref: ../components/parameters.yaml#/TripId
@@ -423,6 +453,7 @@ claims:
     tags:
     - sharing
     operationId: createTripMemberClaim
+    description: 舊版用戶端的待審認領相容入口。新版改用 companion-link 立即連結。
     x-session-required: true
     security:
     - BetterAuthSession: []
@@ -514,6 +545,7 @@ approveClaim:
     tags:
     - sharing
     operationId: approveTripMemberClaim
+    description: 擁有者處理舊版既有同行者的待審認領，新版連結直接生效。
     x-session-required: true
     security:
     - BetterAuthSession: []

@@ -31,9 +31,11 @@ export async function assertExpenseSaveResult(world: LedgerWorld): Promise<void>
   expect(after.expenses.length).toBe(1);
   expect(after.expenses[0]!.id).toBe(state.original.id);
   expect(String(after.expenses[0]!.amount_minor)).toBe('200');
-  expect(omitFields(after.expenses[0]!, ['amount_minor', 'updated_at'])).toEqual(
-    omitFields(state.before.expenses[0]!, ['amount_minor', 'updated_at']),
+  const original = state.before.expenses[0]!;
+  expect(omitFields(after.expenses[0]!, ['amount_minor', 'updated_at', 'revision'])).toEqual(
+    omitFields(original, ['amount_minor', 'updated_at', 'revision']),
   );
+  expect(after.expenses[0]!.revision).toBe((BigInt(String(original.revision)) + 1n).toString());
   expect(omitFields(after.trips[0]!, ['accounting_revision', 'updated_at'])).toEqual(
     omitFields(state.before.trips[0]!, ['accounting_revision', 'updated_at']),
   );
@@ -55,14 +57,16 @@ export async function assertExpenseSaveResult(world: LedgerWorld): Promise<void>
   const response = await ownerRead(world, state.data.path);
   expect(response.status()).toBe(200);
   const expense = await response.json();
-  expect(omitFields(expense, ['amount', 'shares', 'updatedAt'])).toEqual(
+  expect(omitFields(expense, ['amount', 'shares', 'updatedAt', 'revision'])).toEqual(
     omitFields(state.original as unknown as Record<string, unknown>, [
       'amount',
       'shares',
       'updatedAt',
+      'revision',
     ]),
   );
   expect(expense.amount).toBe('200');
+  expect(expense.revision).toBe(after.expenses[0]!.revision);
   expect(expense.shares.length).toBe(2);
   expect(expense.shares.map((share: { memberId: string }) => share.memberId).sort()).toEqual(
     state.draft.shares,

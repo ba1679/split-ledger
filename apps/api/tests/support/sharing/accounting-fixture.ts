@@ -18,6 +18,7 @@ export async function seedSharedLedgerRecords(
   thumbnailRevision: string,
   background: string,
   yenExpense: string,
+  extraExpenses: ReadonlyArray<{ item: string; currencyCode: string; amount: string }> = [],
 ) {
   const trip = await seedTrip(world, name);
   const category = await seedCategory(world, `${name}交通`);
@@ -53,15 +54,14 @@ export async function seedSharedLedgerRecords(
   const settledExpenseId = randomUUID();
   const item = `${name}車票`;
   const path = `/api/trips/${trip.id}`;
-  for (const [id, title, currencyCode, amount] of [
-    [expenseId, item, 'JPY', yenExpense],
-    [settledExpenseId, `${name}門票`, 'TWD', '200'],
-  ] as const) {
+  const expenses = [
+    { id: expenseId, item, currencyCode: 'JPY', amount: yenExpense },
+    { id: settledExpenseId, item: `${name}門票`, currencyCode: 'TWD', amount: '200' },
+    ...extraExpenses.map((expense) => ({ id: randomUUID(), ...expense })),
+  ];
+  for (const expense of expenses) {
     await callApi(world, 'POST', path + '/expenses', {
-      id,
-      item: title,
-      amount,
-      currencyCode,
+      ...expense,
       spentOn: '2027-03-10',
       categoryId: category.id,
       payerMemberId: owner!.id,
@@ -103,8 +103,8 @@ export async function seedSharedLedgerRecords(
 
   const source = await snapshotSplittingSources(world, trip.id);
   expect(source.members).toHaveLength(2);
-  expect(source.expenses).toHaveLength(2);
-  expect(source.shares).toHaveLength(4);
+  expect(source.expenses).toHaveLength(expenses.length);
+  expect(source.shares).toHaveLength(expenses.length * 2);
   expect(source.repayments).toHaveLength(2);
   expect(source.settlements).toHaveLength(1);
   expect(source.adjustments).toHaveLength(2);
@@ -112,9 +112,9 @@ export async function seedSharedLedgerRecords(
   await callApi(world, 'GET', path + '/settlement');
   status(world, 200);
   const current = await body<SettlementFixtureView>(world);
-  const [yenArrangement] = current.arrangements;
-  expect(current.arrangements).toHaveLength(1);
-  expect(yenArrangement?.currencyCode).toBe('JPY');
+  const yenArrangement = current.arrangements.find(({ currencyCode }) => currencyCode === 'JPY');
+  expect(yenArrangement).toBeDefined();
+  if (extraExpenses.length === 0) expect(current.arrangements).toHaveLength(1);
   expect(current.accountingRevision).toBe(String(source.trips[0]!.accounting_revision));
 
   return {
@@ -153,8 +153,13 @@ export async function seedYenDebt(world: LedgerWorld) {
     [companionId, trip.owner_id, trip.id],
   );
   await callApi(world, 'POST', `/api/trips/${trip.id}/expenses`, {
-    id: randomUUID(), item: '共同車票', amount: '1000', currencyCode: 'JPY', spentOn: '2027-03-10',
-    payerMemberId: ownerMemberId, shareMemberIds: [ownerMemberId, companionId],
+    id: randomUUID(),
+    item: '共同車票',
+    amount: '1000',
+    currencyCode: 'JPY',
+    spentOn: '2027-03-10',
+    payerMemberId: ownerMemberId,
+    shareMemberIds: [ownerMemberId, companionId],
   });
   status(world, 201);
 

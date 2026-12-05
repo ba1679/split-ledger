@@ -270,3 +270,21 @@ ExpenseCategoryAmount:
           type: string
     amount:
       $ref: ./shared.yaml#/ExactAmount
+ExpenseCategoryOptions:
+  type: object
+  additionalProperties: false
+  required: [items]
+  properties:
+    items:
+      type: array
+      description: 目前同旅行支出已使用的分類，以 ID 去重；分類名稱取目前名稱。
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, name]
+        properties:
+          id:
+            type: string
+            format: uuid
+          name:
+            type: string

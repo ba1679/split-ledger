@@ -26,12 +26,19 @@ export async function holdTripRow(world: LedgerWorld, tripId: string) {
 
     return {
       release,
-      async waitForBlockedWriter() {
+      async waitForBlockedWriter(count = 1) {
         await expect
           .poll(
             async () => {
               const result = await world.db.query<{ count: number }>(
-                "SELECT count(*)::int AS count FROM pg_stat_activity WHERE wait_event_type='Lock' AND $1=ANY(pg_blocking_pids(pid))",
+                `WITH RECURSIVE lock_chain(pid) AS (
+                  SELECT $1::int
+                  UNION
+                  SELECT activity.pid FROM pg_stat_activity activity
+                  JOIN lock_chain ON lock_chain.pid=ANY(pg_blocking_pids(activity.pid))
+                  WHERE activity.wait_event_type='Lock'
+                )
+                SELECT count(*)::int - 1 AS count FROM lock_chain`,
                 [pid],
               );
 
@@ -39,7 +46,7 @@ export async function holdTripRow(world: LedgerWorld, tripId: string) {
             },
             { timeout: 3000, message: 'The actual command must reach the held trip-row lock' },
           )
-          .toBeGreaterThan(0);
+          .toBeGreaterThanOrEqual(count);
       },
     };
   } catch (error) {

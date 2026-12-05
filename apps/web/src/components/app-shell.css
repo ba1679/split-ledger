@@ -95,6 +95,13 @@
 .sidebar .global-settings-trigger {
   margin-top: 8px;
 }
+.shared-trip-sign-out.ds-button {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.sidebar .shared-trip-sign-out {
+  margin-top: 8px;
+}
 .form-dialog.global-settings-dialog {
   width: min(408px, calc(100% - 32px));
   padding: 24px 20px 22px;
@@ -133,7 +140,11 @@
 }
 @media (max-width: 700px) {
   .mobile-brand-header {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     margin-bottom: 18px;
   }
   .mobile-brand-header .brand {

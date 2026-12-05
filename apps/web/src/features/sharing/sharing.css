@@ -1,0 +1,299 @@
+.sharing-page {
+  max-width: 1100px;
+}
+.sharing-page > .page-head {
+  margin-bottom: 24px;
+}
+.sharing-page h1,
+.invitation-page h1 {
+  overflow-wrap: anywhere;
+}
+.sharing-grid {
+  display: grid;
+  gap: 16px;
+}
+.sharing-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--ds-card-radius);
+  padding: 18px 15px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.sharing-grid .sharing-card {
+  margin-bottom: 0;
+}
+.sharing-grid {
+  margin-bottom: 16px;
+}
+.sharing-card h2,
+.sharing-members-directory h2 {
+  font-size: 18px;
+  margin: 0 0 14px;
+}
+.sharing-current-invite {
+  display: grid;
+  gap: 14px;
+}
+.sharing-current-invite > h2,
+.sharing-current-invite > p {
+  margin: 0;
+}
+.sharing-current-invite .share-actions {
+  gap: 12px;
+}
+.sharing-card form {
+  display: grid;
+  gap: 10px;
+}
+.sharing-card form label {
+  font-weight: 650;
+}
+.sharing-card form p {
+  margin: 0 0 8px;
+}
+.sharing-card .ds-button,
+.sharing-leave .ds-button,
+.invitation-panel .ds-button {
+  min-height: 44px;
+}
+.sharing-list {
+  display: grid;
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.sharing-list > li {
+  min-width: 0;
+}
+.sharing-account-detail {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.sharing-companion-help {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+.sharing-companion-help a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sharing-list > li > .ds-button {
+  width: 100%;
+  margin-top: 10px;
+}
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.share-actions .ds-button {
+  flex: 1 1 auto;
+}
+.sharing-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.sharing-leave {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+.sharing-choices {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.sharing-choices label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.sharing-choices input {
+  accent-color: var(--green);
+}
+.sharing-members-directory {
+  margin-top: 28px;
+}
+.sharing-members-directory .sharing-list {
+  color: var(--muted);
+  gap: 8px;
+}
+.sharing-badge {
+  font-weight: 700;
+  color: var(--green);
+}
+.invitation-page {
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.invitation-hero {
+  position: relative;
+  min-height: 280px;
+  padding: 27px;
+  background: var(--sidebar, #e7eddf);
+  display: grid;
+  align-content: space-between;
+}
+.invitation-hero h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  margin: 8px 0 60px;
+}
+.invitation-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+.invitation-topbar .invitation-language {
+  margin-inline-start: auto;
+}
+.invitation-panel {
+  margin: auto;
+  padding: 48px 26px;
+  max-width: 480px;
+  display: grid;
+  gap: 16px;
+}
+.invitation-panel h2,
+.invitation-panel p {
+  margin: 0;
+}
+.invitation-panel .ds-button {
+  margin-top: 10px;
+}
+@media (max-width: 700px) {
+  .sharing-entry {
+    align-self: flex-start;
+    margin-top: 10px;
+  }
+  .sharing-mobile-hide {
+    display: none;
+  }
+}
+@media (min-width: 850px) {
+  .sharing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .sharing-card {
+    padding: 24px 22px;
+  }
+  .sharing-card .share-actions > .ds-button {
+    flex: 0 1 230px;
+  }
+  .sharing-claim-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .sharing-claim-row .share-actions > .ds-button {
+    min-width: 132px;
+  }
+  .invitation-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .invitation-hero {
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+    gap: 28px;
+  }
+  .invitation-hero h1 {
+    margin-bottom: 0;
+  }
+  .invitation-panel {
+    width: min(100%, 480px);
+  }
+}
+
+.sharing-page > .back {
+  margin-bottom: 10px;
+}
+.sharing-page > .page-head {
+  margin-top: 0;
+}
+.sharing-card .ds-button.sharing-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.sharing-leave .ds-button.sharing-danger {
+  color: var(--danger);
+  border-color: transparent;
+  padding-inline: 16px;
+}
+.sharing-card .ds-button.sharing-danger:hover,
+.sharing-leave .ds-button.sharing-danger:hover {
+  background: var(--panel);
+  color: var(--danger);
+}
+.sharing-claim-card .sharing-choices label {
+  font-weight: normal;
+}
+.sharing-entry.ds-button {
+  min-height: 44px;
+}
+@media (min-width: 850px) {
+  .sharing-claim-card form > .ds-button {
+    width: min(100%, 350px);
+  }
+  .sharing-claim-card {
+    min-height: 300px;
+  }
+  .invitation-page {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--ds-card-radius);
+    display: block;
+    margin: min(12dvh, 105px) auto;
+    width: min(calc(100% - 48px), 480px);
+    min-height: min(690px, 78dvh);
+  }
+  .invitation-hero {
+    padding: 37px 40px 0;
+    background: transparent;
+    min-height: 0;
+    display: block;
+    text-align: left;
+  }
+  .invitation-hero .brand {
+    justify-content: flex-start;
+    margin: 0;
+  }
+  .invitation-hero .brand-mark {
+    border: 0;
+    width: auto;
+    height: auto;
+  }
+  .invitation-hero h1 {
+    margin-top: 12px;
+    font-size: 32px;
+  }
+  .invitation-page[data-preview='ready'] .invitation-hero > div:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .invitation-panel {
+    padding: 60px 40px;
+    gap: 22px;
+  }
+  .invitation-panel h2 {
+    font-size: 32px;
+  }
+}

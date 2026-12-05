@@ -13,8 +13,12 @@ export async function requireProductTable(world: LedgerWorld, table: string) {
   expect(result.rows[0].table_name, `Product migration must provide ${table}`).not.toBeNull();
 }
 
-async function hasProductColumn(world: LedgerWorld, table: string, column: string) {
-  const result = await world.db.query(
+async function hasProductColumn(
+  database: LedgerWorld['db'] | pg.PoolClient,
+  table: string,
+  column: string,
+) {
+  const result = await database.query(
     'SELECT 1 FROM information_schema.columns WHERE table_schema=$1 AND table_name=$2 AND column_name=$3',
     ['public', table, column],
   );
@@ -116,7 +120,7 @@ export async function seedTrip(
   const user = await seedIdentity(world, owner);
 
   await requireProductTable(world, 'trips');
-  const splitting = await hasProductColumn(world, 'trips', 'accounting_revision');
+  const splitting = await hasProductColumn(world.db, 'trips', 'accounting_revision');
 
   if (splitting) await requireProductTable(world, 'trip_members');
   const trip = await seedTransaction(world, async (client) => {
@@ -193,6 +197,60 @@ export interface SeedExpense {
   spent_on: string;
 }
 
+interface ExpenseFixtureInsert {
+  id: string;
+  ownerId: string;
+  tripId: string;
+  categoryId: string | null;
+  item: string;
+  amountMinor: string;
+  currencyCode: string;
+  minorUnit: number;
+  spentOn: string;
+  payerMemberId?: string | undefined;
+}
+
+/** Save an owner-created test expense against either the current or a legacy schema. */
+export async function insertExpenseFixture(client: pg.PoolClient, data: ExpenseFixtureInsert) {
+  const columns = [
+    'id',
+    'owner_id',
+    'trip_id',
+    'category_id',
+    'item',
+    'amount_minor',
+    'currency_code',
+    'minor_unit',
+    'spent_on',
+  ];
+  const values = [
+    data.id,
+    data.ownerId,
+    data.tripId,
+    data.categoryId,
+    data.item,
+    data.amountMinor,
+    data.currencyCode,
+    data.minorUnit,
+    data.spentOn,
+  ];
+  if (data.payerMemberId !== undefined) {
+    columns.push('payer_member_id');
+    values.push(data.payerMemberId);
+  }
+  if (await hasProductColumn(client, 'expenses', 'creator_account_id')) {
+    columns.push('creator_account_id');
+    values.push(data.ownerId);
+  }
+  const placeholders = values.map((_, index) => `$${index + 1}`);
+  const { rows } = await client.query<SeedExpense>(
+    `INSERT INTO expenses (${columns.join(', ')}) VALUES (${placeholders.join(', ')}) RETURNING *`,
+    values,
+  );
+
+  return rows[0]!;
+}
+
 export async function seedExpense(world: LedgerWorld, input: ExpenseSeed): Promise<SeedExpense> {
   const owner = input.owner ?? '甲',
     user = await seedIdentity(world, owner),
@@ -213,24 +271,13 @@ export async function seedExpense(world: LedgerWorld, input: ExpenseSeed): Promi
     BigInt(fraction.padEnd(minor, '0') || '0')
   ).toString();
   const category = input.categoryName ? await seedCategory(world, input.categoryName, owner) : null;
-  const splitting = await hasProductColumn(world, 'expenses', 'payer_member_id');
+  const splitting = await hasProductColumn(world.db, 'expenses', 'payer_member_id');
 
   if (splitting) {
     await requireProductTable(world, 'trip_members');
     await requireProductTable(world, 'expense_shares');
   }
   const expense = await seedTransaction(world, async (client) => {
-    const values = [
-      randomUUID(),
-      user.id,
-      trip.id,
-      category?.id ?? null,
-      input.item,
-      amount,
-      code,
-      minor,
-      input.spentOn ?? '2027-03-11',
-    ];
     let payerMemberId: string | undefined;
 
     if (splitting) {
@@ -245,13 +292,18 @@ export async function seedExpense(world: LedgerWorld, input: ExpenseSeed): Promi
       ).toHaveLength(1);
       payerMemberId = members.rows[0]!.id;
     }
-    const result = await client.query(
-      splitting
-        ? 'INSERT INTO expenses(id,owner_id,trip_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on,payer_member_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *'
-        : 'INSERT INTO expenses(id,owner_id,trip_id,category_id,item,amount_minor,currency_code,minor_unit,spent_on) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
-      splitting ? [...values, payerMemberId] : values,
-    );
-    const row = result.rows[0] as SeedExpense;
+    const row = await insertExpenseFixture(client, {
+      id: randomUUID(),
+      ownerId: user.id,
+      tripId: trip.id,
+      categoryId: category?.id ?? null,
+      item: input.item,
+      amountMinor: amount,
+      currencyCode: code,
+      minorUnit: minor,
+      spentOn: input.spentOn ?? '2027-03-11',
+      payerMemberId,
+    });
 
     if (splitting) {
       await client.query(

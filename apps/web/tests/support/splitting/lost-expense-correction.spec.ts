@@ -34,10 +34,11 @@ test('T118: correction keeps the original payer, participants, currency and date
     expect(() => assertDinnerCorrectionPayload(mutation, draft)).toThrow();
 });
 
-test('T118: saved dinner permits a refreshed updatedAt but preserves createdAt and business fields', () => {
+test('T118: saved dinner advances one revision and preserves createdAt and unrelated business fields', () => {
   const before: BrowserExpense & { createdAt: string; updatedAt: string } = {
     id: 'expense-id',
     tripId: 'trip-id',
+    revision: '3',
     item: '晚餐',
     amount: '300',
     currencyCode: 'JPY',
@@ -52,9 +53,11 @@ test('T118: saved dinner permits a refreshed updatedAt but preserves createdAt a
     createdAt: '2027-03-11T01:00:00.000Z',
     updatedAt: '2027-03-11T01:00:00.000Z',
   };
-  const after = { ...before, amount: '200', updatedAt: '2027-03-11T02:00:00.000Z' };
+  const after = { ...before, amount: '200', revision: '4', updatedAt: '2027-03-11T02:00:00.000Z' };
   assertSavedDinnerCorrection(before, after);
   for (const mutation of [
+    { revision: '3' },
+    { revision: '5' },
     { createdAt: '2027-03-11T02:00:00.000Z' },
     { spentOn: '2027-03-12' },
     { payerMemberId: 'amy-id' },

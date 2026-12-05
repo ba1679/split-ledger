@@ -41,10 +41,13 @@ import {
   type WriteIntent,
 } from './save-outcome.js';
 import { TripOperationCheck } from '../trips/TripOperationCheck.js';
+import { tripReadOptions } from '../trips/trip-query.js';
 import type { TripState } from '../trips/management-api.js';
 import { readCategoryPreference, saveCategoryPreference } from '../categories/preference.js';
 import { Icon } from '../../components/Icon.js';
 import { readCurrencyPreference, saveCurrencyPreference } from './currency-preference.js';
+import { readSharingReceipt } from '../sharing/api.js';
+import '../sharing/messages.js';
 import './messages.js';
 
 type FieldErrors = Partial<
@@ -68,10 +71,7 @@ export function ExpenseForm({ initialDraft }: { initialDraft?: ExpenseDraft } = 
   const { t } = useTranslation();
   const { tripId, expenseId } = useParams(),
     { account } = useSession();
-  const trip = useQuery({
-    queryKey: ['account', account!.id, 'trip', tripId],
-    queryFn: ({ signal }) => apiRequest<Trip>(`/api/trips/${tripId}`, { signal }),
-  });
+  const trip = useQuery(tripReadOptions(account!.id, tripId));
 
   const expense = useQuery({
     queryKey: ['account', account!.id, 'expense', tripId, expenseId],
@@ -80,7 +80,23 @@ export function ExpenseForm({ initialDraft }: { initialDraft?: ExpenseDraft } = 
     enabled: Boolean(expenseId),
   });
 
-  if (!trip.data || (expenseId && !expense.data))
+  const shared = trip.data?.access?.role === 'collaborator';
+  const denied = (error: unknown) => error instanceof ApiError && error.status === 404;
+  const entryKey = `${account!.id}:${tripId}:${expenseId ?? 'new'}`;
+  const [verifiedEntry, setVerifiedEntry] = useState<string | null>(null);
+  const freshTrip = trip.isFetchedAfterMount && !trip.error;
+  const freshExpense = !expenseId || (expense.isFetchedAfterMount && !expense.error);
+  useEffect(() => {
+    if (shared && freshTrip && freshExpense) setVerifiedEntry(entryKey);
+  }, [entryKey, shared, freshTrip, freshExpense]);
+  const sharedWaiting = shared && verifiedEntry !== entryKey;
+
+  if (
+    !trip.data ||
+    sharedWaiting ||
+    denied(trip.error) ||
+    (expenseId && (!expense.data || denied(expense.error)))
+  )
     return (
       <>
         <Link className="back" to={tripId ? `/trips/${tripId}` : '/trips'}>
@@ -95,7 +111,11 @@ export function ExpenseForm({ initialDraft }: { initialDraft?: ExpenseDraft } = 
               ? 'paused'
               : trip.fetchStatus
           }
-          pending={trip.isPending || Boolean(expenseId && expense.isPending)}
+          pending={
+            (sharedWaiting && !trip.error && !expense.error) ||
+            trip.isPending ||
+            Boolean(expenseId && expense.isPending)
+          }
           error={trip.error ?? expense.error}
           retry={() => {
             void trip.refetch();
@@ -112,6 +132,12 @@ export function ExpenseForm({ initialDraft }: { initialDraft?: ExpenseDraft } = 
       expense={expense.data}
       initialDraft={initialDraft}
       readError={trip.error ?? expense.error}
+      reloadExpense={async () => {
+        const latest = await expense.refetch();
+        if (latest.error) throw latest.error;
+
+        return latest.data ?? null;
+      }}
     />
   );
 }
@@ -121,17 +147,27 @@ function ExpenseEditor({
   expense,
   readError,
   initialDraft,
+  reloadExpense,
 }: {
   trip: Trip;
   initialDraft?: ExpenseDraft;
   expense?: Expense;
   readError: Error | null;
+  reloadExpense: () => Promise<Expense | null>;
 }) {
   const { t, i18n } = useTranslation();
   const { account } = useSession(),
     navigate = useNavigate(),
     client = useQueryClient();
   const tripId = trip.id;
+  const collaborator = trip.access?.role === 'collaborator';
+  const unlinked = collaborator && !trip.access.linkedMemberId;
+  const baseline = useRef(expense);
+  const [revision, setRevision] = useState(expense?.revision);
+  const [latest, setLatest] = useState<Expense | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [accessLost, setAccessLost] = useState(false);
   const itemId = useId(),
     amountId = useId();
   const itemInput = useRef<HTMLInputElement>(null),
@@ -160,12 +196,14 @@ function ExpenseEditor({
   );
   const [payerMemberId, setPayerMemberId] = useState<string | null>(
     () =>
-      expense?.payerMemberId ?? (initialDraft ? initialDraft.payerMemberId : trip.ownerMemberId),
+      expense?.payerMemberId ??
+      (initialDraft ? initialDraft.payerMemberId : unlinked ? null : trip.ownerMemberId),
   );
   const [shareMemberIds, setShareMemberIds] = useState<string[]>(
     () =>
       expense?.shares.map((share) => share.memberId) ??
-      initialDraft?.shareMemberIds ?? [trip.ownerMemberId],
+      initialDraft?.shareMemberIds ??
+      (unlinked ? [] : [trip.ownerMemberId]),
   );
   const members = useQuery({
     queryKey: ['account', account!.id, 'members', tripId],
@@ -216,6 +254,13 @@ function ExpenseEditor({
 
   function showWriteError(error: Error) {
     if (!sameOwner()) return;
+    if (error instanceof ApiError && error.code === 'EXPENSE_REVISION_CONFLICT') {
+      setConflict(true);
+      setDeleting(false);
+      setSaveError('sharing.expenseConflict');
+
+      return;
+    }
     setSaveError(error instanceof UnavailableTrip ? '' : error);
     if (error instanceof UnavailableTrip) {
       setDeleting(false);
@@ -243,8 +288,14 @@ function ExpenseEditor({
   });
 
   const categories = useQuery({
-    queryKey: ['account', account!.id, 'categories'],
-    queryFn: ({ signal }) => apiRequest<ItemList<Category>>('/api/categories', { signal }),
+    queryKey: collaborator
+      ? ['account', account!.id, 'expense-category-options', tripId]
+      : ['account', account!.id, 'categories'],
+    queryFn: ({ signal }): Promise<ItemList<Pick<Category, 'id' | 'name'>>> =>
+      apiRequest(
+        collaborator ? `/api/trips/${tripId}/expense-category-options` : '/api/categories',
+        { signal },
+      ),
   });
 
   const category =
@@ -339,7 +390,7 @@ function ExpenseEditor({
     return error ? t(error) : '';
   }
 
-  async function saved(messageKey: string) {
+  async function saved(kind: WriteIntent['kind']) {
     if (!sameOwner()) return;
     client.removeQueries({ queryKey: expenseDraftKey(account!.id, tripId), exact: true });
     await Promise.all(
@@ -349,23 +400,92 @@ function ExpenseEditor({
         'expense',
         'expenses',
         'expense-analysis',
+        'expense-category-options',
         'totals',
         'categories',
         'settlement',
         'repayments',
       ].map((resource) =>
-        client.invalidateQueries({ queryKey: ['account', account!.id, resource] }),
+        client.invalidateQueries({
+          queryKey: ['account', account!.id, resource],
+          // The deleted detail would return 404 and unmount the editor before navigation.
+          refetchType: kind === 'delete' && resource === 'expense' ? 'none' : 'active',
+        }),
       ),
     );
-    if (sameOwner()) navigate(`/trips/${tripId}`, { state: { messageKey } });
+    if (sameOwner()) {
+      const messageKey = kind === 'delete' ? 'expenses.deleteSuccess' : 'expenses.saveSuccess';
+      navigate(`/trips/${tripId}`, { state: { messageKey } });
+    }
+  }
+
+  function operationHeaders(operationId: string) {
+    return {
+      'X-Operation-Id': operationId,
+      ...(revision !== undefined ? { 'X-Expected-Expense-Revision': revision } : {}),
+    };
+  }
+
+  async function confirmWrite(intent: WriteIntent) {
+    if (intent.receipt) {
+      const { operationId, kind } = intent.receipt;
+
+      return Boolean(
+        await readSharingReceipt(operationId, kind, intent.kind === 'delete' ? null : intent.id),
+      );
+    }
+
+    return intent.kind === 'save'
+      ? Boolean(await verifiedSave(intent))
+      : verifiedDelete(intent, readTripState);
+  }
+
+  async function reloadLatest() {
+    setReloading(true);
+    try {
+      const current = await reloadExpense();
+      const original = baseline.current;
+      if (!current || !original || !sameOwner()) return;
+
+      if (item.trim() === original.item) setItem(current.item);
+      if (date.replaceAll('/', '-') === original.spentOn)
+        setDate(current.spentOn.replaceAll('-', '/'));
+      if (category === (original.category?.id ?? '')) setCategory(current.category?.id ?? '');
+      if (amount === original.amount && currency === original.currencyCode) {
+        setCurrency(current.currencyCode);
+        setAmount(current.amount);
+      }
+      if (payerMemberId === original.payerMemberId) setPayerMemberId(current.payerMemberId);
+      const formerShares = original.shares
+        .map((share) => share.memberId)
+        .sort()
+        .join();
+      if ([...shareMemberIds].sort().join() === formerShares)
+        setShareMemberIds(current.shares.map((share) => share.memberId));
+      baseline.current = current;
+      setLatest(current);
+      setRevision(current.revision);
+      setConflict(false);
+      setDeleting(false);
+      setSaveError('');
+    } catch (failure) {
+      if (failure instanceof Error) showWriteError(failure);
+    } finally {
+      setReloading(false);
+    }
   }
 
   const mutation = useMutation({
     mutationFn: async (spentOn: string) => {
       if (!navigator.onLine) throw new OfflineWrite('save');
 
+      const operationId = crypto.randomUUID();
+      const receipt = collaborator
+        ? { operationId, kind: expense ? 'update_expense' : 'create_expense' }
+        : undefined;
       const intent: SaveIntent = {
         kind: 'save',
+        receipt,
         id,
         tripId,
         item: item.trim(),
@@ -400,13 +520,26 @@ function ExpenseEditor({
           `/api/trips/${tripId}/expenses${expense ? `/${id}` : ''}`,
           {
             method: expense ? 'PATCH' : 'POST',
-            headers: { 'content-type': 'application/json' },
+            headers: {
+              'content-type': 'application/json',
+              ...operationHeaders(operationId),
+            },
             body: JSON.stringify(payload),
           },
         );
       } catch (error) {
         if (definitelyRejected(error)) {
+          if (collaborator && error instanceof ApiError && error.status === 404) {
+            try {
+              await apiRequest<Trip>(`/api/trips/${tripId}`);
+            } catch (failure) {
+              if (failure instanceof ApiError && failure.status === 404 && sameOwner())
+                setAccessLost(true);
+              throw failure;
+            }
+          }
           if (
+            !collaborator &&
             error instanceof ApiError &&
             ['TRIP_TRASHED', 'TRIP_PURGED', 'NOT_FOUND'].includes(error.code)
           ) {
@@ -423,14 +556,12 @@ function ExpenseEditor({
           throw error;
         }
         // The original UUID is queried after an unavailable response; no mutation is retried.
-        const confirmed = await verifiedSave(intent);
-
-        if (confirmed) return confirmed;
+        if (await confirmWrite(intent)) return;
 
         throw new UnconfirmedWrite(intent, error);
       }
     },
-    onSuccess: () => saved('expenses.saveSuccess'),
+    onSuccess: () => saved('save'),
     onError: (error) => {
       showWriteError(error);
       if (error instanceof UnconfirmedWrite) setUnconfirmed(error.intent);
@@ -457,19 +588,24 @@ function ExpenseEditor({
     mutationFn: async () => {
       if (!navigator.onLine) throw new OfflineWrite('delete');
 
+      const operationId = crypto.randomUUID();
       try {
-        await apiRequest<void>(`/api/trips/${tripId}/expenses/${id}`, { method: 'DELETE' });
+        await apiRequest<void>(`/api/trips/${tripId}/expenses/${id}`, {
+          method: 'DELETE',
+          headers: operationHeaders(operationId),
+        });
       } catch (error) {
         if (definitelyRejected(error)) throw error;
         // An unavailable response does not justify a second DELETE.
-        const intent = { kind: 'delete' as const, id, tripId };
+        const receipt = collaborator ? { operationId, kind: 'delete_expense' } : undefined;
+        const intent = { kind: 'delete' as const, id, tripId, receipt };
 
-        if (await verifiedDelete(intent, readTripState)) return;
+        if (await confirmWrite(intent)) return;
 
         throw new UnconfirmedWrite(intent, error);
       }
     },
-    onSuccess: () => saved('expenses.deleteSuccess'),
+    onSuccess: () => saved('delete'),
     onError: (error) => {
       showWriteError(error);
       if (error instanceof UnconfirmedWrite) setUnconfirmed(error.intent);
@@ -482,13 +618,10 @@ function ExpenseEditor({
 
   const verification = useMutation({
     networkMode: 'always',
-    mutationFn: async (intent: WriteIntent) =>
-      intent.kind === 'save'
-        ? Boolean(await verifiedSave(intent))
-        : verifiedDelete(intent, readTripState),
+    mutationFn: confirmWrite,
     onSuccess: async (confirmed, intent) => {
       if (confirmed) {
-        await saved(intent.kind === 'save' ? 'expenses.saveSuccess' : 'expenses.deleteSuccess');
+        await saved(intent.kind);
       } else setSaveError('expenses.' + unconfirmedMessageKey(intent.kind));
     },
     onError: showWriteError,
@@ -497,7 +630,8 @@ function ExpenseEditor({
     },
   });
 
-  const busy = mutation.isPending || deletion.isPending || verification.isPending || checkingTrip;
+  const busy =
+    mutation.isPending || deletion.isPending || verification.isPending || checkingTrip || reloading;
   const categoryOptions = [
     { value: '', label: t('expenses.uncategorized') },
     ...(categories.data?.items.map((option) => ({ value: option.id, label: option.name })) ?? []),
@@ -543,6 +677,7 @@ function ExpenseEditor({
     event.preventDefault();
     if (
       writing.current ||
+      conflict ||
       unconfirmed ||
       stateLocked ||
       awaitingPreference ||
@@ -593,6 +728,11 @@ function ExpenseEditor({
     writing.current = true;
     mutation.mutate(dateOnly(parsed!));
   }
+
+  if (accessLost)
+    return (
+      <QueryState error={new ApiError(404, 'NOT_FOUND', '')} label={t('expenses.formRegion')} />
+    );
 
   return (
     <>
@@ -806,6 +946,12 @@ function ExpenseEditor({
           >
             {members.data ? (
               <div className="expense-sharing">
+                {unlinked ? (
+                  <p className="field-hint expense-companion-hint">
+                    {t('sharing.unlinkedExpense')}{' '}
+                    <Link to={`/trips/${tripId}/members`}>{t('sharing.claim')}</Link>
+                  </p>
+                ) : null}
                 <fieldset
                   className="member-picker"
                   aria-describedby={errors.payerMemberId ? `${itemId}-payer-error` : undefined}
@@ -825,7 +971,7 @@ function ExpenseEditor({
                             onChange={() => setPayerMemberId(member.id)}
                             aria-invalid={Boolean(errors.payerMemberId)}
                           />
-                          <span>{member.name}</span>
+                          <span>{member.displayName ?? member.name}</span>
                         </label>
                       ))}
                   </div>
@@ -861,7 +1007,7 @@ function ExpenseEditor({
                             }
                             aria-invalid={Boolean(errors.shareMemberIds)}
                           />
-                          <span>{member.name}</span>
+                          <span>{member.displayName ?? member.name}</span>
                         </label>
                       ))}
                   </div>
@@ -882,7 +1028,7 @@ function ExpenseEditor({
                               <p className="field-hint">
                                 {members.data.items
                                   .filter((member) => shareMemberIds.includes(member.id))
-                                  .map((member) => member.name)
+                                  .map((member) => member.displayName ?? member.name)
                                   .join(t('expenses.nameSeparator'))}
                               </p>
                             </div>
@@ -917,6 +1063,21 @@ function ExpenseEditor({
         <p className="error" role="alert">
           {displayError(saveError)}
         </p>
+        {latest && !conflict ? (
+          <p role="status" className="feedback">
+            {t('sharing.expenseReloaded')} {latest.item} · {latest.currencyCode}{' '}
+            {displayAmount(latest.amount)} · {latest.spentOn}
+          </p>
+        ) : null}
+        {conflict && !deleting ? (
+          <ActionButton
+            type="button"
+            variant="outline"
+            busy={reloading}
+            label={t('sharing.reloadExpense')}
+            onClick={() => void reloadLatest()}
+          />
+        ) : null}
         {unconfirmed && !deleting ? (
           <TripOperationCheck
             busy={busy}
@@ -931,7 +1092,7 @@ function ExpenseEditor({
               variant="ghost"
               className="text-btn danger delete-expense"
               type="button"
-              disabled={busy || Boolean(unconfirmed) || stateLocked}
+              disabled={busy || Boolean(unconfirmed) || stateLocked || conflict}
               onClick={() => {
                 setSaveError('');
                 setDeleting(true);
@@ -964,6 +1125,7 @@ function ExpenseEditor({
               busy ||
               Boolean(unconfirmed) ||
               stateLocked ||
+              conflict ||
               awaitingPreference ||
               members.isPending ||
               Boolean(members.error) ||

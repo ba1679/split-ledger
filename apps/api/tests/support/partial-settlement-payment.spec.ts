@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './fixtures.js';
-import { callApi, seedSession } from './seed.js';
+import { callApi, seedIdentity, seedSession, type SeedTrip } from './seed.js';
+import { seedApprovedClaim, seedShare } from './sharing/share-fixture.js';
 import { seedSplittingExpenses, snapshotSplittingSources } from './splitting/expense-fixture.js';
 import { splittingTripId } from './splitting/members-fixture.js';
 import type { LedgerWorld } from './world.js';
@@ -139,6 +140,91 @@ test('a partial-payment failure rolls back the payment and revision together', a
     expect(response.status()).toBe(500);
     expect(reached).toBe(true);
     expect(await snapshotSplittingSources(world)).toEqual(before);
+  } finally {
+    world.splitting.hooks = previous;
+  }
+});
+
+test('a shared payer can pay down and settle their arrangement, with authorization rechecked after locking', async ({
+  world,
+}) => {
+  const { tripId, command } = await pendingPartial(world);
+  const trip = world.get<SeedTrip>('seed:trip:甲:日本旅行');
+  const amy = await seedIdentity(world, '乙');
+  await seedIdentity(world, '丙');
+  const share = await seedShare(world, trip, amy);
+  const path = `/api/trips/${tripId}`;
+  const pay = (data: typeof command, actor = '乙') =>
+    callApi(world, 'POST', `${path}/settlements`, data, actor);
+  const before = await snapshotSplittingSources(world);
+
+  expect((await pay(command, '丙')).status()).toBe(404);
+  expect((await pay(command)).status()).toBe(403);
+  await seedApprovedClaim(world, trip, share.shareId, command.debtorMemberId);
+  const otherPayer = await pay({ ...command, debtorMemberId: command.creditorMemberId });
+  expect(otherPayer.status()).toBe(403);
+  expect(await otherPayer.json()).toMatchObject({ code: 'SETTLEMENT_PAYER_REQUIRED' });
+  expect(await snapshotSplittingSources(world)).toEqual(before);
+
+  const first = await pay(command);
+  expect(first.status()).toBe(201);
+  const firstResult = await first.json();
+  expect(firstResult).toMatchObject({
+    kind: 'partial',
+    repayment: { id: command.repaymentId, payerMemberId: command.debtorMemberId, amount: '2000' },
+    remainingAmount: { numerator: '13000', denominator: '1', minorUnit: 0 },
+  });
+  const stale = await pay({ ...command, id: randomUUID(), repaymentId: randomUUID() });
+  expect(stale.status()).toBe(409);
+  expect(await stale.json()).toMatchObject({ code: 'ACCOUNTING_REVISION_CONFLICT' });
+  const remaining = await (
+    await callApi(world, 'GET', `${path}/settlement`, undefined, '乙')
+  ).json();
+  expect(remaining.arrangements).toHaveLength(1);
+  expect(remaining.arrangements[0].amount).toEqual(firstResult.remainingAmount);
+  const finalCommand = {
+    ...command,
+    id: randomUUID(),
+    repaymentId: randomUUID(),
+    arrangementKey: remaining.arrangements[0].key,
+    accountingRevision: remaining.accountingRevision,
+    expectedAmount: remaining.arrangements[0].amount,
+    paidAmount: '13000',
+  };
+  const final = await pay(finalCommand);
+  expect(final.status()).toBe(201);
+  const saved = await final.json();
+  expect(saved).toMatchObject({ id: finalCommand.id, repayment: { amount: '13000' } });
+  const proof = await callApi(
+    world,
+    'GET',
+    `${path}/settlements/${finalCommand.id}`,
+    undefined,
+    '乙',
+  );
+  expect(await proof.json()).toEqual(saved);
+  const closed = await (await callApi(world, 'GET', `${path}/settlement`)).json();
+  expect(closed.arrangements).toEqual([]);
+  const savedSources = await snapshotSplittingSources(world);
+  expect(savedSources.repayments).toHaveLength(2);
+  expect(savedSources.settlements).toHaveLength(1);
+
+  const previous = world.splitting.hooks;
+  world.splitting.hooks = {
+    beforeTripLock: async () => {
+      const revoked = await world.api.delete(`${path}/shares/${share.shareId}`, {
+        headers: {
+          cookie: world.users.get('甲')!.cookie,
+          origin: world.get<string>('webOrigin'),
+          'X-Operation-Id': randomUUID(),
+        },
+      });
+      expect(revoked.status()).toBe(204);
+    },
+  };
+  try {
+    expect((await pay(finalCommand)).status()).toBe(404);
+    expect(await snapshotSplittingSources(world)).toEqual(savedSources);
   } finally {
     world.splitting.hooks = previous;
   }

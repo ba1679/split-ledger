@@ -3,7 +3,13 @@ import { apiRequest, ApiError, type Expense } from '../../api/index.js';
 import type { TripState } from '../trips/management-api.js';
 import { expenseMessage } from './messages.js';
 
+interface SharedReceiptIntent {
+  operationId: string;
+  kind: string;
+}
+
 export interface SaveIntent {
+  receipt?: SharedReceiptIntent;
   kind: 'save';
   id: string;
   tripId: string;
@@ -18,6 +24,7 @@ export interface SaveIntent {
 }
 
 export interface DeleteIntent {
+  receipt?: SharedReceiptIntent;
   kind: 'delete';
   id: string;
   tripId: string;

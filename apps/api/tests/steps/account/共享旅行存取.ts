@@ -4,8 +4,20 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { LedgerWorld } from '../../support/world.js';
 import { body, status } from '../../support/backend.js';
 import { expect, Given, Then, When } from '../../support/fixtures.js';
-import { callApi, requireProductTable, type SeedTrip, type SeedCategory, seedCategory, seedIdentity } from '../../support/seed.js';
-import { seedSharedLedgerRecords, seedYenDebt, type SharedLedgerRecords, type YenDebtFixture } from '../../support/sharing/accounting-fixture.js';
+import {
+  callApi,
+  requireProductTable,
+  type SeedTrip,
+  type SeedCategory,
+  seedCategory,
+  seedIdentity,
+} from '../../support/seed.js';
+import {
+  seedSharedLedgerRecords,
+  seedYenDebt,
+  type SharedLedgerRecords,
+  type YenDebtFixture,
+} from '../../support/sharing/accounting-fixture.js';
 import { seedPendingInvitation, seedShare } from '../../support/sharing/share-fixture.js';
 
 Given('甲擁有含帳務資料的日本旅行與另一趟台南旅行', async ({ world }) => {
@@ -70,6 +82,7 @@ Then('共享讀取回傳日本旅行的{string}', async ({ world }, resource: st
       'cache-control': 'private, no-store',
       'x-content-type-options': 'nosniff',
     });
+
     return;
   }
 
@@ -84,20 +97,35 @@ Then('共享讀取回傳日本旅行的{string}', async ({ world }, resource: st
   const payeeMemberId = japan.ownerMemberId;
   const memberIds = [payeeMemberId, payerMemberId].sort();
   const expense = {
-    id: japan.expenseId, tripId, item: japan.item, amount: '1000', currencyCode: 'JPY',
+    id: japan.expenseId,
+    tripId,
+    item: japan.item,
+    amount: '1000',
+    currencyCode: 'JPY',
     category: { id: japan.category.id, name: japan.category.name },
     shares: memberIds.map((memberId) => ({
-      memberId, amount: { numerator: '500', denominator: '1', minorUnit: 0 },
+      memberId,
+      amount: { numerator: '500', denominator: '1', minorUnit: 0 },
     })),
   };
   const repayment = {
-    id: japan.repaymentId, tripId, payerMemberId, payeeMemberId, amount: '100', currencyCode: 'JPY',
+    id: japan.repaymentId,
+    tripId,
+    payerMemberId,
+    payeeMemberId,
+    amount: '100',
+    currencyCode: 'JPY',
   };
   switch (resource) {
     case '旅行詳情':
       expect(result).toMatchObject({
-        id: tripId, name: japan.trip.name,
-        access: { role: 'collaborator', activeShareId: world.get('sharing:乙-share'), linkedMemberId: null },
+        id: tripId,
+        name: japan.trip.name,
+        access: {
+          role: 'collaborator',
+          activeShareId: world.get('sharing:乙-share'),
+          linkedMemberId: null,
+        },
       });
       break;
     case '同行者': {
@@ -106,16 +134,22 @@ Then('共享讀取回傳日本旅行的{string}', async ({ world }, resource: st
       break;
     }
     case '支出清單':
-      expect(result.items).toEqual(expect.arrayContaining([
-        expect.objectContaining(expense),
-        expect.objectContaining({
-          id: japan.settledExpenseId, tripId, amount: '200.00', currencyCode: 'TWD',
-          category: { id: japan.category.id, name: japan.category.name },
-          shares: memberIds.map((memberId) => ({
-            memberId, amount: { numerator: '10000', denominator: '1', minorUnit: 2 },
-          })),
-        }),
-      ]));
+      expect(result.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining(expense),
+          expect.objectContaining({
+            id: japan.settledExpenseId,
+            tripId,
+            amount: '200.00',
+            currencyCode: 'TWD',
+            category: { id: japan.category.id, name: japan.category.name },
+            shares: memberIds.map((memberId) => ({
+              memberId,
+              amount: { numerator: '10000', denominator: '1', minorUnit: 2 },
+            })),
+          }),
+        ]),
+      );
       expect(result.items).toHaveLength(2);
       break;
     case '單筆支出':
@@ -129,31 +163,51 @@ Then('共享讀取回傳日本旅行的{string}', async ({ world }, resource: st
       break;
     case '團體分類分析':
       expect(result).toMatchObject({
-        tripId, hasSharedExpenses: true,
+        tripId,
+        hasSharedExpenses: true,
         currencies: [
-          { currencyCode: 'JPY', group: { total: { numerator: '1000', denominator: '1', minorUnit: 0 } } },
-          { currencyCode: 'TWD', group: { total: { numerator: '20000', denominator: '1', minorUnit: 2 } } },
+          {
+            currencyCode: 'JPY',
+            group: { total: { numerator: '1000', denominator: '1', minorUnit: 0 } },
+          },
+          {
+            currencyCode: 'TWD',
+            group: { total: { numerator: '20000', denominator: '1', minorUnit: 2 } },
+          },
         ],
       });
       break;
     case '還款清單':
-      expect(result.items).toEqual(expect.arrayContaining([
-        expect.objectContaining(repayment),
-        expect.objectContaining({
-          id: japan.settlementRepaymentId, amount: '100.00', currencyCode: 'TWD', payerMemberId, payeeMemberId,
-        }),
-      ]));
+      expect(result.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining(repayment),
+          expect.objectContaining({
+            id: japan.settlementRepaymentId,
+            amount: '100.00',
+            currencyCode: 'TWD',
+            payerMemberId,
+            payeeMemberId,
+          }),
+        ]),
+      );
       expect(result.items).toHaveLength(2);
       break;
     case '結清紀錄':
       expect(result).toMatchObject({
-        id: japan.settlementId, tripId, currencyCode: 'TWD',
+        id: japan.settlementId,
+        tripId,
+        currencyCode: 'TWD',
         repayment: { id: japan.settlementRepaymentId, amount: '100.00' },
       });
       break;
     case '結算':
       expect(result.arrangements).toMatchObject([
-        { debtorMemberId: payerMemberId, creditorMemberId: payeeMemberId, currencyCode: 'JPY', amount: yen },
+        {
+          debtorMemberId: payerMemberId,
+          creditorMemberId: payeeMemberId,
+          currencyCode: 'JPY',
+          amount: yen,
+        },
       ]);
       break;
     default:
@@ -200,10 +254,16 @@ Given('甲在日本旅行已登記小美對甲 JPY 100 還款', async ({ world }
     [japan.trip.id, 'JPY'],
   );
 
-  expect(rows).toEqual([{
-    id: japan.repaymentId, payer_member_id: japan.companionId, payee_member_id: japan.ownerMemberId,
-    amount_minor: '100', currency_code: 'JPY', kind: 'independent',
-  }]);
+  expect(rows).toEqual([
+    {
+      id: japan.repaymentId,
+      payer_member_id: japan.companionId,
+      payee_member_id: japan.ownerMemberId,
+      amount_minor: '100',
+      currency_code: 'JPY',
+      kind: 'independent',
+    },
+  ]);
 });
 
 When('乙重新查閱已登記還款的{string}', async ({ world }, resource: string) => {
@@ -220,18 +280,27 @@ Then('讀取{string}反映原還款', async ({ world }, resource: string) => {
   const result = await body(world);
 
   if (resource === '還款') {
-    expect(result.items).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        id: japan.repaymentId, payerMemberId: japan.companionId,
-        payeeMemberId: japan.ownerMemberId, amount: '100', currencyCode: 'JPY',
-      }),
-    ]));
+    expect(result.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: japan.repaymentId,
+          payerMemberId: japan.companionId,
+          payeeMemberId: japan.ownerMemberId,
+          amount: '100',
+          currencyCode: 'JPY',
+        }),
+      ]),
+    );
   } else {
     expect(resource).toBe('結算');
-    expect(result.arrangements).toMatchObject([{
-      debtorMemberId: japan.companionId, creditorMemberId: japan.ownerMemberId,
-      currencyCode: 'JPY', amount: { numerator: '400', denominator: '1', minorUnit: 0 },
-    }]);
+    expect(result.arrangements).toMatchObject([
+      {
+        debtorMemberId: japan.companionId,
+        creditorMemberId: japan.ownerMemberId,
+        currencyCode: 'JPY',
+        amount: { numerator: '400', denominator: '1', minorUnit: 0 },
+      },
+    ]);
   }
 });
 
@@ -248,21 +317,30 @@ When('甲在日本旅行登記小美向甲還款 JPY 100', async ({ world }) => 
   world.set('sharing:repayment-command-id', id);
 
   await callApi(world, 'POST', `/api/trips/${trip.id}/repayments`, {
-    id, payerMemberId: companionId, payeeMemberId: ownerMemberId,
-    amount: '100', currencyCode: 'JPY', paidOn: '2027-03-11',
+    id,
+    payerMemberId: companionId,
+    payeeMemberId: ownerMemberId,
+    amount: '100',
+    currencyCode: 'JPY',
+    paidOn: '2027-03-11',
   });
 });
 
 Then('帳本新增一筆獨立還款且小美尚欠甲 JPY 400', async ({ world }) => {
-  const { trip, ownerMemberId, companionId, before } = world.get<YenDebtFixture>('sharing:outstanding');
+  const { trip, ownerMemberId, companionId, before } =
+    world.get<YenDebtFixture>('sharing:outstanding');
   const repaymentId = world.get('sharing:repayment-command-id');
   status(world, 201);
   const actual = await snapshotSplittingSources(world, trip.id);
 
   expect(actual.repayments).toHaveLength(1);
   expect(actual.repayments[0]).toMatchObject({
-    id: repaymentId, payer_member_id: companionId, payee_member_id: ownerMemberId,
-    amount_minor: '100', currency_code: 'JPY', kind: 'independent',
+    id: repaymentId,
+    payer_member_id: companionId,
+    payee_member_id: ownerMemberId,
+    amount_minor: '100',
+    currency_code: 'JPY',
+    kind: 'independent',
   });
   expect(actual.expenses).toEqual(before.expenses);
   expect(actual.shares).toEqual(before.shares);
@@ -274,20 +352,29 @@ Then('帳本新增一筆獨立還款且小美尚欠甲 JPY 400', async ({ world 
 
   await callApi(world, 'GET', `/api/trips/${trip.id}/settlement`);
   status(world, 200);
-  expect((await body(world)).arrangements).toMatchObject([{
-    debtorMemberId: companionId, creditorMemberId: ownerMemberId, currencyCode: 'JPY',
-    amount: { numerator: '400', denominator: '1', minorUnit: 0 },
-  }]);
+  expect((await body(world)).arrangements).toMatchObject([
+    {
+      debtorMemberId: companionId,
+      creditorMemberId: ownerMemberId,
+      currencyCode: 'JPY',
+      amount: { numerator: '400', denominator: '1', minorUnit: 0 },
+    },
+  ]);
 });
 
-async function setTripLifecycle(world: LedgerWorld, trip: SeedTrip, command: 'trash' | 'restore' | 'purge') {
+async function setTripLifecycle(
+  world: LedgerWorld,
+  trip: SeedTrip,
+  command: 'trash' | 'restore' | 'purge',
+) {
   const before = await world.db.query<{ lifecycle_revision: string }>(
     'SELECT lifecycle_revision FROM trips WHERE id=$1',
     [trip.id],
   );
   expect(before.rows).toHaveLength(1);
   await callApi(world, 'POST', `/api/trips/${trip.id}/${command}`, {
-    operationId: randomUUID(), expectedLifecycleRevision: String(before.rows[0]!.lifecycle_revision),
+    operationId: randomUUID(),
+    expectedLifecycleRevision: String(before.rows[0]!.lifecycle_revision),
   });
   status(world, 200);
 }
@@ -307,7 +394,9 @@ async function arrangeTripRelationship(world: LedgerWorld, relationship: string)
     case '乙遇永久刪除':
       await setTripLifecycle(world, trip, 'trash');
       await setTripLifecycle(world, trip, 'purge');
-      expect((await world.db.query('SELECT id FROM trips WHERE id=$1', [trip.id])).rows).toEqual([]);
+      expect((await world.db.query('SELECT id FROM trips WHERE id=$1', [trip.id])).rows).toEqual(
+        [],
+      );
       break;
     case '乙遇垃圾桶':
     case '乙復原':
@@ -342,9 +431,10 @@ Then('清單中日本旅行的筆數為{string}', async ({ world }, count: strin
   const { items } = await body<{ items: { id: string }[] }>(world);
   const target = items.filter(({ id }) => id === japan.trip.id);
   expect(target).toHaveLength(Number(count));
-  if (count === '1') expect(target[0]).toMatchObject({
-    access: { role: 'collaborator', activeShareId: world.get('sharing:乙-share') },
-  });
+  if (count === '1')
+    expect(target[0]).toMatchObject({
+      access: { role: 'collaborator', activeShareId: world.get('sharing:乙-share') },
+    });
   expect(items.map(({ id }) => id)).not.toContain(tainan.trip.id);
 });
 
@@ -358,7 +448,12 @@ async function snapshotAccessSources(world: LedgerWorld) {
   for (const tripId of tripIds) ledger.push(await managementSnapshot(world, tripId));
 
   const sharing: Record<string, unknown[]> = {};
-  for (const table of ['trip_invitations', 'trip_shares', 'trip_member_claims', 'shared_operation_receipts']) {
+  for (const table of [
+    'trip_invitations',
+    'trip_shares',
+    'trip_member_claims',
+    'shared_operation_receipts',
+  ]) {
     await requireProductTable(world, table);
     const result = await world.db.query(
       `SELECT * FROM ${table} WHERE trip_id=ANY($1::uuid[]) ORDER BY to_jsonb(${table})::text`,
@@ -372,8 +467,12 @@ async function snapshotAccessSources(world: LedgerWorld) {
 
 Given('讀取目標的共享情境為{string}', async ({ world }, situation: string) => {
   const relationship: Record<string, string> = {
-    待接受: '乙待接受', 共享已結束: '乙已結束', 垃圾桶: '乙遇垃圾桶',
-    永久刪除: '乙遇永久刪除', 丙登入: '丙切換登入', 乙有效: '乙有效',
+    待接受: '乙待接受',
+    共享已結束: '乙已結束',
+    垃圾桶: '乙遇垃圾桶',
+    永久刪除: '乙遇永久刪除',
+    丙登入: '丙切換登入',
+    乙有效: '乙有效',
   };
   expect(Object.hasOwn(relationship, situation)).toBe(true);
 
@@ -407,10 +506,20 @@ Then('受保護資源回覆找不到且不揭露原內容', async ({ world }) =>
   const japan = world.get<SharedLedgerRecords>('sharing:日本旅行');
   const tainan = world.get<SharedLedgerRecords>('sharing:台南旅行');
   for (const protectedValue of [
-    japan.trip.id, japan.trip.name, japan.expenseId, japan.item, japan.category.name,
-    tainan.trip.id, tainan.trip.name, tainan.expenseId, tainan.item, tainan.category.name,
-    category.id, category.name,
-  ]) expect(denied.message).not.toContain(protectedValue);
+    japan.trip.id,
+    japan.trip.name,
+    japan.expenseId,
+    japan.item,
+    japan.category.name,
+    tainan.trip.id,
+    tainan.trip.name,
+    tainan.expenseId,
+    tainan.item,
+    tainan.category.name,
+    category.id,
+    category.name,
+  ])
+    expect(denied.message).not.toContain(protectedValue);
 
   const after = await snapshotAccessSources(world);
   expect(after).toEqual(world.get('sharing:isolation-before'));
@@ -421,11 +530,14 @@ When('乙嘗試日本旅行的擁有者操作{string}', async ({ world }, operat
   const root = `/api/trips/${japan.trip.id}`;
   const id = randomUUID();
   const operationId = randomUUID();
-  const commands: Record<string, {
-    method: 'PATCH' | 'POST' | 'DELETE';
-    suffix: string;
-    data?: Record<string, unknown>;
-  }> = {
+  const commands: Record<
+    string,
+    {
+      method: 'PATCH' | 'POST' | 'DELETE';
+      suffix: string;
+      data?: Record<string, unknown>;
+    }
+  > = {
     旅行設定: { method: 'PATCH', suffix: '', data: { name: '共享成員改名測試' } },
     簡化結算: { method: 'PATCH', suffix: '', data: { simplifyDebts: true } },
     管理同行者: { method: 'POST', suffix: '/members', data: { id, name: '新同行者' } },
@@ -486,4 +598,25 @@ When('乙嘗試日本旅行的擁有者操作{string}', async ({ world }, operat
     },
     ...(data === undefined ? {} : { data }),
   });
+});
+
+Then('擁有者操作被拒且相關設定或帳務未變更', async ({ world }) => {
+  status(world, 404);
+  const denied = await body<{ code: string; message: string }>(world);
+  expect(denied).toEqual({ code: 'NOT_FOUND', message: expect.any(String) });
+
+  const japan = world.get<SharedLedgerRecords>('sharing:日本旅行');
+  const protectedValues = [
+    japan.trip.id,
+    japan.trip.name,
+    japan.ownerMemberId,
+    japan.companionId,
+    japan.expenseId,
+    japan.item,
+    world.get<string>('sharing:乙-share'),
+  ];
+  for (const account of world.users.values()) protectedValues.push(account.id, account.email);
+  for (const value of protectedValues) expect(denied.message).not.toContain(value);
+
+  expect(await snapshotAccessSources(world)).toEqual(world.get('sharing:owner-operation-before'));
 });

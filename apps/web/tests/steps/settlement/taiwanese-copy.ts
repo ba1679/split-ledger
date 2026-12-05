@@ -165,8 +165,19 @@ async function assertSettledTwd(page: Page, world: LedgerWorld): Promise<void> {
   await unchanged(world);
 }
 
-Then('帳本的 TWD 零淨額成員顯示「已結清」', async ({ page, world }) => {
-  await assertSettledTwd(page, world);
+Then('帳本摘要顯示「TWD 已平衡」，並保留 JPY 成員淨額', async ({ page, world }) => {
+  const balances = page.getByRole('region', { name: '成員淨額', exact: true });
+  const summary = balances.getByText('TWD 已平衡', { exact: true });
+  await expect(summary).toBeVisible();
+  await expect(summary).toHaveCount(1);
+  await expect(balances.getByRole('group', { name: / TWD$/u })).toHaveCount(0);
+  const receivable = balances.getByRole('group', { name: '小安 JPY', exact: true });
+  const payable = balances.getByRole('group', { name: '小宇 JPY', exact: true });
+  await expect(receivable).toContainText('應收');
+  await expect(receivable).toContainText('JPY 1,000');
+  await expect(payable).toContainText('應付');
+  await expect(payable).toContainText('JPY -1,000');
+  await unchanged(world);
 });
 
 Then('結算的 TWD 零淨額成員顯示「已結清」', async ({ page, world }) => {

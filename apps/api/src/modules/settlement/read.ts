@@ -4,9 +4,10 @@ import { exactAmount, type PaymentArrangement } from '@split-ledger/shared';
 import { Uuid, ErrorResponse } from '../../http.js';
 import { requireUser } from '../auth/index.js';
 import { readSplittingCalculation } from '../splitting/calculation.js';
-import { requireOwnedTrip } from '../splitting/trip-scope.js';
+import { requireReadableTrip } from '../splitting/trip-scope.js';
 import type { SplittingModuleDependencies } from '../splitting/dependencies.js';
 import { ExactAmountSchema } from '../splitting/http-schema.js';
+import { memberDisplayNames } from '../members/email-hint.js';
 import { settlementArrangements } from './arrangements.js';
 
 const ExplanationKind = Type.Union([
@@ -81,11 +82,11 @@ export function registerSettlementReadRoutes({
 
       return db.transaction(
         async (tx) => {
-          const trip = await requireOwnedTrip(tx, user.id, tripId);
-          const { members, calculated } = await readSplittingCalculation(tx, user.id, tripId);
+          const trip = await requireReadableTrip(tx, user.id, tripId);
+          const { members, calculated } = await readSplittingCalculation(tx, trip.ownerId, tripId);
           const arrangements = settlementArrangements(
             config.secret,
-            user.id,
+            trip.ownerId,
             tripId,
             trip,
             calculated,
@@ -113,7 +114,11 @@ export function registerSettlementReadRoutes({
             : unchanged
               ? 'unchanged'
               : 'changed';
-          const names = new Map(members.map((member) => [member.id, member.name]));
+          const labels =
+            explanationKind === 'changed' ? await memberDisplayNames(tx, members) : new Map();
+          const names = new Map(
+            members.map((member) => [member.id, labels.get(member.id) ?? member.name]),
+          );
           const describe = (edges: readonly PaymentArrangement[]) =>
             edges
               .map(

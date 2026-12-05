@@ -14,6 +14,7 @@ test('T149: amount-only PATCH permits retained form fields but rejects identity 
   const expense: BrowserExpense = {
     id: 'existing',
     tripId: 'trip',
+    revision: '0',
     item: '代付',
     amount: '1000',
     currencyCode: 'JPY',

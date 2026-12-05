@@ -8,13 +8,14 @@ import {
   settlements,
   settlementAdjustments,
   tripMembers,
+  trips,
 } from '../../db/schema.js';
 import { ErrorResponse, HttpError, Uuid, invalid, notFound } from '../../http.js';
 import { requireUser } from '../auth/index.js';
 import { readSplittingCalculation } from '../splitting/calculation.js';
 import type { SplittingModuleDependencies } from '../splitting/dependencies.js';
 import { ExactAmountSchema } from '../splitting/http-schema.js';
-import { advanceAccountingRevision, requireOwnedTrip } from '../splitting/trip-scope.js';
+import { advanceAccountingRevision, requireReadableTrip } from '../splitting/trip-scope.js';
 import { settlementArrangements } from './arrangements.js';
 import { SettlementRecordSchema, readSettlementRecord } from './record.js';
 import { RepaymentSchema, repaymentView } from '../repayments/read.js';
@@ -79,17 +80,22 @@ export function registerSettlementCreateRoute({
       const input = request.body;
       const result = await db.transaction(
         async (tx) => {
-          const context = { ownerId: user.id, tripId, commandId: input.id };
+          const { ownerId } = await requireReadableTrip(tx, user.id, tripId);
+          const context = { ownerId, tripId, commandId: input.id };
           await hooks?.beforeTripLock?.(context);
-          const trip = await requireOwnedTrip(tx, user.id, tripId, true);
+          await tx.select({ id: trips.id }).from(trips).where(eq(trips.id, tripId)).for('update');
+          // Share revocation and identity changes also lock this trip.
+          const trip = await requireReadableTrip(tx, user.id, tripId);
           await hooks?.afterTripLock?.(context);
+          if (trip.share && trip.share.linkedMemberId !== input.debtorMemberId)
+            throw new HttpError(403, 'SETTLEMENT_PAYER_REQUIRED', '只能記錄自己的付款。');
           const ids = [...new Set([input.debtorMemberId, input.creditorMemberId])];
           const members = await tx
             .select()
             .from(tripMembers)
             .where(
               and(
-                eq(tripMembers.ownerId, user.id),
+                eq(tripMembers.ownerId, ownerId),
                 eq(tripMembers.tripId, tripId),
                 inArray(tripMembers.id, ids),
               ),
@@ -112,10 +118,10 @@ export function registerSettlementCreateRoute({
               'ACCOUNTING_REVISION_CONFLICT',
               '帳目已更新，請重新整理付款安排。',
             );
-          const { calculated } = await readSplittingCalculation(tx, user.id, tripId);
+          const { calculated } = await readSplittingCalculation(tx, ownerId, tripId);
           const arrangement = settlementArrangements(
             config.secret,
-            user.id,
+            ownerId,
             tripId,
             trip,
             calculated,
@@ -151,7 +157,7 @@ export function registerSettlementCreateRoute({
               .insert(repayments)
               .values({
                 id: input.repaymentId,
-                ownerId: user.id,
+                ownerId,
                 tripId,
                 payerMemberId: input.debtorMemberId,
                 payeeMemberId: input.creditorMemberId,
@@ -166,7 +172,7 @@ export function registerSettlementCreateRoute({
               .returning();
             if (!record) throw idConflict();
             await hooks?.afterRepaymentInsert?.(context);
-            await advanceAccountingRevision(tx, user.id, tripId);
+            await advanceAccountingRevision(tx, ownerId, tripId);
 
             return {
               kind: 'partial' as const,
@@ -187,7 +193,7 @@ export function registerSettlementCreateRoute({
             .insert(settlements)
             .values({
               id: input.id,
-              ownerId: user.id,
+              ownerId,
               tripId,
               debtorMemberId: input.debtorMemberId,
               creditorMemberId: input.creditorMemberId,
@@ -207,7 +213,7 @@ export function registerSettlementCreateRoute({
             .insert(repayments)
             .values({
               id: input.repaymentId,
-              ownerId: user.id,
+              ownerId,
               tripId,
               payerMemberId: input.debtorMemberId,
               payeeMemberId: input.creditorMemberId,
@@ -224,7 +230,7 @@ export function registerSettlementCreateRoute({
           await hooks?.afterRepaymentInsert?.(context);
           const adjustment = {
             settlementId: input.id,
-            ownerId: user.id,
+            ownerId,
             tripId,
             currencyCode: input.currencyCode,
             minorUnit,
@@ -241,9 +247,9 @@ export function registerSettlementCreateRoute({
             memberId: input.creditorMemberId,
             numerator: (-difference.numerator).toString(),
           });
-          await advanceAccountingRevision(tx, user.id, tripId);
+          await advanceAccountingRevision(tx, ownerId, tripId);
 
-          return readSettlementRecord(tx, user.id, tripId, input.id);
+          return readSettlementRecord(tx, ownerId, tripId, input.id);
         },
         { isolationLevel: 'read committed' },
       );

@@ -50,6 +50,8 @@ export const tripMembers = pgTable('trip_members', {
   tripId: uuid('trip_id').notNull(),
   role: text('role', { enum: ['owner', 'companion'] }).notNull(),
   name: text('name').notNull(),
+  googleEmailHint: text('google_email_hint'),
+  autoCreated: boolean('auto_created').notNull().default(false),
   nameKey: text('name_key')
     .notNull()
     .generatedAlwaysAs(
@@ -80,6 +82,10 @@ export const expenses = pgTable('expenses', {
   id: uuid('id').primaryKey(),
   ownerId: text('owner_id').notNull(),
   tripId: uuid('trip_id').notNull(),
+  creatorAccountId: text('creator_account_id')
+    .notNull()
+    .references(() => user.id),
+  revision: bigint('revision', { mode: 'bigint' }).notNull().default(0n),
   categoryId: uuid('category_id'),
   item: text('item').notNull(),
   amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
@@ -194,4 +200,83 @@ export const tripThumbnails = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.ownerId, table.tripId] })],
+);
+
+export const tripClaimState = pgEnum('trip_claim_state', [
+  'pending',
+  'approved',
+  'rejected',
+  'cancelled',
+]);
+
+export const sharedOperationKind = pgEnum('shared_operation_kind', [
+  'create_invitation',
+  'revoke_invitation',
+  'accept_invitation',
+  'create_claim',
+  'link_companion',
+  'approve_claim',
+  'reject_claim',
+  'end_share',
+  'create_expense',
+  'update_expense',
+  'delete_expense',
+]);
+
+export const tripInvitations = pgTable('trip_invitations', {
+  id: uuid('id').primaryKey(),
+  ownerId: text('owner_id').notNull(),
+  tripId: uuid('trip_id').notNull(),
+  invitedEmail: text('invited_email').notNull(),
+  invitedEmailKey: text('invited_email_key').notNull(),
+  tokenDigest: bytea('token_digest').notNull(),
+  acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const tripShares = pgTable('trip_shares', {
+  id: uuid('id').primaryKey(),
+  ownerId: text('owner_id').notNull(),
+  tripId: uuid('trip_id').notNull(),
+  invitationId: uuid('invitation_id').notNull(),
+  accountId: text('account_id')
+    .notNull()
+    .references(() => user.id),
+  linkedMemberId: uuid('linked_member_id'),
+  joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+});
+
+export const tripMemberClaims = pgTable('trip_member_claims', {
+  id: uuid('id').primaryKey(),
+  ownerId: text('owner_id').notNull(),
+  tripId: uuid('trip_id').notNull(),
+  shareId: uuid('share_id').notNull(),
+  memberId: uuid('member_id'),
+  requestedNickname: text('requested_nickname'),
+  state: tripClaimState('state').notNull().default('pending'),
+  requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+});
+
+export const sharedOperationReceipts = pgTable(
+  'shared_operation_receipts',
+  {
+    actorAccountId: text('actor_account_id')
+      .notNull()
+      .references(() => user.id),
+    operationId: uuid('operation_id').notNull(),
+    tripId: uuid('trip_id').notNull(),
+    kind: sharedOperationKind('kind').notNull(),
+    requestFingerprint: bytea('request_fingerprint').notNull(),
+    resultId: uuid('result_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      name: 'shared_operation_receipts_pk',
+      columns: [table.actorAccountId, table.operationId],
+    }),
+  ],
 );

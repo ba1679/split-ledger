@@ -16,6 +16,7 @@ function expense(
   return {
     id: 'expense',
     tripId: 'trip',
+    revision: '0',
     item: '點心',
     amount,
     minorUnit: 0,

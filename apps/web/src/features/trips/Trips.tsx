@@ -9,6 +9,7 @@ import { QueryState } from '../../components/QueryState.js';
 import { TripForm } from './TripForm.js';
 import { TripManagementMenu } from './TripManagementMenu.js';
 import { useTripListManagement } from './use-trip-list-management.js';
+import '../sharing/messages.js';
 import { TripThumbnail } from './TripThumbnail.js';
 import { Button } from '../../components/ui/button.js';
 import { ArrowRight, FileText, Plus, Trash2 } from 'lucide-react';
@@ -30,6 +31,9 @@ function TripListCard({
   warm: boolean;
   onManage: React.ComponentProps<typeof TripManagementMenu>['onSelect'];
 }) {
+  const { t } = useTranslation();
+  const shared = trip.access?.role === 'collaborator';
+
   return (
     <article className="trip-list-card">
       <Link className="trip-card ds-trip-card" to={`/trips/${trip.id}`}>
@@ -51,13 +55,14 @@ function TripListCard({
             <ArrowRight className="icon" size={19} strokeWidth={1.6} aria-hidden="true" />
           </div>
           <p className="card-date">{tripDates(trip)}</p>
+          {shared ? <span className="sharing-badge">{t('sharing.badge')}</span> : null}
           <div className="card-bottom">
             <span>{tripText('expenseCount', { count: trip.expenseCount })}</span>
             <span>{tripText('openTripLedger')}</span>
           </div>
         </div>
       </Link>
-      <TripManagementMenu tripName={trip.name} onSelect={onManage} />
+      {!shared ? <TripManagementMenu tripName={trip.name} onSelect={onManage} /> : null}
     </article>
   );
 }

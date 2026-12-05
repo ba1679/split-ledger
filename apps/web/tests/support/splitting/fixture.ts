@@ -25,6 +25,7 @@ export const browserSplittingExpensesPhrase = '分帳旅行已有以下支出：
 export interface BrowserExpense {
   id: string;
   tripId: string;
+  revision: string;
   item: string;
   amount: string;
   currencyCode: string;

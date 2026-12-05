@@ -28,11 +28,11 @@ info:
 
     分帳與一致性
     - 同行者是旅行內帳務成員，本身不提供登入權限；Google 帳號必須透過指定邀請接受後才取得有效共享關係。認領同行者僅影響個人帳務投影，不授予存取權。
-    - 支出以 creatorAccountId 固定建立者。owner 可更新或刪除任一支出；有效共享成員只可更新或刪除自己建立的支出。共享旅行的所有支出寫入必須提交操作 UUID，修改／刪除另須單筆預期 revision；私人 owner 舊請求可省略，提供時仍檢查。
+    - 支出以 creatorAccountId 固定建立者。owner 與有效共享成員可更新或刪除同旅行所有支出。共享旅行的所有支出寫入必須提交操作 UUID，修改／刪除另須單筆預期 revision；私人 owner 舊請求可省略，提供時仍檢查。
     - owner 也有穩定的旅行成員 ID；同旅行成員名稱去首尾空白並以 ASCII 英文不分大小寫比對，停用者仍佔用名稱。
     - 原始及實付金額沿用十進位大單位字串；公平份額、淨額、安排與差額用已約分的分子/分母十進位字串及歷史 minorUnit 表示，禁止浮點近似。
     - 所有影響帳務的寫入在旅行鎖內遞增 accountingRevision；結算讀取使用一致來源快照。
-    - 結清需比對安排識別及 revision，保存正數實付與成對差額；獨立還款的超額需先取得警告並明確確認。兩者均不收或存取整方式。
+    - 擁有者可登記結算付款，有效共享成員只能登記自己為付款人的結算安排。結清需比對安排識別及 revision，保存正數實付與成對差額；獨立還款的超額需先取得警告並明確確認。兩者均不收或存取整方式。
 
     金額與日期的格式見各 schema；既有帳務 API 有程式實作，006 新增契約仍待實作與驗收。
     007 分類花費分析為新增唯讀契約，尚未實作與驗收；它不改既有 totals 回應語意。
@@ -94,6 +94,8 @@ paths:
     $ref: ./groups/expenses.yaml#/expense
   /api/trips/{tripId}/totals:
     $ref: ./groups/expenses.yaml#/totals
+  /api/trips/{tripId}/expense-category-options:
+    $ref: ./groups/expenses.yaml#/expenseCategoryOptions
   /api/trips/{tripId}/expense-analysis:
     $ref: ./groups/expenses.yaml#/expenseAnalysis
   /api/trips/{tripId}/members:
@@ -116,6 +118,8 @@ paths:
     $ref: ./groups/sharing.yaml#/leave
   /api/trips/{tripId}/claims:
     $ref: ./groups/sharing.yaml#/claims
+  /api/trips/{tripId}/companion-link:
+    $ref: ./groups/sharing.yaml#/companionLink
   /api/trips/{tripId}/claimable-members:
     $ref: ./groups/sharing.yaml#/claimableMembers
   /api/trips/{tripId}/claims/{claimId}/approve:

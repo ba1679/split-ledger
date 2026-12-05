@@ -107,8 +107,10 @@ export async function replaceDinnerSharing(page: Page, world: LedgerWorld): Prom
     const updatedSource = after.sources.expenses.find((row) => row.id === original.id)!;
     expect(updatedSource, 'The existing expense row must remain present').toBeDefined();
     for (const [key, value] of Object.entries(originalSource))
-      if (!['amount_minor', 'payer_member_id', 'updated_at'].includes(key))
+      if (!['amount_minor', 'payer_member_id', 'updated_at', 'revision'].includes(key))
         expect(updatedSource[key], `Dinner source field ${key} must be preserved`).toEqual(value);
+    const revision = (BigInt(original.revision) + 1n).toString();
+    expect(updatedSource.revision).toBe(revision);
     expect(after.sources.expenses.filter((row) => row.id !== original.id)).toEqual(
       before.sources.expenses.filter((row) => row.id !== original.id),
     );
@@ -126,6 +128,7 @@ export async function replaceDinnerSharing(page: Page, world: LedgerWorld): Prom
       category: original.category,
       payerMemberId: amyId,
       amount: '200',
+      revision,
     });
     expect(saved.shares.map((share) => share.memberId).sort()).toEqual([amyId, bobId].sort());
     for (const share of saved.shares)

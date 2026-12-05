@@ -5,7 +5,7 @@ import { formatMoney } from '@split-ledger/shared';
 import { repayments } from '../../db/schema.js';
 import { Uuid, Timestamp, ErrorResponse, notFound } from '../../http.js';
 import { requireUser } from '../auth/index.js';
-import { requireOwnedTrip } from '../splitting/trip-scope.js';
+import { requireReadableTrip } from '../splitting/trip-scope.js';
 import type { SplittingModuleDependencies } from '../splitting/dependencies.js';
 
 export const RepaymentSchema = Type.Object(
@@ -62,11 +62,11 @@ export function registerRepaymentReadRoutes({ app, db, auth }: SplittingModuleDe
 
       return db.transaction(
         async (tx) => {
-          await requireOwnedTrip(tx, user.id, tripId);
+          const trip = await requireReadableTrip(tx, user.id, tripId);
           const rows = await tx
             .select()
             .from(repayments)
-            .where(and(eq(repayments.ownerId, user.id), eq(repayments.tripId, tripId)))
+            .where(and(eq(repayments.ownerId, trip.ownerId), eq(repayments.tripId, tripId)))
             .orderBy(desc(repayments.paidOn), desc(repayments.id));
 
           return { items: rows.map(repaymentView) };
@@ -93,13 +93,13 @@ export function registerRepaymentReadRoutes({ app, db, auth }: SplittingModuleDe
 
       return db.transaction(
         async (tx) => {
-          await requireOwnedTrip(tx, user.id, request.params.tripId);
+          const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
           const [row] = await tx
             .select()
             .from(repayments)
             .where(
               and(
-                eq(repayments.ownerId, user.id),
+                eq(repayments.ownerId, trip.ownerId),
                 eq(repayments.tripId, request.params.tripId),
                 eq(repayments.id, request.params.repaymentId),
               ),

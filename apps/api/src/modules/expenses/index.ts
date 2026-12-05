@@ -1,7 +1,7 @@
 import { Type } from '@sinclair/typebox';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, sql } from 'drizzle-orm';
 import {
   combineMoney,
   formatMoney,
@@ -14,13 +14,20 @@ import type { Database } from '../../db/index.js';
 import { expenses, expenseShares, categories, tripMembers, currencies } from '../../db/schema.js';
 import { Uuid, Timestamp, ErrorResponse, HttpError, invalid, notFound } from '../../http.js';
 import {
-  requireOwnedTrip as requireTrip,
+  requireReadableTrip,
+  readTripMemberIds,
   advanceAccountingRevision,
 } from '../splitting/trip-scope.js';
 import { ExactAmountSchema } from '../splitting/http-schema.js';
 import { decodeExpenseCursor, encodeExpenseCursor } from '../../pagination.js';
 import { requireUser, type Auth, type AuthConfig } from '../auth/index.js';
 import { personalTotals } from './personal-totals.js';
+import {
+  expenseCommand,
+  ExpenseWriteHeaders,
+  ReceiptResponse,
+  requireEditableExpense,
+} from './write-scope.js';
 import { registerAnalysisRoutes } from './analysis/index.js';
 
 const TripParams = Type.Object({ tripId: Uuid }, { additionalProperties: false });
@@ -75,6 +82,8 @@ const Expense = Type.Object(
       Type.Null(),
     ]),
     payerMemberId: Uuid,
+    creatorAccountId: Type.String(),
+    revision: Type.String({ pattern: '^(?:0|[1-9][0-9]*)$' }),
     shares: Type.Array(
       Type.Object({ memberId: Uuid, amount: ExactAmountSchema }, { additionalProperties: false }),
       { minItems: 1 },
@@ -112,6 +121,8 @@ const PersonalTotals = Type.Object(
 );
 const projection = {
   payerMemberId: expenses.payerMemberId,
+  creatorAccountId: expenses.creatorAccountId,
+  revision: expenses.revision,
   shareMemberIds: sql<
     string[]
   >`ARRAY(SELECT member_id FROM expense_shares WHERE owner_id=${expenses.ownerId} AND trip_id=${expenses.tripId} AND expense_id=${expenses.id} ORDER BY member_id)`,
@@ -132,6 +143,8 @@ const categoryJoin = and(
   eq(categories.id, expenses.categoryId),
 );
 type ExpenseRow = {
+  creatorAccountId: string;
+  revision: bigint;
   payerMemberId: string;
   shareMemberIds: string[];
   id: string;
@@ -152,6 +165,7 @@ function view(row: ExpenseRow) {
 
   return {
     ...rest,
+    revision: row.revision.toString(),
     amount: formatMoney(amountMinor, row.minorUnit),
     shares: shareMemberIds.map((memberId) => ({
       memberId,
@@ -184,9 +198,13 @@ async function readExpense(
   return view(row);
 }
 
+function expenseTripScope(trip: { id: string; ownerId: string }) {
+  return and(eq(expenses.ownerId, trip.ownerId), eq(expenses.tripId, trip.id));
+}
+
 async function requireCategory(
   db: Pick<Database, 'select'>,
-  ownerId: string,
+  trip: Awaited<ReturnType<typeof requireReadableTrip>>,
   categoryId: string | null,
 ) {
   if (categoryId === null) return;
@@ -194,7 +212,26 @@ async function requireCategory(
   const [category] = await db
     .select({ id: categories.id })
     .from(categories)
-    .where(and(eq(categories.ownerId, ownerId), eq(categories.id, categoryId)))
+    .where(
+      and(
+        eq(categories.ownerId, trip.ownerId),
+        eq(categories.id, categoryId),
+        trip.share
+          ? exists(
+              db
+                .select({ id: expenses.id })
+                .from(expenses)
+                .where(
+                  and(
+                    eq(expenses.ownerId, trip.ownerId),
+                    eq(expenses.tripId, trip.id),
+                    eq(expenses.categoryId, categoryId),
+                  ),
+                ),
+            )
+          : undefined,
+      ),
+    )
     .for('key share');
 
   if (!category) throw notFound();
@@ -241,6 +278,43 @@ export function registerExpenseRoutes(
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
   api.get(
+    '/api/trips/:tripId/expense-category-options',
+    {
+      schema: {
+        params: TripParams,
+        response: {
+          200: Type.Object({
+            items: Type.Array(Type.Object({ id: Uuid, name: Type.String() })),
+          }),
+          400: ErrorResponse,
+          401: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      const actor = await requireUser(auth, request, reply);
+      reply.header('Cache-Control', 'private, no-store');
+
+      return db.transaction(
+        async (tx) => {
+          const trip = await requireReadableTrip(tx, actor.id, request.params.tripId);
+          const items = await tx
+            .selectDistinct({ id: categories.id, name: categories.name })
+            .from(expenses)
+            .innerJoin(categories, categoryJoin)
+            .where(expenseTripScope(trip))
+            .orderBy(asc(categories.name), asc(categories.id));
+
+          return { items };
+        },
+        { isolationLevel: 'repeatable read', accessMode: 'read only' },
+      );
+    },
+  );
+
+  api.get(
     '/api/trips/:tripId/expenses',
     {
       schema: {
@@ -273,8 +347,8 @@ export function registerExpenseRoutes(
 
       return db.transaction(
         async (tx) => {
-          await requireTrip(tx, user.id, tripId);
-          const owner = and(eq(expenses.ownerId, user.id), eq(expenses.tripId, tripId));
+          const trip = await requireReadableTrip(tx, user.id, tripId);
+          const owner = and(eq(expenses.ownerId, trip.ownerId), eq(expenses.tripId, tripId));
           const [count] = await tx
             .select({ value: sql<number>`count(*)::int` })
             .from(expenses)
@@ -341,19 +415,10 @@ export function registerExpenseRoutes(
 
       return db.transaction(
         async (tx) => {
-          await requireTrip(tx, user.id, request.params.tripId);
+          const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
           if (request.query.scope === 'personal') {
-            const [member] = await tx
-              .select({ id: tripMembers.id })
-              .from(tripMembers)
-              .where(
-                and(
-                  eq(tripMembers.ownerId, user.id),
-                  eq(tripMembers.tripId, request.params.tripId),
-                  eq(tripMembers.role, 'owner'),
-                ),
-              );
-            if (!member) throw notFound();
+            const { personalMemberId } = await readTripMemberIds(tx, trip);
+            if (personalMemberId === null) return { totals: [] };
             const sources = await tx
               .select({
                 currencyCode: expenses.currencyCode,
@@ -363,10 +428,10 @@ export function registerExpenseRoutes(
               })
               .from(expenses)
               .where(
-                and(eq(expenses.ownerId, user.id), eq(expenses.tripId, request.params.tripId)),
+                and(eq(expenses.ownerId, trip.ownerId), eq(expenses.tripId, request.params.tripId)),
               );
 
-            return { totals: personalTotals(sources, member.id) };
+            return { totals: personalTotals(sources, personalMemberId) };
           }
           const rows = await tx
             .select({
@@ -375,7 +440,9 @@ export function registerExpenseRoutes(
               amountMinor: sql<string>`sum(${expenses.amountMinor})::text`,
             })
             .from(expenses)
-            .where(and(eq(expenses.ownerId, user.id), eq(expenses.tripId, request.params.tripId)))
+            .where(
+              and(eq(expenses.ownerId, trip.ownerId), eq(expenses.tripId, request.params.tripId)),
+            )
             .groupBy(expenses.currencyCode, expenses.minorUnit);
 
           return {
@@ -395,8 +462,10 @@ export function registerExpenseRoutes(
       schema: {
         params: TripParams,
         body: Create,
+        headers: ExpenseWriteHeaders,
         response: {
           201: Expense,
+          200: ReceiptResponse,
           400: ErrorResponse,
           401: ErrorResponse,
           403: ErrorResponse,
@@ -410,73 +479,93 @@ export function registerExpenseRoutes(
       const input = request.body;
       if ((input.payerMemberId === undefined) !== (input.shareMemberIds === undefined))
         throw invalid('請同時選擇付款人與分攤成員。');
-      const saved = await db.transaction(async (tx) => {
-        await requireTrip(tx, user.id, request.params.tripId, true);
-        const [owner] = await tx
-          .select({ id: tripMembers.id })
-          .from(tripMembers)
-          .where(
-            and(
-              eq(tripMembers.ownerId, user.id),
-              eq(tripMembers.tripId, request.params.tripId),
-              eq(tripMembers.role, 'owner'),
-            ),
+      const outcome = await expenseCommand(
+        db,
+        user.id,
+        request.params,
+        request.headers,
+        'create_expense',
+        input,
+        async (tx, trip, shared) => {
+          if (shared && !request.headers['x-operation-id']) throw invalid('請提供操作識別碼。');
+          if (
+            trip.share &&
+            (input.payerMemberId === undefined || input.shareMemberIds === undefined)
+          )
+            throw invalid('請同時選擇付款人與分攤成員。');
+          const [owner] = await tx
+            .select({ id: tripMembers.id })
+            .from(tripMembers)
+            .where(
+              and(
+                eq(tripMembers.ownerId, trip.ownerId),
+                eq(tripMembers.tripId, request.params.tripId),
+                eq(tripMembers.role, 'owner'),
+              ),
+            );
+          if (!owner) throw notFound();
+          const payerMemberId = input.payerMemberId ?? owner.id;
+          const shareMemberIds = input.shareMemberIds ?? [owner.id];
+          const memberIds = [...new Set([payerMemberId, ...shareMemberIds])];
+          const members = await tx
+            .select()
+            .from(tripMembers)
+            .where(
+              and(
+                eq(tripMembers.ownerId, trip.ownerId),
+                eq(tripMembers.tripId, request.params.tripId),
+                inArray(tripMembers.id, memberIds),
+              ),
+            );
+          if (members.length !== memberIds.length) throw notFound();
+          if (members.some((member) => !member.isActive)) throw invalid('請選擇啟用的成員。');
+          const categoryId = input.categoryId ?? null;
+
+          await requireCategory(tx, trip, categoryId);
+          const minorUnit = await currencyPrecision(tx, input.currencyCode);
+          const amountMinor = monetary(() =>
+            parseMoney(input.amount, minorUnit, input.currencyCode),
           );
-        if (!owner) throw notFound();
-        const payerMemberId = input.payerMemberId ?? owner.id;
-        const shareMemberIds = input.shareMemberIds ?? [owner.id];
-        const memberIds = [...new Set([payerMemberId, ...shareMemberIds])];
-        const members = await tx
-          .select()
-          .from(tripMembers)
-          .where(
-            and(
-              eq(tripMembers.ownerId, user.id),
-              eq(tripMembers.tripId, request.params.tripId),
-              inArray(tripMembers.id, memberIds),
-            ),
+          const [created] = await tx
+            .insert(expenses)
+            .values({
+              id: input.id,
+              ownerId: trip.ownerId,
+              creatorAccountId: user.id,
+              tripId: request.params.tripId,
+              categoryId,
+              payerMemberId,
+              item: validItem(input.item),
+              amountMinor,
+              minorUnit,
+              currencyCode: input.currencyCode,
+              spentOn: input.spentOn,
+            })
+            .onConflictDoNothing()
+            .returning({ id: expenses.id });
+
+          if (!created)
+            throw new HttpError(409, 'ID_CONFLICT', '這次建立的識別碼已被使用，請重新確認。');
+
+          await tx.insert(expenseShares).values(
+            shareMemberIds.map((memberId) => ({
+              ownerId: trip.ownerId,
+              tripId: request.params.tripId,
+              expenseId: created.id,
+              memberId,
+            })),
           );
-        if (members.length !== memberIds.length) throw notFound();
-        if (members.some((member) => !member.isActive)) throw invalid('請選擇啟用的成員。');
-        const categoryId = input.categoryId ?? null;
+          await advanceAccountingRevision(tx, trip.ownerId, request.params.tripId);
 
-        await requireCategory(tx, user.id, categoryId);
-        const minorUnit = await currencyPrecision(tx, input.currencyCode);
-        const amountMinor = monetary(() => parseMoney(input.amount, minorUnit, input.currencyCode));
-        const [created] = await tx
-          .insert(expenses)
-          .values({
-            id: input.id,
-            ownerId: user.id,
-            tripId: request.params.tripId,
-            categoryId,
-            payerMemberId,
-            item: validItem(input.item),
-            amountMinor,
-            minorUnit,
-            currencyCode: input.currencyCode,
-            spentOn: input.spentOn,
-          })
-          .onConflictDoNothing()
-          .returning({ id: expenses.id });
+          return {
+            status: 201,
+            payload: await readExpense(tx, trip.ownerId, request.params.tripId, created.id),
+            resourceId: created.id,
+          } as const;
+        },
+      );
 
-        if (!created)
-          throw new HttpError(409, 'ID_CONFLICT', '這次建立的識別碼已被使用，請重新確認。');
-
-        await tx.insert(expenseShares).values(
-          shareMemberIds.map((memberId) => ({
-            ownerId: user.id,
-            tripId: request.params.tripId,
-            expenseId: created.id,
-            memberId,
-          })),
-        );
-        await advanceAccountingRevision(tx, user.id, request.params.tripId);
-
-        return readExpense(tx, user.id, request.params.tripId, created.id);
-      });
-
-      return reply.code(201).send(saved);
+      return reply.code(outcome.status).send(outcome.payload);
     },
   );
 
@@ -493,9 +582,9 @@ export function registerExpenseRoutes(
 
       return db.transaction(
         async (tx) => {
-          await requireTrip(tx, user.id, request.params.tripId);
+          const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
 
-          return readExpense(tx, user.id, request.params.tripId, request.params.expenseId);
+          return readExpense(tx, trip.ownerId, request.params.tripId, request.params.expenseId);
         },
         { isolationLevel: 'repeatable read', accessMode: 'read only' },
       );
@@ -508,8 +597,9 @@ export function registerExpenseRoutes(
       schema: {
         params: Params,
         body: Patch,
+        headers: ExpenseWriteHeaders,
         response: {
-          200: Expense,
+          200: Type.Union([Expense, ReceiptResponse]),
           400: ErrorResponse,
           401: ErrorResponse,
           403: ErrorResponse,
@@ -522,93 +612,111 @@ export function registerExpenseRoutes(
       const user = await requireUser(auth, request, reply);
       const input = request.body;
 
-      return db.transaction(async (tx) => {
-        await requireTrip(tx, user.id, request.params.tripId, true);
-        const owner = and(
-          eq(expenses.ownerId, user.id),
-          eq(expenses.tripId, request.params.tripId),
-          eq(expenses.id, request.params.expenseId),
-        );
-        const [prior] = await tx.select().from(expenses).where(owner).for('update');
-
-        if (!prior) throw notFound();
-
-        // Only explicitly supplied references need to be active; omitted historical ones survive.
-        const memberIds = [
-          ...new Set([
-            ...(input.payerMemberId === undefined ? [] : [input.payerMemberId]),
-            ...(input.shareMemberIds ?? []),
-          ]),
-        ];
-        if (memberIds.length > 0) {
-          const members = await tx
-            .select({ id: tripMembers.id, isActive: tripMembers.isActive })
-            .from(tripMembers)
-            .where(
-              and(
-                eq(tripMembers.ownerId, user.id),
-                eq(tripMembers.tripId, request.params.tripId),
-                inArray(tripMembers.id, memberIds),
-              ),
-            );
-          if (members.length !== memberIds.length) throw notFound();
-          if (members.some((member) => !member.isActive)) throw invalid('請選擇啟用的成員。');
-        }
-
-        const categoryId = input.categoryId === undefined ? prior.categoryId : input.categoryId;
-
-        await requireCategory(tx, user.id, categoryId);
-        const currencyCode = input.currencyCode ?? prior.currencyCode;
-        const changedCurrency = currencyCode !== prior.currencyCode;
-        const minorUnit = changedCurrency
-          ? await currencyPrecision(tx, currencyCode)
-          : prior.minorUnit;
-        const amountMinor = monetary(() =>
-          input.amount !== undefined
-            ? parseMoney(input.amount, minorUnit, currencyCode)
-            : changedCurrency
-              ? rescaleMoney(prior.amountMinor, prior.minorUnit, minorUnit)
-              : prior.amountMinor,
-        );
-
-        await tx
-          .update(expenses)
-          .set({
-            categoryId,
-            item: input.item === undefined ? prior.item : validItem(input.item),
-            spentOn: input.spentOn ?? prior.spentOn,
-            currencyCode,
-            minorUnit,
-            amountMinor,
-            payerMemberId: input.payerMemberId ?? prior.payerMemberId,
-            updatedAt: new Date(),
-          })
-          .where(owner);
-
-        if (input.shareMemberIds !== undefined) {
-          await tx
-            .delete(expenseShares)
-            .where(
-              and(
-                eq(expenseShares.ownerId, user.id),
-                eq(expenseShares.tripId, request.params.tripId),
-                eq(expenseShares.expenseId, request.params.expenseId),
-              ),
-            );
-          await tx.insert(expenseShares).values(
-            input.shareMemberIds.map((memberId) => ({
-              ownerId: user.id,
-              tripId: request.params.tripId,
-              expenseId: request.params.expenseId,
-              memberId,
-            })),
+      const outcome = await expenseCommand(
+        db,
+        user.id,
+        request.params,
+        request.headers,
+        'update_expense',
+        input,
+        async (tx, trip, shared) => {
+          const { scope, prior } = await requireEditableExpense(
+            tx,
+            trip,
+            request.params.expenseId,
+            request.headers,
+            shared,
           );
-        }
 
-        await advanceAccountingRevision(tx, user.id, request.params.tripId);
+          // Only explicitly supplied references need to be active; omitted historical ones survive.
+          const memberIds = [
+            ...new Set([
+              ...(input.payerMemberId === undefined ? [] : [input.payerMemberId]),
+              ...(input.shareMemberIds ?? []),
+            ]),
+          ];
+          if (memberIds.length > 0) {
+            const members = await tx
+              .select({ id: tripMembers.id, isActive: tripMembers.isActive })
+              .from(tripMembers)
+              .where(
+                and(
+                  eq(tripMembers.ownerId, trip.ownerId),
+                  eq(tripMembers.tripId, request.params.tripId),
+                  inArray(tripMembers.id, memberIds),
+                ),
+              );
+            if (members.length !== memberIds.length) throw notFound();
+            if (members.some((member) => !member.isActive)) throw invalid('請選擇啟用的成員。');
+          }
 
-        return readExpense(tx, user.id, request.params.tripId, request.params.expenseId);
-      });
+          const categoryId = input.categoryId === undefined ? prior.categoryId : input.categoryId;
+
+          await requireCategory(tx, trip, categoryId);
+          const currencyCode = input.currencyCode ?? prior.currencyCode;
+          const changedCurrency = currencyCode !== prior.currencyCode;
+          const minorUnit = changedCurrency
+            ? await currencyPrecision(tx, currencyCode)
+            : prior.minorUnit;
+          const amountMinor = monetary(() =>
+            input.amount !== undefined
+              ? parseMoney(input.amount, minorUnit, currencyCode)
+              : changedCurrency
+                ? rescaleMoney(prior.amountMinor, prior.minorUnit, minorUnit)
+                : prior.amountMinor,
+          );
+
+          await tx
+            .update(expenses)
+            .set({
+              categoryId,
+              item: input.item === undefined ? prior.item : validItem(input.item),
+              spentOn: input.spentOn ?? prior.spentOn,
+              currencyCode,
+              minorUnit,
+              amountMinor,
+              payerMemberId: input.payerMemberId ?? prior.payerMemberId,
+              updatedAt: new Date(),
+              revision: prior.revision + 1n,
+            })
+            .where(scope);
+
+          if (input.shareMemberIds !== undefined) {
+            await tx
+              .delete(expenseShares)
+              .where(
+                and(
+                  eq(expenseShares.ownerId, trip.ownerId),
+                  eq(expenseShares.tripId, request.params.tripId),
+                  eq(expenseShares.expenseId, request.params.expenseId),
+                ),
+              );
+            await tx.insert(expenseShares).values(
+              input.shareMemberIds.map((memberId) => ({
+                ownerId: trip.ownerId,
+                tripId: request.params.tripId,
+                expenseId: request.params.expenseId,
+                memberId,
+              })),
+            );
+          }
+
+          await advanceAccountingRevision(tx, trip.ownerId, request.params.tripId);
+
+          return {
+            status: 200,
+            payload: await readExpense(
+              tx,
+              trip.ownerId,
+              request.params.tripId,
+              request.params.expenseId,
+            ),
+            resourceId: prior.id,
+          } as const;
+        },
+      );
+
+      return reply.code(outcome.status).send(outcome.payload);
     },
   );
 
@@ -617,8 +725,10 @@ export function registerExpenseRoutes(
     {
       schema: {
         params: Params,
+        headers: ExpenseWriteHeaders,
         response: {
           204: Type.Null(),
+          200: ReceiptResponse,
           400: ErrorResponse,
           401: ErrorResponse,
           403: ErrorResponse,
@@ -629,25 +739,29 @@ export function registerExpenseRoutes(
     },
     async (request, reply) => {
       const user = await requireUser(auth, request, reply);
-      await db.transaction(async (tx) => {
-        await requireTrip(tx, user.id, request.params.tripId, true);
-        const [removed] = await tx
-          .delete(expenses)
-          .where(
-            and(
-              eq(expenses.ownerId, user.id),
-              eq(expenses.tripId, request.params.tripId),
-              eq(expenses.id, request.params.expenseId),
-            ),
-          )
-          .returning({ id: expenses.id });
+      const outcome = await expenseCommand(
+        db,
+        user.id,
+        request.params,
+        request.headers,
+        'delete_expense',
+        {},
+        async (tx, trip, shared) => {
+          const { scope } = await requireEditableExpense(
+            tx,
+            trip,
+            request.params.expenseId,
+            request.headers,
+            shared,
+          );
+          await tx.delete(expenses).where(scope);
+          await advanceAccountingRevision(tx, trip.ownerId, trip.id);
 
-        if (!removed) throw notFound();
+          return { status: 204, payload: null, resourceId: null } as const;
+        },
+      );
 
-        await advanceAccountingRevision(tx, user.id, request.params.tripId);
-      });
-
-      return reply.code(204).send(null);
+      return reply.code(outcome.status).send(outcome.payload);
     },
   );
 }

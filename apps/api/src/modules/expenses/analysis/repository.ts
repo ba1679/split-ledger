@@ -1,8 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/index.js';
-import { categories, expenses, expenseShares, tripMembers } from '../../../db/schema.js';
-import { notFound } from '../../../http.js';
-import { requireOwnedTrip } from '../../splitting/trip-scope.js';
+import { categories, expenses, expenseShares } from '../../../db/schema.js';
+import { readTripMemberIds, requireReadableTrip } from '../../splitting/trip-scope.js';
 import { aggregateAnalysis } from './service.js';
 
 export interface AnalysisScope {
@@ -10,21 +9,12 @@ export interface AnalysisScope {
   ownerId: string;
 }
 
-export function readExpenseAnalysis(db: Database, { tripId, ownerId }: AnalysisScope) {
+export function readExpenseAnalysis(db: Database, { tripId, ownerId: actorId }: AnalysisScope) {
   return db.transaction(
     async (tx) => {
-      await requireOwnedTrip(tx, ownerId, tripId);
-      const [member] = await tx
-        .select({ id: tripMembers.id })
-        .from(tripMembers)
-        .where(
-          and(
-            eq(tripMembers.ownerId, ownerId),
-            eq(tripMembers.tripId, tripId),
-            eq(tripMembers.role, 'owner'),
-          ),
-        );
-      if (!member) throw notFound();
+      const trip = await requireReadableTrip(tx, actorId, tripId);
+      const { ownerId } = trip;
+      const { ownerMemberId, personalMemberId } = await readTripMemberIds(tx, trip);
       const rows = await tx
         .select({
           id: expenses.id,
@@ -58,7 +48,12 @@ export function readExpenseAnalysis(db: Database, { tripId, ownerId }: AnalysisS
         category: categoryId === null ? null : { id: categoryId, name: categoryName! },
       }));
 
-      return { tripId, ownerMemberId: member.id, ...aggregateAnalysis(sources, member.id) };
+      return {
+        tripId,
+        ownerMemberId,
+        personalMemberId,
+        ...aggregateAnalysis(sources, personalMemberId),
+      };
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
   );

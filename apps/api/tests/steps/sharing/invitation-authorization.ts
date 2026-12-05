@@ -234,7 +234,13 @@ async function readInvitationScope(world: LedgerWorld) {
     [trip.id],
   );
 
-  return { invitations: invitations.rows, shares: shares.rows };
+  await requireProductTable(world, 'shared_operation_receipts');
+  const receipts = await world.db.query(
+    'SELECT * FROM shared_operation_receipts WHERE trip_id=$1 ORDER BY actor_account_id, operation_id',
+    [trip.id],
+  );
+
+  return { invitations: invitations.rows, shares: shares.rows, receipts: receipts.rows };
 }
 
 When('帳號{string}接受日本旅行的原邀請', async ({ world }, account: string) => {

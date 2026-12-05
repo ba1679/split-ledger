@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiRequest, type Trip } from '../../../api/index.js';
+import { tripReadOptions } from '../../trips/trip-query.js';
 import { getExpenseAnalysis } from '../../../api/expense-analysis.js';
 import { useSession } from '../../auth/session.js';
 import {
@@ -69,8 +69,7 @@ export function TripExpenseAnalysis() {
   const selectionKey = ['account', account!.id, 'analysis-currency', tripId];
   const [selected, setSelected] = useState(() => client.getQueryData<string>(selectionKey));
   const trip = useQuery({
-    queryKey: ['account', account!.id, 'trip', tripId],
-    queryFn: ({ signal }) => apiRequest<Trip>(`/api/trips/${tripId}`, { signal }),
+    ...tripReadOptions(account!.id, tripId),
     enabled: authority.data?.state === 'active',
   });
   const analysis = useQuery({

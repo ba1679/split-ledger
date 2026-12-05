@@ -25,6 +25,7 @@ export const AnalysisResponse = Type.Object(
   {
     tripId: Uuid,
     ownerMemberId: Uuid,
+    personalMemberId: Type.Union([Uuid, Type.Null()]),
     hasSharedExpenses: Type.Boolean(),
     currencies: Type.Array(
       Type.Object(

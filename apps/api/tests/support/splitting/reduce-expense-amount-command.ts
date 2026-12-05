@@ -1,6 +1,10 @@
 import { expect } from '@playwright/test';
 import type { LedgerWorld } from '../world.js';
-import { fixtureMinorAmount, snapshotSplittingSources } from './expense-fixture.js';
+import {
+  expenseAfterRevision,
+  fixtureMinorAmount,
+  snapshotSplittingSources,
+} from './expense-fixture.js';
 import { splittingTripId } from './members-fixture.js';
 
 /** Correct the source amount without replaying or modifying historical payments. */
@@ -31,7 +35,7 @@ export async function reduceOriginalExpenseToThreeHundred(world: LedgerWorld): P
   expect(world.response.status(), 'Product must accept the amount-only correction').toBe(200);
   expect(reply).toMatchObject({ id: expenseId, amount: '300', currencyCode: 'JPY' });
   expect(after.expenses.find((row) => row.id === expenseId)).toMatchObject({
-    ...original,
+    ...expenseAfterRevision(original!),
     amount_minor: fixtureMinorAmount('300', Number(original.minor_unit)).toString(),
     updated_at: expect.anything(),
   });

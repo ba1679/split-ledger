@@ -1,7 +1,8 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '../../api/index.js';
+import { apiRequest, ApiError } from '../../api/index.js';
 import { useSession } from '../auth/session.js';
+import { tripReadOptions } from './trip-query.js';
 import type { TripState } from './management-api.js';
 
 /** Verify every ledger entry before showing cached accounting, including same-route re-entry. */
@@ -10,10 +11,28 @@ export function useLedgerEntryState(
   unavailableHeading: RefObject<HTMLHeadingElement | null>,
 ) {
   const { account } = useSession();
+  const client = useQueryClient();
   const [entryId] = useState(() => crypto.randomUUID());
   const authority = useQuery({
     queryKey: ['account', account!.id, 'trip', tripId, 'entry-state', entryId],
-    queryFn: ({ signal }) => apiRequest<TripState>(`/api/trips/${tripId}/state`, { signal }),
+    queryFn: async ({ signal }): Promise<TripState> => {
+      try {
+        return await apiRequest<TripState>(`/api/trips/${tripId}/state`, { signal });
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+
+        // The ordinary trip read verifies current collaborator access and already backs the ledger.
+        const shared = await client.fetchQuery(tripReadOptions(account!.id, tripId));
+        if (shared.access?.role !== 'collaborator') throw error;
+
+        return {
+          state: 'active',
+          lifecycleRevision: shared.lifecycleRevision,
+          thumbnailRevision: shared.thumbnailRevision,
+          hasThumbnail: shared.hasThumbnail,
+        };
+      }
+    },
     retry: false,
     gcTime: 0,
   });

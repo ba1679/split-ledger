@@ -47,7 +47,7 @@ export function assertDinnerCorrectionPayload(
   if ('categoryId' in body) expect(body.categoryId).toBeNull();
 }
 
-/** Modification may refresh updatedAt; all other non-share fields remain the original facts. */
+/** Verify that the correction advances one revision and preserves unrelated expense fields. */
 export function assertSavedDinnerCorrection(before: BrowserExpense, after: BrowserExpense): void {
   const { updatedAt: originalUpdatedAt, ...originalFacts } = before as BrowserExpense & {
     updatedAt: string;
@@ -62,6 +62,7 @@ export function assertSavedDinnerCorrection(before: BrowserExpense, after: Brows
   expect(savedFacts).toEqual({
     ...originalFacts,
     amount: '200',
+    revision: (BigInt(before.revision) + 1n).toString(),
     shares: expect.any(Array) as typeof before.shares,
   });
 }

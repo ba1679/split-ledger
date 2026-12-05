@@ -126,7 +126,16 @@ Claim:
       format: uuid
       description: 本輪接受邀請產生的共享關係；舊共享關係的未決申請不可繼承。
     claimantAccountId: {type: string}
-    memberId: {type: string, format: uuid}
+    memberId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 認領的既有同行者 ID；暱稱新增申請為 null。
+    nickname:
+      type: string
+      minLength: 1
+      maxLength: 60
+      description: 暱稱新增申請的目標。核准結果另由共享關係的 linkedMemberId 表示。
     state: {type: string, enum: [pending, approved, rejected, cancelled]}
     createdAt: {$ref: ./shared.yaml#/IsoTimestamp}
     decidedAt:
@@ -165,7 +174,7 @@ SharingOperationResult:
     operationId: {type: string, format: uuid}
     kind:
       type: string
-      enum: [create_invitation, revoke_invitation, accept_invitation, end_share, create_claim, approve_claim, reject_claim, create_expense, update_expense, delete_expense]
+      enum: [create_invitation, revoke_invitation, accept_invitation, end_share, create_claim, link_companion, approve_claim, reject_claim, create_expense, update_expense, delete_expense]
     committedAt: {$ref: ./shared.yaml#/IsoTimestamp}
     resourceId:
       type: string

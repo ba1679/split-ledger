@@ -127,7 +127,7 @@ Table trips {
   expenseCount 從 expenses 批次計算；列表索引配合 owner、created_at、id，不逐列發 SQL 計數。
   CHECK accounting_revision >= 0、lifecycle_revision >= 0、thumbnail_revision >= 0。
   旅行 owner 可管理全部帳務及共享；有效共享帳號可讀該趟旅行帳務、建立支出，
-  並僅修改/刪除由自己建立的支出。同行者名稱或角色本身不授予登入權。
+  並修改/刪除該趟旅行所有支出。同行者名稱或角色本身不授予登入權。
   所有影響分帳或共享狀態的寫入先驗 session，再在 READ COMMITTED 交易中鎖旅行 FOR UPDATE，
   依旅行→子資源的順序驗證 active 狀態與更新後遞增帳務 revision；多查詢結算讀取
   使用 REPEATABLE READ 唯讀快照，在同一快照先驗證 active 再讀子資料。
@@ -254,21 +254,23 @@ Table trip_members {
   owner_id text [not null]
   trip_id uuid [not null]
   role trip_member_role [not null]
-  name text [not null, note: '建立當時的旅行內名稱；Google profile 後續變動不會自動改名']
+  name text [not null, note: '旅行內姓名；以 Google 帳號連結時更新。Google profile 後續變動不會自動改名']
   name_key text [not null, note: 'generated stored；ASCII A-Z 轉小寫，COLLATE C']
+  google_email_hint text [null, note: '連結時保存的部分 Google 電郵，用來辨識同名成員']
+  auto_created boolean [not null, default: false, note: '無可選同行者時透過接受邀請新增。此列不得成為其他受邀者的候選']
   is_active boolean [not null, default: true]
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
 
   Indexes {
     (owner_id, trip_id, id) [unique, name: 'trip_members_owner_trip_id_uq']
-    (trip_id, name_key) [unique, name: 'trip_members_trip_name_key_uq']
     (owner_id, trip_id, role) [name: 'trip_members_owner_trip_role_idx']
   }
 
   Note: '''
   CHECK name = app_trim(name) AND char_length(name) > 0；name_key 與 categories.name_key
-  使用同一 generated/ASCII/C collation 策略。唯一鍵不過濾停用成員，owner 也佔用名稱。
+  使用同一 generated/ASCII/C collation 策略。手動姓名的 SQL partial UNIQUE (trip_id, name_key) WHERE google_email_hint IS NULL；
+  手動新增和改名仍於旅行鎖內排除同名。Google 帳號連結允許同名，以部分電郵區分。
   SQL partial UNIQUE (trip_id) WHERE role = 'owner' 保證每趟至多一個 owner；建立旅行及 migration
   在同一交易中建立一個 owner 成員，保證至少一個。owner 成員不得停用或更改 role；
   平常不得刪除，僅 owner 明確確認且旅行已在垃圾桶後，整趟受控 purge 可刪除；
@@ -343,7 +345,7 @@ Table trip_shares {
   歷史 trip_member、支出 creator_account_id 與帳務外鍵原封保留。重新加入產新列，
   並需新認領才把原同行者重新連回帳號。
   普通讀取僅使用 ended_at IS NULL 的列，另驗旅行 active。owner 可繞過共享關係
-  讀取與管理本旅行，普通共享成員只取得 spec 所列讀取及本人建立支出權限。
+  讀取與管理本旅行，普通共享成員取得 spec 所列讀取及同旅行支出寫入權限。
   整趟 purge 同交易清除共享關係，不能從歷史分享重建旅行。
   '''
 }
@@ -360,7 +362,8 @@ Table trip_member_claims {
   owner_id text [not null]
   trip_id uuid [not null]
   share_id uuid [not null, note: '提出申請時的那一次共享關係；重邀後不沿用']
-  member_id uuid [not null, note: '欲認領的現有同行者 ID']
+  member_id uuid [null, note: '欲認領的現有同行者 ID']
+  requested_nickname text [null, note: '僅供舊版暱稱申請的歷史紀錄']
   state trip_claim_state [not null, default: 'pending']
   requested_at timestamptz [not null]
   decided_at timestamptz [null]
@@ -372,6 +375,7 @@ Table trip_member_claims {
   }
 
   Note: '''
+  既有同行者 ID 與歷史暱稱擇一。舊版未決的暱稱申請已取消，保留舊版決策供追溯。
   CHECK (state=pending AND decided_at IS NULL) OR (state<>pending AND decided_at IS NOT NULL)。
   SQL partial UNIQUE (share_id) WHERE state=pending，單一共享關係一次只待決一份申請；
   多位成員可同時申請同一同行者，核准時由 trip_shares 的有效 linked_member
@@ -390,6 +394,7 @@ Enum shared_operation_kind {
   revoke_invitation
   accept_invitation
   create_claim
+  link_companion
   approve_claim
   reject_claim
   end_share
@@ -494,15 +499,18 @@ Table expenses {
   CHECK revision >= 0。creator_account_id 只由驗證後的操作帳號寫入，
   建立後不隨付款人、分攤者或修改者而變；舊支出在 migration 回填 owner_id。
   協作旅行的修改/刪除核對此筆 revision；舊私有旅行的 owner 呼叫依既有
-  API 相容規則處理。owner 可維護全旅行支出；共享帳號僅能維護
-  creator_account_id 等於目前帳號的支出。取得旅行列鎖後重驗權限及適用版本。
+  API 相容規則處理。owner 與有效共享成員可維護同旅行所有支出。
+  取得旅行列鎖後重驗權限及適用版本。
   支出日期可在旅行期間之外。客戶端 UUID 撞 PK 回 409 ID_CONFLICT，不回衝突紀錄。
   寫入時檢查可選幣別及其位數；FK 只保證代碼存在。以 BigInt 解析大單位字串，單筆最多 9223372036854775807 最小單位。
-  PATCH 在交易中鎖定本人支出，合併後一次驗證/更新；外鍵為旅行與分類歸屬的最終保護。
+  PATCH 在交易中鎖定該筆支出，合併後一次驗證/更新；外鍵為旅行與分類歸屬的最終保護。
   未改幣別時沿用本筆 minor_unit；實際換幣別才使用新快照位數，沒有換匯或靜默四捨五入。
   修改/刪除後直接從目前紀錄計算 count/總額；GROUP BY currency_code,minor_unit 的 SUM(bigint)
   回 NUMERIC 整數字串，後端用 BigInt 升到同幣別最大位數再加總。總額可超過單筆 BIGINT 範圍。
   (owner_id,trip_id,spent_on,id) 支援列表及游標；(owner_id,category_id) 支援使用筆數與刪除 FK 檢查。
+  共享成員可選分類由目前同旅行 (owner_id,trip_id) 的支出 category_id 去重取得，
+  以同 owner 分類列投影目前名稱。建立或更新時持旅行鎖再次驗證分類關聯；null 維持未分類。
+  帳號分類管理及使用筆數維持原帳號隔離。沒有額外分類表或回填。
   實作後以 EXPLAIN (ANALYZE, BUFFERS) 檢查索引效益，不另建摘要或每欄索引。
   分攤者由 expense_shares 的成員集合表示，每筆支出須至少一人，且不得重複；
   每人份額在同幣別同歷史 minor_unit 下精確為 amount_minor / 分攤者數。
@@ -558,7 +566,7 @@ Table settlements {
   Note: '''
   不可變的已結清安排快照；CHECK debtor <> creditor、分子 > 0、分母 > 0 且皆為整數、
   minor_unit BETWEEN 0 AND 4、source_revision >= 0。結清時帶安排識別及 revision，
-  旅行列鎖內重算並核對成員、幣別、模式和精確應付額，才建立本列、實付與兩筆調整，
+  旅行列鎖內核對有效共享成員已連結的身分是安排付款人，並重算成員、幣別、模式和精確應付額，才建立本列、實付與兩筆調整，
   並遞增旅行 revision。若版本過期，不寫入任何結清資料。快照不因後續支出修正重新套用。
   狀態以此不可變紀錄表示已結清，不能將實付金額與公平應付額差異視為未付或反向債權。
   單筆歷史 UPDATE／DELETE 持續禁止；僅同一已確認垃圾桶旅行的受控整趟 purge 可 DELETE。

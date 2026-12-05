@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import type { LedgerWorld } from '../world.js';
-import { snapshotSplittingSources } from './expense-fixture.js';
+import { expenseAfterRevision, snapshotSplittingSources } from './expense-fixture.js';
 import { splittingTripId } from './members-fixture.js';
 
 /** Change only this source's currency/amount; actual past payments retain their currency. */
@@ -35,7 +35,7 @@ export async function changeOriginalExpenseCurrency(world: LedgerWorld): Promise
   const updated = after.expenses.find((row) => row.id === expenseId);
   expect(updated).toBeDefined();
   expect(updated).toMatchObject({
-    ...original,
+    ...expenseAfterRevision(original!),
     currency_code: 'JPY',
     amount_minor: (200n * 10n ** BigInt(minorUnit)).toString(),
     minor_unit: minorUnit,
