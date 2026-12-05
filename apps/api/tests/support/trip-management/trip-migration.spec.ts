@@ -11,6 +11,10 @@ import { seedTrip, seedExpense, seedIdentity } from '../seed.js';
 import { managementSnapshot, seedLifecycleSources, sharedSnapshot } from './baseline.js';
 import { seedPendingInvitation, seedShare, seedUnlinkedClaim } from '../sharing/share-fixture.js';
 
+function withGoogleCompanionColumns(members: readonly Record<string, unknown>[]) {
+  return members.map((member) => ({ ...member, auto_created: false, google_email_hint: null }));
+}
+
 test('official upgrade backfills existing trip reservations without altering accounting and is repeatable', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'ledger-official-archive-'));
   let database: Awaited<ReturnType<typeof createWorkerDatabase>> | undefined;
@@ -84,7 +88,9 @@ test('official upgrade backfills existing trip reservations without altering acc
               creator_account_id: expense.owner_id,
               revision: '0',
             }))
-          : original;
+          : table === 'trip_members'
+            ? withGoogleCompanionColumns(original)
+            : original;
       expect(
         (await database.pool.query(`SELECT * FROM ${table} ORDER BY to_jsonb(${table})::text`))
           .rows,
@@ -159,11 +165,13 @@ test('sharing migration preserves a full legacy ledger and enforces sharing cons
     });
 
     await migrate(pool);
-    const withCreator = ({
+    const withSharingColumns = ({
       expenses,
+      members: legacyMembers,
       ...snapshot
     }: Awaited<ReturnType<typeof managementSnapshot>>) => ({
       ...snapshot,
+      members: withGoogleCompanionColumns(legacyMembers),
       expenses: expenses.map((expense) => ({
         ...expense,
         creator_account_id: expense.owner_id,
@@ -171,15 +179,15 @@ test('sharing migration preserves a full legacy ledger and enforces sharing cons
       })),
     });
     const after = await managementSnapshot(world);
-    expect(after).toEqual(withCreator(before));
+    expect(after).toEqual(withSharingColumns(before));
     const snapshotPath = test.info().outputPath('legacy-ledger-snapshots.json');
     await writeFile(snapshotPath, JSON.stringify({ before, after }, null, 2));
     await test
       .info()
       .attach('legacy-ledger-snapshots', { path: snapshotPath, contentType: 'application/json' });
     expect(await sharedSnapshot(world)).toEqual({
-      other: withCreator(neighbors.other),
-      outsider: withCreator(neighbors.outsider),
+      other: withSharingColumns(neighbors.other),
+      outsider: withSharingColumns(neighbors.outsider),
       users: neighbors.users,
       currencies: neighbors.currencies,
     });
@@ -188,7 +196,7 @@ test('sharing migration preserves a full legacy ledger and enforces sharing cons
     expect((await pool.query('SELECT * FROM _ledger_migrations ORDER BY name')).rows).toEqual(
       migrations.rows,
     );
-    expect(await managementSnapshot(world)).toEqual(withCreator(before));
+    expect(await managementSnapshot(world)).toEqual(withSharingColumns(before));
 
     const expenseId = before.expenses[0]!.id;
     await expect(

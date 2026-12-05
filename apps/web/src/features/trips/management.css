@@ -36,7 +36,11 @@
 .trip-management-menu button:hover,
 .trip-management-menu button:focus-visible {
   background: var(--soft);
-  outline: 2px solid transparent;
+}
+@media not ((forced-colors: active) or (prefers-contrast: more)) {
+  .trip-management-menu button[data-pointer-focus]:focus-visible:not(:hover) {
+    background: var(--panel);
+  }
 }
 .trip-management-menu svg {
   color: var(--green);

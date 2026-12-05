@@ -51,15 +51,35 @@ export function useLedgerEntryState(
   return authority;
 }
 
-/** Run after the ledger query hooks so cancellation keeps its established effect ordering. */
+export function isTripAccessDenied(error: unknown) {
+  return (
+    error instanceof ApiError &&
+    (error.status === 401 ||
+      error.status === 404 ||
+      error.code === 'TRIP_TRASHED' ||
+      error.code === 'TRIP_PURGED')
+  );
+}
+
+/** Cancel in-flight reads before discarding data from an unavailable ledger. */
 export function useUnavailableLedgerCleanup(
   tripId: string | undefined,
   state: TripState | undefined,
+  denied: boolean,
 ) {
   const { account } = useSession();
   const client = useQueryClient();
+  const [deniedTrip, setDeniedTrip] = useState<string>();
+  const accessLost = denied || (tripId !== undefined && deniedTrip === tripId);
+  const unavailable = accessLost || (state !== undefined && state.state !== 'active');
+
   useEffect(() => {
-    if (!state || state.state === 'active') return;
+    // Keep the denial visible even after discarding the query that reported it.
+    if (denied) setDeniedTrip(tripId);
+  }, [denied, tripId]);
+
+  useEffect(() => {
+    if (!unavailable) return;
     const predicate = (query: { queryKey: readonly unknown[] }) =>
       query.queryKey[0] === 'account' &&
       query.queryKey[1] === account!.id &&
@@ -67,5 +87,8 @@ export function useUnavailableLedgerCleanup(
       query.queryKey.includes(tripId) &&
       !query.queryKey.includes('entry-state');
     void client.cancelQueries({ predicate }).then(() => client.removeQueries({ predicate }));
-  }, [client, account, tripId, state]);
+    void client.invalidateQueries({ queryKey: ['account', account!.id, 'trips'] });
+  }, [client, account, tripId, unavailable]);
+
+  return accessLost;
 }

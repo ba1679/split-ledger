@@ -200,7 +200,7 @@ acceptInvitation:
     security:
     - BetterAuthSession: []
     summary: 使用指定 Google 帳號接受邀請
-    description: token 僅置於 JSON 本文，回應與日誌不含 token。登入帳號的受信任 Google 電子郵件須符合邀請；接受時在旅行鎖內重驗 active 與待接受狀態，同交易建立一筆新共享關係。已有效加入不可重複建立，原邀請接受一次後不再可用。相同操作
+    description: token 僅置於 JSON 本文，回應與日誌不含 token。登入帳號的受信任 Google 電子郵件須符合邀請；接受時在旅行鎖內重驗 active 與待接受狀態，同交易建立一筆新共享關係。同帳號接受同旅行的新邀請時，若其接受第一份邀請時自動建立的同行者仍啟用且未被連結，同交易連回原同行者 ID。已有效加入不可重複建立，原邀請接受一次後不再可用。相同操作
       UUID 與請求指紋重送時只回最小原提交回執，不重新賦予權限。 使用相同 operationId 與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
     requestBody:
       required: true
@@ -453,12 +453,11 @@ claims:
     tags:
     - sharing
     operationId: createTripMemberClaim
-    description: 舊版用戶端的待審認領相容入口。新版改用 companion-link 立即連結。
     x-session-required: true
     security:
     - BetterAuthSession: []
     summary: 申請認領既有同行者
-    description: 僅目前有效的共享成員。目標必須是同一 active 旅行、尚未連到其他有效帳號且啟用的同行者，不可為擁有者身分；每個共享關係一次至多一份待處理申請。認領前後的帳本查閱與支出新增權限相同。 使用相同 operationId
+    description: 舊版用戶端的待審認領相容入口。新版改用 companion-link 立即連結。 僅目前有效的共享成員。目標必須是同一 active 旅行、尚未連到其他有效帳號且啟用的同行者，不可為擁有者身分；每個共享關係一次至多一份待處理申請。認領前後的帳本查閱與支出新增權限相同。 使用相同 operationId
       與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
     requestBody:
       required: true
@@ -545,12 +544,11 @@ approveClaim:
     tags:
     - sharing
     operationId: approveTripMemberClaim
-    description: 擁有者處理舊版既有同行者的待審認領，新版連結直接生效。
     x-session-required: true
     security:
     - BetterAuthSession: []
     summary: 核准同行者認領
-    description: 僅 active 旅行 owner。旅行鎖內重驗申請待處理、共享關係有效、目標為同旅行啟用且尚未連結的 companion、申請帳號未連結他人；核准同交易完成身分連結與申請狀態更新。競爭者申請同一同行者時只能核准一份。原帳務與支出建立者不改。
+    description: 擁有者處理舊版既有同行者的待審認領，新版連結直接生效。 僅 active 旅行 owner。旅行鎖內重驗申請待處理、共享關係有效、目標為同旅行啟用且尚未連結的 companion、申請帳號未連結他人；核准同交易完成身分連結與申請狀態更新。競爭者申請同一同行者時只能核准一份。原帳務與支出建立者不改。
       使用相同 operationId 與相同請求指紋重送時，以 200 回原操作最小回執；不同指紋回 409 OPERATION_ID_CONFLICT。原操作查證不恢復當前共享權限。
     requestBody:
       required: true

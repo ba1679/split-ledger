@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNull, notExists } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, notExists } from 'drizzle-orm';
 import type { Database } from '../../db/index.js';
-import { account, tripMembers, tripShares, user } from '../../db/schema.js';
+import {
+  account,
+  sharedOperationReceipts,
+  tripMembers,
+  tripShares,
+  user,
+} from '../../db/schema.js';
 import { notFound } from '../../http.js';
 import { emailHint } from '../members/email-hint.js';
 import { advanceAccountingRevision } from '../splitting/trip-scope.js';
@@ -19,13 +25,8 @@ export async function verifiedGoogleIdentity(db: Pick<Database, 'select'>, actor
   return { name: identity.name.trim(), email: identity.email.trim().toLowerCase() };
 }
 
-export function claimableMembers(
-  db: Pick<Database, 'select'>,
-  tripId: string,
-  ownerId: string,
-  memberId?: string,
-) {
-  const linked = db
+function activeMemberLink(db: Pick<Database, 'select'>, tripId: string, ownerId: string) {
+  return db
     .select({ id: tripShares.id })
     .from(tripShares)
     .where(
@@ -36,7 +37,14 @@ export function claimableMembers(
         isNull(tripShares.endedAt),
       ),
     );
+}
 
+export function claimableMembers(
+  db: Pick<Database, 'select'>,
+  tripId: string,
+  ownerId: string,
+  memberId?: string,
+) {
   return db
     .select({ id: tripMembers.id, name: tripMembers.name })
     .from(tripMembers)
@@ -47,8 +55,57 @@ export function claimableMembers(
         eq(tripMembers.role, 'companion'),
         eq(tripMembers.autoCreated, false),
         eq(tripMembers.isActive, true),
-        notExists(linked),
+        notExists(activeMemberLink(db, tripId, ownerId)),
         memberId === undefined ? undefined : eq(tripMembers.id, memberId),
+      ),
+    );
+}
+
+/** Find the original recorded automatic companion while the caller holds the trip lock. */
+export function returningCompanion(
+  db: Pick<Database, 'select'>,
+  tripId: string,
+  ownerId: string,
+  accountId: string,
+) {
+  const firstShare = db
+    .select({ memberId: tripShares.formerLinkedMemberId })
+    .from(tripShares)
+    .where(
+      and(
+        eq(tripShares.tripId, tripId),
+        eq(tripShares.ownerId, ownerId),
+        eq(tripShares.accountId, accountId),
+        isNotNull(tripShares.endedAt),
+      ),
+    )
+    .orderBy(asc(tripShares.joinedAt), asc(tripShares.id))
+    .limit(1);
+
+  // Creating a companion after acceptance leaves a receipt whose result is that member ID.
+  const linkedAfterAcceptance = db
+    .select({ id: sharedOperationReceipts.operationId })
+    .from(sharedOperationReceipts)
+    .where(
+      and(
+        eq(sharedOperationReceipts.actorAccountId, accountId),
+        eq(sharedOperationReceipts.tripId, tripId),
+        eq(sharedOperationReceipts.kind, 'link_companion'),
+        eq(sharedOperationReceipts.resultId, tripMembers.id),
+      ),
+    );
+
+  return db
+    .select({ id: tripMembers.id })
+    .from(tripMembers)
+    .where(
+      and(
+        eq(tripMembers.id, firstShare),
+        eq(tripMembers.role, 'companion'),
+        eq(tripMembers.autoCreated, true),
+        eq(tripMembers.isActive, true),
+        notExists(linkedAfterAcceptance),
+        notExists(activeMemberLink(db, tripId, ownerId)),
       ),
     );
 }

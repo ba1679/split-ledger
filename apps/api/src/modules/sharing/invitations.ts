@@ -8,7 +8,12 @@ import { sharedOperationReceipts, tripInvitations, trips, tripShares } from '../
 import { HttpError, notFound, Uuid } from '../../http.js';
 import { requireUser, type Auth } from '../auth/index.js';
 import { requireOwnedTrip } from '../splitting/trip-scope.js';
-import { claimableMembers, linkGoogleCompanion, verifiedGoogleIdentity } from './companion-link.js';
+import {
+  claimableMembers,
+  linkGoogleCompanion,
+  returningCompanion,
+  verifiedGoogleIdentity,
+} from './companion-link.js';
 import {
   digest,
   operationResult,
@@ -282,13 +287,16 @@ export function registerInvitationRoutes(app: FastifyInstance, db: Database, aut
           .onConflictDoNothing()
           .returning();
         if (!share) throw unavailable();
-        const [candidate] = await claimableMembers(tx, trip.id, trip.ownerId).limit(1);
-        const linkedMemberId = candidate
+        const [returning] = await returningCompanion(tx, trip.id, trip.ownerId, actor.id);
+        const hasCandidate =
+          !returning && (await claimableMembers(tx, trip.id, trip.ownerId).limit(1)).length > 0;
+        const linkedMemberId = hasCandidate
           ? null
           : await linkGoogleCompanion(
               tx,
               { tripId: trip.id, ownerId: trip.ownerId, shareId: share.id },
               identity,
+              returning?.id,
             );
         await tx
           .update(tripInvitations)

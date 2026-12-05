@@ -322,7 +322,8 @@ Table trip_shares {
   owner_id text [not null, note: '原旅行 owner，不是共享帳號']
   trip_id uuid [not null]
   account_id text [not null, note: '接受邀請的 Better Auth 帳號']
-  linked_member_id uuid [null, note: '擁有者核准認領後連結既有同行者；退出或移除時清空']
+  linked_member_id uuid [null, note: '有效共享的同行者連結，結束共享時清空']
+  former_linked_member_id uuid [null, note: '已結束共享最後連結的同行者，供同帳號重新加入時查找']
   invitation_id uuid [not null, unique, note: '一份邀請只產生一份共享關係']
   joined_at timestamptz [not null]
   ended_at timestamptz [null, note: 'NULL 為目前有效；非 NULL 為退出或擁有者移除']
@@ -331,6 +332,7 @@ Table trip_shares {
     (owner_id, trip_id, id) [unique, name: 'trip_shares_owner_trip_id_uq']
     (account_id, ended_at, trip_id) [name: 'trip_shares_account_active_idx']
     (owner_id, trip_id, linked_member_id) [name: 'trip_shares_linked_member_fk_idx']
+    (owner_id, trip_id, former_linked_member_id) [name: 'trip_shares_former_member_fk_idx', note: 'SQL partial index，僅包含有歷史連結的列']
   }
 
   Note: '''
@@ -341,9 +343,11 @@ Table trip_shares {
   核准時 linked_member_id 只能指同一趟旅行 role=companion 且當時啟用的
   trip_members；DB 複合 FK 保證同旅行，role/is_active 由旅行鎖內業務核對。
   之後停用同行者不撤銷共享權限或既有連結，個人歷史仍按穩定 ID 投影。
-  結束共享以同交易設 ended_at、清空 linked_member_id、取消待處理認領；
-  歷史 trip_member、支出 creator_account_id 與帳務外鍵原封保留。重新加入產新列，
-  並需新認領才把原同行者重新連回帳號。
+  結束共享以同交易設 ended_at、將連結記入 former_linked_member_id、清空
+  linked_member_id 並取消待處理認領。歷史 trip_member、支出 creator_account_id
+  與帳務外鍵原封保留。重新加入產新列；同帳號接受第一份邀請時自動建立的同行者仍啟用且未連結時，
+  接受新邀請的交易直接沿用原同行者 ID。擁有者刪除已無帳務引用的同行者時，
+  DB 複合 FK 只清空歷史欄位 former_linked_member_id，保留原共享關係。
   普通讀取僅使用 ended_at IS NULL 的列，另驗旅行 active。owner 可繞過共享關係
   讀取與管理本旅行，普通共享成員取得 spec 所列讀取及同旅行支出寫入權限。
   整趟 purge 同交易清除共享關係，不能從歷史分享重建旅行。

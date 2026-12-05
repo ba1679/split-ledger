@@ -25,8 +25,12 @@ import { balanceStatus, formatBalanceAmount } from '../settlement/balance-status
 import { Icon } from '../../components/Icon.js';
 import '../sharing/messages.js';
 import { tripReadOptions } from './trip-query.js';
-import { useLedgerEntryState, useUnavailableLedgerCleanup } from './use-ledger-entry-state.js';
-import { TripAccessState } from './TripAccessState.js';
+import {
+  isTripAccessDenied,
+  useLedgerEntryState,
+  useUnavailableLedgerCleanup,
+} from './use-ledger-entry-state.js';
+import { TripAccessDenied, TripAccessState } from './TripAccessState.js';
 import { CompanionClaim } from '../sharing/CompanionClaim.js';
 
 function TripLedgerHeading({ trip }: { trip: Trip }) {
@@ -192,13 +196,26 @@ export function TripLedger() {
     ).values(),
   ];
   const totalCount = expenses.data?.pages.at(-1)?.totalCount ?? 0;
-  useUnavailableLedgerCleanup(tripId, authority.data);
+  const accessLost = useUnavailableLedgerCleanup(
+    tripId,
+    authority.data,
+    [
+      authority.error,
+      trip.error,
+      expenses.error,
+      members.error,
+      settlement.error,
+      totals.error,
+    ].some(isTripAccessDenied),
+  );
   if (authority.isPending || authority.error || authority.data.state !== 'active')
     return (
       <>
         <TripAccessState authority={authority} tripId={tripId!} heading={unavailableHeading} />
       </>
     );
+
+  if (accessLost) return <TripAccessDenied />;
 
   if (trip.isPending || trip.error)
     return (

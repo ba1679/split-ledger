@@ -14,6 +14,7 @@ export interface AnalysisChart {
 export interface ExpenseAnalysis {
   tripId: string;
   ownerMemberId: string;
+  personalMemberId: string | null;
   hasSharedExpenses: boolean;
   currencies: {
     currencyCode: string;

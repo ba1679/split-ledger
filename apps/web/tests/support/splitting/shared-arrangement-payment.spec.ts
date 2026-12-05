@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { callApi } from '../../../../api/tests/support/seed.js';
 import {
   seedApprovedClaim,
@@ -75,4 +76,79 @@ test('a shared member records their own partial payment then settles the balance
       }),
     ]),
   );
+});
+
+test('an open payment form hides its arrangement after the server denies access', async ({
+  page,
+  world,
+}) => {
+  const ledger = await prepareTrip(page, world);
+  const { trip, collaborator, companionId, apiPath, path } = ledger;
+  await writeExpense(world, ledger, { ...ticket, amount: '1000' }, null);
+  const { shareId } = await seedShare(world, trip, collaborator);
+  await seedApprovedClaim(world, trip, shareId, companionId);
+  await login(page, world, '乙');
+  await page.goto(`${path}/settlement`);
+  await page.getByRole('link', { name: '記錄付款', exact: true }).click();
+  const amount = page.getByLabel('實付金額', { exact: true });
+  await expect(amount).toHaveValue('500');
+
+  expect(
+    (
+      await world.api.delete(`${apiPath}/shares/${shareId}`, {
+        headers: {
+          cookie: world.users.get('甲')!.cookie,
+          origin: world.get<string>('webOrigin'),
+          'X-Operation-Id': randomUUID(),
+        },
+      })
+    ).status(),
+  ).toBe(204);
+  await page.getByRole('button', { name: '結清這筆安排', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '找不到這趟旅行' })).toBeVisible();
+  await expect(amount).toHaveCount(0);
+  await expect(page.getByText('JPY 500', { exact: true })).toHaveCount(0);
+});
+
+test('a deleted payee invalidates the payment arrangement while shared ledger access remains', async ({
+  page,
+  world,
+}) => {
+  const ledger = await prepareTrip(page, world);
+  const { trip, collaborator, companionId, apiPath, path } = ledger;
+  const payeeId = randomUUID();
+  expect(
+    (await callApi(world, 'POST', `${apiPath}/members`, { id: payeeId, name: '小明' })).status(),
+  ).toBe(201);
+  const expenseId = await writeExpense(
+    world,
+    { ...ledger, ownerMemberId: payeeId, shareMemberIds: [companionId] },
+    ticket,
+    null,
+  );
+  const { shareId } = await seedShare(world, trip, collaborator);
+  await seedApprovedClaim(world, trip, shareId, companionId);
+  await login(page, world, '乙');
+  await page.goto(`${path}/settlement`);
+  await page.getByRole('link', { name: '記錄付款', exact: true }).click();
+  await expect(page.getByLabel('實付金額', { exact: true })).toHaveValue('600');
+
+  expect(
+    (
+      await world.api.delete(`${apiPath}/expenses/${expenseId}`, {
+        headers: {
+          cookie: world.users.get('甲')!.cookie,
+          origin: world.get<string>('webOrigin'),
+          'X-Operation-Id': randomUUID(),
+          'X-Expected-Expense-Revision': '0',
+        },
+      })
+    ).status(),
+  ).toBe(204);
+  expect((await callApi(world, 'DELETE', `${apiPath}/members/${payeeId}`)).status()).toBe(204);
+  await page.getByRole('button', { name: '結清這筆安排', exact: true }).click();
+  await expect(page.getByText('付款安排已更新，請重新載入後再結清。')).toBeVisible();
+  await page.getByRole('button', { name: '重新載入安排', exact: true }).click();
+  await expect(page).toHaveURL(`${path}/settlement`);
+  await expect(page.getByRole('heading', { name: '誰該付給誰', exact: true })).toBeVisible();
 });

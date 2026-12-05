@@ -79,3 +79,12 @@
 - 6 個共用元件各有有效引用。2,644 個既有節點資料及原有變數均一致，三個根區僅在必要處擴展外框並各新增一組。以同版 CLI 重新匯出 `j4FlQR`、`K4fUl`、`c01mB`、`pqjS7`，新舊 PNG 逐位元組相同。畫布 SHA-256 `35bb0e66545820708eeb82b5422c225c3b1201e668063bcd230dad7c1dac8cce`。 [機械核對](../../ui-baseline/evidence/shared-trip-ledger-backfill-checks.json)
 - 未參與回填的審查者獨立重算產品及畫布指紋、核對 92 組圖檔索引及尺寸、比對舊節點與元件引用，抽查雙語邀請、視窗、同行者連結、付款、刪除和修正後的分析與分類畫面。無阻擋事項。分類選單展開的焦點外框和箭頭方向差異已記到基準文件。
 - 16 GiB 單一 worker。截圖測試與 Pencil 匯出程序已結束，隔離測試 DB 已停止，T225 原測試站繼續保留。
+
+## PR 收尾驗證
+
+- **使用者人工驗收**。2026-12-05（Asia/Taipei）使用者在本機前端 `http://127.0.0.1:5173` 實測 FR-007／FR-011 的重新加入流程，回覆「OK，我手動驗證通過。」確認範圍是接受新邀請後自動連回原同行者，接續既有分攤與欠款。
+- **版本追溯**。人工驗收版為 `010-shared-trip-ledgers` 的 `c03d313` 加工作樹。逐檔比對 `0009_share_companion_history.sql`、`companion-link.ts`、`invitations.ts`、`shares.ts`、`InviteLanding.tsx`、`TripLedger.tsx`，與整合 `origin/main`（`b561d79`）後的 PR worktree 內容一致。這六檔以列出順序串接路徑、NUL、內容、NUL，SHA-256 為 `6e1c0044c7f92f0101d26d7b42084fb37c9cf4fffa24ed05790b20b61ff815e2`。
+- **既有證據**。重新加入復用已連結同行者的帳本畫面。T225 與 T226 的畫面驗收、比對與基準仍對應各自記載的產品版本。本次手動回覆僅記錄自動連回旅程。
+- **整合回歸**。整合 `origin/main`（`b561d79`）後，API BDD 498/498、API 支援 414/414、部署 7/7、單元 39/39。Chromium 與 WebKit 的前端 BDD 選取矩陣分別為 205/205、72/72，涵蓋共享、記帳、權限、分類及相鄰流程。兩瀏覽器各通過 37/37 個前端支援案例與 2/2 個冒煙案例，包含鍵盤焦點、觸控及表單復原。測試註記型別修正後另重跑舊資料遷移 2/2。
+- **工程與複審**。工作區 typecheck、lint、格式檢查、正式 build 與 diff 檢查通過。獨立複審核對 `main` 整合、自動連回、舊資料相容性、權限斷言及 WebKit 真實剪貼簿操作，無阻擋事項。額外執行 `tsc -p tsconfig.tests.json` 仍回報先前的 4 項 Web 測試型別診斷，分布於 fixture 選項、舊資料樣本的 `name` 與兩處 `ImportMeta.glob`。
+- **執行環境**。16 GiB 低記憶體模式，Node 24.22.2、pnpm 11.25.0、PostgreSQL 18.3。各重型測試序列以單一 worker 執行，PR 專用測試資料庫驗證後停止。

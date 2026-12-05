@@ -57,24 +57,24 @@ Then('支出刪除查證呈現 {string}', async ({ world }, result: string) => {
   await expect(page.getByRole('progressbar')).toHaveCount(0);
   const statePath = `/api/trips/${state.tripId}/state`,
     expensePath = `/api/trips/${state.tripId}/expenses/${state.expenseId}`;
+  const operationId = ui.writes[0]?.headers()['x-operation-id'];
+  const receiptPath = `/api/sharing-operations/${operationId}`;
   const initial = state.reads
     .slice(0, act.readStart)
-    .filter((read) => [statePath, expensePath].includes(read.path));
+    .filter((read) => [statePath, receiptPath].includes(read.path));
   expect(initial.length).toBeGreaterThan(0);
   expect(
     initial.every((read) => read.path === statePath && read.blocked),
-    'Unavailable initial state must remain unknown without probing expense404',
+    'Unavailable initial state must remain unknown without reading a receipt',
   ).toBe(true);
-  const probes = (await expenseStateAudit(page)).filter((event) => event.kind === 'expense-start');
-  if (result === '原支出已刪') {
-    expect(probes.length).toBeGreaterThan(0);
-    for (const probe of probes)
-      expect(probe).toMatchObject({
-        tripId: state.tripId,
-        expenseId: state.expenseId,
-        state: 'active',
-      });
-  } else expect(probes).toEqual([]);
+  const events = await expenseStateAudit(page);
+  expect(events.filter((event) => event.kind === 'expense-start')).toEqual([]);
+  const probes = events.filter((event) => event.kind === 'receipt-start');
+  expect(probes).toEqual(
+    result === '原支出已刪'
+      ? [{ kind: 'receipt-start', tripId: state.tripId, operationId, state: 'active' }]
+      : [],
+  );
   for (const read of state.reads.slice(act.readStart)) expect(read.blocked).toBe(false);
   const authoritative = await ownerRead(world, statePath);
   expect(authoritative.status()).toBe(200);

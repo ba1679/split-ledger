@@ -75,10 +75,6 @@
 .simplification-switch[aria-checked='true'] .switch-track::after {
   transform: translateX(20px);
 }
-.simplification-switch:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
 .simplification-switch:disabled {
   opacity: 0.6;
   cursor: wait;

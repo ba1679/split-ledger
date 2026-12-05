@@ -192,7 +192,7 @@ test('an unresolved save keeps its original preferred category when the availabl
       await route.abort('failed');
     } else await route.continue();
   });
-  await page.route('**/api/trips/*/expenses/*', (route) => route.abort('failed'));
+  await page.route('**/api/sharing-operations/*', (route) => route.abort('failed'));
   await openExpenseForm(page, world);
   const combo = page.getByRole('combobox', { name: /分類/ });
 

@@ -91,3 +91,110 @@ for (const unavailable of [false, true]) {
     }
   });
 }
+
+test('loading more shared expenses after removal clears the open ledger', async ({
+  page,
+  world,
+  browserName,
+}) => {
+  const data = await prepareTrip(page, world);
+  await Promise.all(
+    Array.from({ length: 21 }, (_, index) =>
+      writeExpense(world, data, { ...ticket, item: `共享車票 ${index}` }, null),
+    ),
+  );
+  const { shareId } = await seedShare(world, data.trip, data.collaborator);
+  await login(page, world, '乙');
+  await page.goto(data.path);
+  const nextPage = page.getByRole('button', { name: '載入更多', exact: true });
+  await expect(nextPage).toBeVisible();
+  await expect(page.getByRole('link', { name: /共享車票/ })).toHaveCount(20);
+
+  expect(
+    (
+      await world.api.delete(`${data.apiPath}/shares/${shareId}`, {
+        headers: {
+          cookie: world.users.get('甲')!.cookie,
+          origin: world.get<string>('webOrigin'),
+          'X-Operation-Id': randomUUID(),
+        },
+      })
+    ).status(),
+  ).toBe(204);
+  await nextPage.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: '找不到這趟旅行' })).toBeFocused();
+  await expect(page.getByRole('link', { name: /共享車票/ })).toHaveCount(0);
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(page.getByRole('link', { name: '返回旅行清單' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/trips');
+});
+
+test('personal analysis explains missing companion linkage and still shows group spending', async ({
+  page,
+  world,
+}) => {
+  const data = await prepareTrip(page, world);
+  await writeExpense(world, data, ticket, null);
+  await seedShare(world, data.trip, data.collaborator);
+  await login(page, world, '乙');
+  await page.goto(`${data.path}/analysis`);
+
+  await expect(page.getByText('連結同行者後，就能查看個人花費。')).toBeVisible();
+  await expect(page.getByRole('region', { name: '個人花費' }).locator('output')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '團體花費' }).locator('output')).toContainText(
+    '600',
+  );
+});
+
+test('an owner cannot confirm their own lost deletion using another member’s deletion', async ({
+  page,
+  world,
+}) => {
+  const data = await prepareTrip(page, world);
+  const id = await writeExpense(world, data, ticket, null);
+  await seedShare(world, data.trip, data.collaborator);
+  await login(page, world, '甲');
+  const url = `${data.apiPath}/expenses/${id}`;
+  await page.goto(`${data.path}/expenses/${id}`);
+
+  const ownerOperations: string[] = [];
+  const receiptReads: string[] = [];
+  await page.route('**/api/sharing-operations/*', async (route) => {
+    receiptReads.push(new URL(route.request().url()).pathname.split('/').at(-1)!);
+    await route.continue();
+  });
+  await page.route(`**${url}`, async (route) => {
+    if (route.request().method() !== 'DELETE') return route.continue();
+
+    ownerOperations.push(route.request().headers()['x-operation-id']!);
+    const other = await world.api.delete(url, {
+      headers: {
+        cookie: data.collaborator.cookie,
+        origin: world.get<string>('webOrigin'),
+        'X-Operation-Id': randomUUID(),
+        'X-Expected-Expense-Revision': '0',
+      },
+    });
+    expect(other.status()).toBe(204);
+    await route.abort('failed');
+  });
+
+  await page.getByRole('button', { name: '刪除支出', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '確認刪除', exact: true }).click();
+  await expect(dialog.getByText(/刪除結果尚未確認/)).toBeVisible();
+  expect(ownerOperations).toHaveLength(1);
+  const recheck = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === `/api/sharing-operations/${ownerOperations[0]}`,
+  );
+  await dialog.getByRole('button', { name: '重新查證', exact: true }).click();
+  expect((await recheck).status()).toBe(404);
+  await expect(dialog.getByRole('button', { name: '重新查證', exact: true })).toBeEnabled();
+  await expect(dialog.getByText(/刪除結果尚未確認/)).toBeVisible();
+  expect(ownerOperations).toHaveLength(1);
+  expect(receiptReads).toEqual([ownerOperations[0], ownerOperations[0]]);
+  expect((await callApi(world, 'GET', url)).status()).toBe(404);
+});

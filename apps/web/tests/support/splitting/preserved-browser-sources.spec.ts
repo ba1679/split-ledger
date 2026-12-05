@@ -41,6 +41,7 @@ function facts(): BrowserSplittingSnapshot {
         {
           id: 'expense',
           tripId: 'trip',
+          revision: '0',
           item: '代付',
           amount: '1000',
           currencyCode: 'JPY',

@@ -113,3 +113,52 @@ test('selecting an existing companion links immediately and renames the original
   await page.goto(path + '/expenses/' + expense.id);
   await expect(page.getByText('乙 付款', { exact: true })).toBeVisible();
 });
+
+test('accepting a fresh invite opens the same personal ledger without another companion choice', async ({
+  page,
+  world,
+}) => {
+  const trip = await seedTrip(world, '重新加入的旅行');
+  const guest = await seedIdentity(world, '乙');
+  const path = `/trips/${trip.id}`;
+  const base = `/api${path}`;
+  const first = await seedPendingInvitation(world, trip, guest);
+  await login(page, world, '乙');
+  await page.goto('/invite#' + new URLSearchParams({ token: first.token }));
+  await page.getByRole('button', { name: '接受邀請', exact: true }).click();
+  await expect(page).toHaveURL(path);
+  const original = await callApi(world, 'GET', base, undefined, '乙');
+  const { ownerMemberId, access } = await original.json();
+  expect(access.linkedMemberId).toEqual(expect.any(String));
+
+  const expense = await world.api.post(`${base}/expenses`, {
+    headers: {
+      origin: world.get<string>('webOrigin'),
+      cookie: world.users.get('甲')!.cookie,
+      'X-Operation-Id': randomUUID(),
+    },
+    data: {
+      id: randomUUID(),
+      item: '原本的車票',
+      amount: '800',
+      currencyCode: 'JPY',
+      spentOn: '2027-03-11',
+      payerMemberId: ownerMemberId,
+      shareMemberIds: [ownerMemberId, access.linkedMemberId],
+    },
+  });
+  expect(expense.status()).toBe(201);
+  expect(
+    (await callApi(world, 'POST', `${base}/leave`, { operationId: randomUUID() }, '乙')).status(),
+  ).toBe(204);
+
+  const next = await seedPendingInvitation(world, trip, guest);
+  await page.goto('/invite#' + new URLSearchParams({ token: next.token }));
+  await page.getByRole('button', { name: '接受邀請', exact: true }).click();
+  await expect(page).toHaveURL(path);
+  await expect(page.getByRole('region', { name: '個人花費摘要' })).toContainText('400');
+  await expect(page.getByRole('region', { name: '設定分帳身分' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /原本的車票/ })).toBeVisible();
+  const current = await callApi(world, 'GET', base, undefined, '乙');
+  expect(await current.json()).toMatchObject({ access: { linkedMemberId: access.linkedMemberId } });
+});

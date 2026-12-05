@@ -3,8 +3,12 @@ import { registerGoogleCode } from '../google.js';
 import { seedIdentity, SESSION_COOKIE } from '../seed.js';
 import type { Identity, LedgerWorld } from '../world.js';
 
-export async function startGoogleSession(world: LedgerWorld, label: string): Promise<Identity> {
-  const identity = await seedIdentity(world, label);
+export async function startGoogleSession(
+  world: LedgerWorld,
+  label: string,
+  profile?: Pick<Identity, 'name' | 'email'>,
+): Promise<Identity> {
+  const identity = { ...(await seedIdentity(world, label)), ...profile };
   const origin = world.get<string>('webOrigin');
   const client = await request.newContext({ baseURL: world.origin });
   try {

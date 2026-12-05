@@ -68,13 +68,32 @@ When('甲建立該邀請', async ({ page }) => {
   await page.getByRole('button', { name: '建立邀請', exact: true }).click();
 });
 
-Then('頁面顯示待接受與可複製的本次邀請連結', async ({ page, world }) => {
+Then('頁面顯示待接受與可複製的本次邀請連結', async ({ browserName, page, world }) => {
   const { trip, collaborator } = ledger(world);
   await expect(page.getByText('待接受', { exact: true })).toBeVisible();
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  // WebKit cannot grant clipboard permissions in Playwright. Observe its native write
+  // during the click without attempting a separate, untrusted clipboard read.
+  const copied =
+    browserName === 'webkit'
+      ? await page.evaluateHandle(() => {
+          const result = { text: '' };
+          const writeText = navigator.clipboard.writeText.bind(navigator.clipboard);
+          navigator.clipboard.writeText = async (text) => {
+            await writeText(text);
+            result.text = text;
+          };
+
+          return result;
+        })
+      : null;
+  if (!copied) await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: '複製本次連結', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: '已複製邀請連結。' })).toBeVisible();
-  const href = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+  const href = new URL(
+    copied
+      ? await copied.evaluate(({ text }) => text)
+      : await page.evaluate(() => navigator.clipboard.readText()),
+  );
   expect(href.origin).toBe(world.get('webOrigin'));
   expect(href.search).toBe('');
   const token = new URLSearchParams(href.hash.slice(1)).get('token');

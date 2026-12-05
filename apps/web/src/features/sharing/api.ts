@@ -64,7 +64,9 @@ export async function readSharingReceipt(
   resourceId?: string | null,
 ) {
   try {
-    const receipt = await apiRequest<Receipt>(`/api/sharing-operations/${operationId}`);
+    const receipt = await apiRequest<Receipt>(`/api/sharing-operations/${operationId}`, {
+      signal: AbortSignal.timeout(5000),
+    });
     if (
       receipt.operationId === operationId &&
       receipt.kind === kind &&

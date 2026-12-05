@@ -25,6 +25,11 @@ import { QueryState } from '../../components/QueryState.js';
 import { Icon } from '../../components/Icon.js';
 import { formatShareAmount } from '../expenses/ExpenseShares.js';
 import { useSession } from '../auth/session.js';
+import { TripAccessDenied } from '../trips/TripAccessState.js';
+import {
+  isTripAccessDenied,
+  useUnavailableLedgerCleanup,
+} from '../trips/use-ledger-entry-state.js';
 import type {
   SettlementArrangement,
   SettlementRecord,
@@ -182,6 +187,7 @@ export function SettleArrangement() {
   const [search] = useSearchParams();
   const { account } = useSession();
   const [visitId] = useState(() => crypto.randomUUID());
+  const [paymentRejectedTrip, setPaymentRejectedTrip] = useState<string>();
   const base = `/api/trips/${tripId}`;
   const query = useQuery({
     queryKey: [
@@ -204,10 +210,19 @@ export function SettleArrangement() {
       return { trip, members: members.items, settlement, currencies };
     },
     staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    // Recheck shared access while the editor retains its original arrangement.
+    refetchOnWindowFocus: ({ state }) =>
+      state.data?.trip.access?.role === 'collaborator' ? 'always' : false,
+    refetchOnReconnect: ({ state }) =>
+      state.data?.trip.access?.role === 'collaborator' ? 'always' : false,
   });
+  const accessLost = useUnavailableLedgerCleanup(
+    tripId,
+    undefined,
+    (tripId !== undefined && paymentRejectedTrip === tripId) || isTripAccessDenied(query.error),
+  );
 
+  if (accessLost) return <TripAccessDenied />;
   if (!query.data)
     return (
       <QueryState
@@ -228,6 +243,7 @@ export function SettleArrangement() {
       key={`${account!.id}:${tripId}:${key}`}
       initial={query.data}
       arrangementKey={key}
+      onAccessLost={() => setPaymentRejectedTrip(tripId)}
     />
   );
 }
@@ -235,6 +251,7 @@ export function SettleArrangement() {
 function LoadedSettlement({
   initial,
   arrangementKey,
+  onAccessLost,
 }: {
   initial: {
     trip: Trip;
@@ -243,6 +260,7 @@ function LoadedSettlement({
     currencies: CurrencyList;
   };
   arrangementKey: string | null;
+  onAccessLost: () => void;
 }) {
   const { t } = useTranslation();
   // The command must keep the exact arrangement the user opened, even if a later
@@ -268,6 +286,7 @@ function LoadedSettlement({
       members={snapshot.members}
       arrangement={arrangement}
       revision={snapshot.settlement.accountingRevision}
+      onAccessLost={onAccessLost}
       precision={
         snapshot.currencies.items.find((currency) => currency.code === arrangement.currencyCode)
           ?.minorUnit ?? arrangement.amount.minorUnit
@@ -282,12 +301,14 @@ function SettleEditor({
   arrangement,
   revision,
   precision,
+  onAccessLost,
 }: {
   trip: Trip;
   members: TripMember[];
   arrangement: SettlementArrangement;
   revision: string;
   precision: number;
+  onAccessLost: () => void;
 }) {
   const { t } = useTranslation();
   const { account } = useSession();
@@ -355,6 +376,22 @@ function SettleEditor({
     );
   }
 
+  async function recheckSharedAccess() {
+    if (trip.access?.role !== 'collaborator' || !alive.current) return false;
+
+    try {
+      await apiRequest<Trip>(base, { signal: AbortSignal.timeout(5000) });
+    } catch (error) {
+      if (alive.current && isTripAccessDenied(error)) {
+        onAccessLost();
+
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   async function verify(command: SettleArrangementRequest) {
     if (checkingNow.current || !alive.current) return;
     checkingNow.current = true;
@@ -390,6 +427,7 @@ function SettleEditor({
       } catch {
         // Retain the original command and draft when neither result is confirmed.
       }
+      await recheckSharedAccess();
     } finally {
       checkingNow.current = false;
       if (alive.current) setChecking(false);
@@ -436,7 +474,10 @@ function SettleEditor({
       else await verify(command);
     } catch (error) {
       if (!alive.current) return;
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+      if (trip.access?.role === 'collaborator' && isTripAccessDenied(error)) {
+        // A missing payment participant can also produce 404 while the trip is still readable.
+        if (!(await recheckSharedAccess()) && alive.current) setStale(true);
+      } else if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
         if (['ACCOUNTING_REVISION_CONFLICT', 'ARRANGEMENT_NOT_FOUND'].includes(error.code))
           setStale(true);
         else setFailure(error);

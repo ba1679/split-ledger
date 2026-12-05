@@ -104,8 +104,11 @@ export function buildApp(options: AppOptions = {}) {
       .code(500)
       .send({ code: 'INTERNAL_ERROR', message: '暫時無法完成操作，請稍後再試。' });
   });
-  app.addHook('onRequest', async (request) => {
+  app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0]!;
+
+    if (path.startsWith('/api/') && path !== '/api/currencies')
+      reply.header('Cache-Control', 'private, no-store');
 
     if (
       !path.startsWith('/api/') ||

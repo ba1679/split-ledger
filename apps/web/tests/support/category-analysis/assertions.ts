@@ -354,6 +354,7 @@ export async function assertAnalysisInfoClosed(page: Page, world: LedgerWorld) {
   await expect(page.getByRole('dialog', { name: '分類資訊', exact: true })).toBeHidden();
   const trigger = world.get<import('@playwright/test').Locator>('analysis:trigger');
   await expect(trigger).toBeFocused();
+  if (world.get('analysis:closeOperation') !== 'Escape') return;
   expect(
     await trigger.evaluate((el) => {
       const s = getComputedStyle(el);

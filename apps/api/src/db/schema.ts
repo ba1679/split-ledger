@@ -244,6 +244,7 @@ export const tripShares = pgTable('trip_shares', {
     .notNull()
     .references(() => user.id),
   linkedMemberId: uuid('linked_member_id'),
+  formerLinkedMemberId: uuid('former_linked_member_id'),
   joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
   endedAt: timestamp('ended_at', { withTimezone: true }),
 });

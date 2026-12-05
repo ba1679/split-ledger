@@ -6,6 +6,7 @@ import { Input } from '../components/ui/input.js';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { calendarDate, dateOnly, localToday, parseDate, shiftMonth } from './date.js';
+import { focusAfterInteraction } from './focus.js';
 import './date-picker.css';
 
 const chineseWeekdays = ['日', '一', '二', '三', '四', '五', '六'];
@@ -94,7 +95,7 @@ function Calendar({ label, value, anchor, opener, onSelect, onClose }: PickerPro
       document.removeEventListener('scroll', position, true);
       dialog.close();
       document.body.classList.remove('date-picker-open');
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      if (opener?.isConnected) focusAfterInteraction(opener);
     };
   }, [anchor, opener]);
 
@@ -104,15 +105,15 @@ function Calendar({ label, value, anchor, opener, onSelect, onClose }: PickerPro
     positionPicker(dialog, anchor.current!);
     const target = focusTarget.current;
 
-    dialog
-      .querySelector<HTMLButtonElement>(
+    focusAfterInteraction(
+      dialog.querySelector<HTMLButtonElement>(
         target === 'day'
           ? '[data-day][tabindex="0"]'
           : target === 'month'
             ? '[data-month][tabindex="0"]'
             : `[data-focus="${target}"]`,
-      )
-      ?.focus({ preventScroll: true });
+      ),
+    );
   }, [anchor, focused, visible, mode, monthFocus]);
 
   function commit(date: Date) {

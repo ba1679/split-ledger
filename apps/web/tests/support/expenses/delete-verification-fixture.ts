@@ -153,12 +153,18 @@ export async function arrangeExpenseDeleteVerification(
   const verify = async (route: Route) => {
     const request = route.request(),
       actual = new URL(request.url()).pathname;
+    const deletion = managementUI(world).writes.find(
+      (write) => write.method() === 'DELETE' && new URL(write.url()).pathname === path,
+    );
+    const operationId = deletion?.headers()['x-operation-id'];
     if (
       request.method() !== 'GET' ||
-      !managementUI(world).writes.some(
-        (write) => write.method() === 'DELETE' && new URL(write.url()).pathname === path,
-      ) ||
-      !(actual === base || actual.startsWith(`${base}/`))
+      !operationId ||
+      !(
+        actual === base ||
+        actual.startsWith(`${base}/`) ||
+        actual === `/api/sharing-operations/${operationId}`
+      )
     ) {
       await route.fallback();
 

@@ -28,6 +28,7 @@ function flight(): BrowserSplittingSnapshot {
         {
           id: 'flight',
           tripId: 'trip',
+          revision: '0',
           item: '機票',
           amount: '8000.00',
           currencyCode: 'TWD',

@@ -26,6 +26,7 @@ function snapshots(): [BrowserSplittingSnapshot, BrowserSplittingSnapshot] {
           id: 'lunch',
           item: '午餐',
           tripId: 'trip',
+          revision: '0',
           amount: '300',
           currencyCode: 'JPY',
           minorUnit: 0,

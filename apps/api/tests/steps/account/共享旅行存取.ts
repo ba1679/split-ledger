@@ -588,6 +588,12 @@ When('乙嘗試日本旅行的擁有者操作{string}', async ({ world }, operat
   const { method, suffix, data } = commands[operation]!;
   const origin = world.get<string>('webOrigin');
   world.set('sharing:owner-operation-before', await snapshotAccessSources(world));
+  world.set(
+    'sharing:owner-operation-denial',
+    operation === '結清'
+      ? { status: 403, code: 'SETTLEMENT_PAYER_REQUIRED' }
+      : { status: 404, code: 'NOT_FOUND' },
+  );
 
   world.response = await world.api.fetch(root + suffix, {
     method,
@@ -601,9 +607,10 @@ When('乙嘗試日本旅行的擁有者操作{string}', async ({ world }, operat
 });
 
 Then('擁有者操作被拒且相關設定或帳務未變更', async ({ world }) => {
-  status(world, 404);
+  const expected = world.get<{ status: number; code: string }>('sharing:owner-operation-denial');
+  status(world, expected.status);
   const denied = await body<{ code: string; message: string }>(world);
-  expect(denied).toEqual({ code: 'NOT_FOUND', message: expect.any(String) });
+  expect(denied).toEqual({ code: expected.code, message: expect.any(String) });
 
   const japan = world.get<SharedLedgerRecords>('sharing:日本旅行');
   const protectedValues = [

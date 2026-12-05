@@ -26,6 +26,7 @@ export interface LostExpenseCorrectionState {
   readonly ids: StableCommandIds;
   readonly mutations: { method: string; path: string; body: Record<string, unknown> }[];
   readonly lookups: string[];
+  operationId?: string;
   readonly blockedProjectionReads: string[];
   verificationAvailable: boolean;
   authoritativeAfter?: BrowserSplittingSnapshot;
@@ -109,14 +110,16 @@ export async function arrangeLostExpenseCorrection(page: Page, world: LedgerWorl
     `/api/trips/${tripId}/totals`,
   ]);
   const handleVerification = async (route: Route): Promise<void> => {
-    state.lookups.push(expense.id);
-    state.ids.lookupIds.push(expense.id);
+    const operationId = new URL(route.request().url()).pathname.split('/').at(-1)!;
+    state.lookups.push(operationId);
+    state.ids.lookupIds.push(operationId);
     if (state.verificationAvailable) await route.continue();
     else await route.abort('failed');
   };
   const handleMutation = async (route: Route): Promise<void> => {
     const request = route.request();
     state.mutations.push({ method: request.method(), path, body: request.postDataJSON() });
+    state.operationId = request.headers()['x-operation-id'];
     state.ids.mutationIds.push(expense.id);
     // Fail rather than forwarding a second mutation. The real first write is never faked.
     if (state.mutations.length !== 1) {
@@ -157,8 +160,6 @@ export async function arrangeLostExpenseCorrection(page: Page, world: LedgerWorl
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
     if (pathname === path && request.method() === 'PATCH') return handleMutation(route);
-    if (pathname === path && request.method() === 'GET' && state.mutations.length > 0)
-      return handleVerification(route);
     if (
       request.method() === 'GET' &&
       projectionPaths.has(pathname) &&
@@ -173,6 +174,7 @@ export async function arrangeLostExpenseCorrection(page: Page, world: LedgerWorl
     return route.continue();
   };
   const pattern = `**/api/trips/${tripId}/**`;
+  const receipts = '**/api/sharing-operations/*';
   state.interceptor = {
     ids: state.ids,
     handleMutation,
@@ -180,10 +182,12 @@ export async function arrangeLostExpenseCorrection(page: Page, world: LedgerWorl
     restore: async () => {
       state.verificationAvailable = true;
       await page.unroute(pattern, handler);
+      await page.unroute(receipts, handleVerification);
     },
   };
   world.set(lostExpenseCorrectionKey, state);
   await page.route(pattern, handler);
+  await page.route(receipts, handleVerification);
   await expect(amountInput(page)).toHaveValue('200');
   expect(state.mutations).toEqual([]);
   expect(await readBrowserSplittingSnapshot(world)).toEqual(before);

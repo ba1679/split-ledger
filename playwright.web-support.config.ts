@@ -5,6 +5,7 @@ export default defineConfig({
   testMatch: [
     'date-picker.spec.ts',
     'expense-form.spec.ts',
+    'focus-behavior.spec.ts',
     'save-outcomes.spec.ts',
     'categories.spec.ts',
     '**/splitting/**/*.spec.ts',

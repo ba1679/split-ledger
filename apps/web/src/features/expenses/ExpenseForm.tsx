@@ -35,9 +35,6 @@ import {
   OfflineWrite,
   UnconfirmedWrite,
   unconfirmedMessageKey,
-  verifiedDelete,
-  verifiedSave,
-  type SaveIntent,
   type WriteIntent,
 } from './save-outcome.js';
 import { TripOperationCheck } from '../trips/TripOperationCheck.js';
@@ -427,17 +424,22 @@ function ExpenseEditor({
   }
 
   async function confirmWrite(intent: WriteIntent) {
-    if (intent.receipt) {
-      const { operationId, kind } = intent.receipt;
-
-      return Boolean(
-        await readSharingReceipt(operationId, kind, intent.kind === 'delete' ? null : intent.id),
-      );
+    if (intent.kind === 'delete' && !collaborator) {
+      try {
+        const current = await readTripState();
+        if (current.state !== 'active') return false;
+      } catch {
+        return false;
+      }
     }
 
-    return intent.kind === 'save'
-      ? Boolean(await verifiedSave(intent))
-      : verifiedDelete(intent, readTripState);
+    return Boolean(
+      await readSharingReceipt(
+        intent.operationId,
+        intent.operationKind,
+        intent.kind === 'delete' ? null : intent.id,
+      ),
+    );
   }
 
   async function reloadLatest() {
@@ -480,22 +482,11 @@ function ExpenseEditor({
       if (!navigator.onLine) throw new OfflineWrite('save');
 
       const operationId = crypto.randomUUID();
-      const receipt = collaborator
-        ? { operationId, kind: expense ? 'update_expense' : 'create_expense' }
-        : undefined;
-      const intent: SaveIntent = {
+      const intent: WriteIntent = {
         kind: 'save',
-        receipt,
+        operationId,
+        operationKind: expense ? 'update_expense' : 'create_expense',
         id,
-        tripId,
-        item: item.trim(),
-        spentOn,
-        currencyCode: currency,
-        minorUnit: precision!,
-        amountMinor: parseMoney(amount, precision!).toString(),
-        categoryId: category || null,
-        payerMemberId: payerMemberId!,
-        shareMemberIds: [...shareMemberIds],
       };
       const payload = {
         item: item.trim(),
@@ -597,8 +588,11 @@ function ExpenseEditor({
       } catch (error) {
         if (definitelyRejected(error)) throw error;
         // An unavailable response does not justify a second DELETE.
-        const receipt = collaborator ? { operationId, kind: 'delete_expense' } : undefined;
-        const intent = { kind: 'delete' as const, id, tripId, receipt };
+        const intent: WriteIntent = {
+          kind: 'delete',
+          operationId,
+          operationKind: 'delete_expense',
+        };
 
         if (await confirmWrite(intent)) return;
 
@@ -609,7 +603,6 @@ function ExpenseEditor({
     onError: (error) => {
       showWriteError(error);
       if (error instanceof UnconfirmedWrite) setUnconfirmed(error.intent);
-      if (error instanceof UnavailableTrip) setUnconfirmed({ kind: 'delete', id, tripId });
     },
     onSettled: () => {
       writing.current = false;

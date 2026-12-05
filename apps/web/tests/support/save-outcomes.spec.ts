@@ -25,9 +25,10 @@ test('404 and unavailable verification retain the original POST UUID until an ex
   await prepareDraft(page, world);
   let lookupStatus = 404;
   const ids: string[] = [],
+    operationIds: string[] = [],
     lookups: string[] = [];
 
-  await page.route('**/api/trips/*/expenses/*', async (route) => {
+  await page.route('**/api/sharing-operations/*', async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
 
     lookups.push(new URL(route.request().url()).pathname.split('/').at(-1)!);
@@ -46,6 +47,7 @@ test('404 and unavailable verification retain the original POST UUID until an ex
     if (route.request().method() !== 'POST') return route.continue();
 
     ids.push((route.request().postDataJSON() as { id: string }).id);
+    operationIds.push(route.request().headers()['x-operation-id']!);
     expect((await route.fetch()).status()).toBe(201);
 
     return route.abort('failed');
@@ -66,7 +68,8 @@ test('404 and unavailable verification retain the original POST UUID until an ex
   await page.getByRole('button', { name: '重新查證', exact: true }).click();
   await expect(page.getByRole('heading', { name: '日本旅行', exact: true })).toBeVisible();
   expect(ids).toHaveLength(1);
-  expect(lookups).toEqual([ids[0], ids[0], ids[0]]);
+  expect(operationIds).toHaveLength(1);
+  expect(lookups).toEqual(Array(3).fill(operationIds[0]));
   expect(
     (
       await world.db.query('SELECT id,amount_minor::text FROM expenses WHERE owner_id=$1', [
@@ -85,7 +88,7 @@ test('explicit 400, 403 and 409 rejections keep an editable draft without probin
     probes = 0;
   const ids: string[] = [];
 
-  await page.route('**/api/trips/*/expenses/*', async (route) => {
+  await page.route('**/api/sharing-operations/*', async (route) => {
     if (route.request().method() === 'GET') probes++;
 
     return route.continue();
@@ -142,24 +145,23 @@ for (const method of ['PATCH', 'DELETE'] as const) {
     await expect(page.getByLabel('支出項目', { exact: true })).toHaveValue('原午餐');
     if (method === 'PATCH') await page.getByLabel('支出項目', { exact: true }).fill('已改名的午餐');
 
-    let available = false,
-      mutations = 0;
+    let available = false;
+    const operations: string[] = [];
     const lookups: string[] = [];
 
-    await page.route(`**/api/trips/${expense.trip_id}/expenses/${expense.id}`, async (route) => {
-      if (route.request().method() === 'GET') {
-        lookups.push(new URL(route.request().url()).pathname);
-        if (available) return route.continue();
+    await page.route('**/api/sharing-operations/*', async (route) => {
+      lookups.push(new URL(route.request().url()).pathname.split('/').at(-1)!);
+      if (available) return route.continue();
 
-        return route.fulfill({
-          status: 503,
-          contentType: 'application/json',
-          body: JSON.stringify({ code: 'INTERNAL_ERROR', message: '暫不可查證' }),
-        });
-      }
+      return route.fulfill({
+        status: 503,
+        json: { code: 'INTERNAL_ERROR', message: '暫不可查證' },
+      });
+    });
+    await page.route(`**/api/trips/${expense.trip_id}/expenses/${expense.id}`, async (route) => {
       if (route.request().method() !== method) return route.continue();
 
-      mutations++;
+      operations.push(route.request().headers()['x-operation-id']!);
       expect((await route.fetch()).status()).toBe(method === 'PATCH' ? 200 : 204);
 
       return route.abort('failed');
@@ -182,10 +184,51 @@ for (const method of ['PATCH', 'DELETE'] as const) {
     available = true;
     await context.getByRole('button', { name: '重新查證', exact: true }).click();
     await expect(page.getByRole('heading', { name: '日本旅行', exact: true })).toBeVisible();
-    expect(mutations).toBe(1);
-    expect(lookups.length).toBeGreaterThanOrEqual(2);
+    expect(operations).toHaveLength(1);
+    expect(lookups).toEqual([operations[0], operations[0]]);
     const rows = (await world.db.query('SELECT item FROM expenses WHERE id=$1', [expense.id])).rows;
 
     expect(rows).toEqual(method === 'PATCH' ? [{ item: '已改名的午餐' }] : []);
   });
 }
+
+test('a hanging receipt times out and keeps the original operation available for recheck', async ({
+  page,
+  world,
+}) => {
+  await prepareDraft(page, world);
+  const operations: string[] = [];
+  const lookups: string[] = [];
+  let release = () => {};
+  const unavailable = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/trips/*/expenses', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+
+    operations.push(route.request().headers()['x-operation-id']!);
+    expect((await route.fetch()).status()).toBe(201);
+    await route.abort('failed');
+  });
+  await page.route('**/api/sharing-operations/*', async (route) => {
+    lookups.push(new URL(route.request().url()).pathname.split('/').at(-1)!);
+    if (lookups.length === 1) {
+      await unavailable;
+      await route.abort().catch(() => {});
+
+      return;
+    }
+
+    await route.continue();
+  });
+  try {
+    await page.getByRole('button', { name: '儲存支出', exact: true }).click();
+    await expect(page.getByText(/保存結果尚未確認/)).toBeVisible({ timeout: 7500 });
+  } finally {
+    release();
+  }
+  await page.getByRole('button', { name: '重新查證', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '日本旅行', exact: true })).toBeVisible();
+  expect(operations).toHaveLength(1);
+  expect(lookups).toEqual([operations[0], operations[0]]);
+});

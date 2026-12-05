@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { Type } from '@sinclair/typebox';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
@@ -29,7 +29,11 @@ async function endShare(
   const now = new Date();
   const [ended] = await tx
     .update(tripShares)
-    .set({ endedAt: now, linkedMemberId: null })
+    .set({
+      endedAt: now,
+      formerLinkedMemberId: sql`${tripShares.linkedMemberId}`,
+      linkedMemberId: null,
+    })
     .where(
       and(
         eq(tripShares.id, scope.id),
