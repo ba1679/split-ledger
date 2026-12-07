@@ -1,3 +1,4 @@
+import { selectPayerOnly } from './expense-members.js';
 import type { Page } from '@playwright/test';
 import { expect, type LedgerWorld } from './fixtures.js';
 import { login, openTrip, openExpenseForm } from './browser.js';
@@ -177,6 +178,7 @@ export async function draft(
   await openExpenseForm(page, world);
   await itemInput(page).fill(item);
   await chooseCurrency(page, currency);
+  await selectPayerOnly(page);
   await amountInput(page).fill(amount);
   world.set(state('draft'), { item, amount, currency });
   world.set(state('posts'), []);

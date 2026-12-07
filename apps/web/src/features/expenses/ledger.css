@@ -232,3 +232,129 @@ fieldset {
   align-items: center;
   gap: 8px;
 }
+
+.expense-mobile-split {
+  margin-bottom: 12px;
+}
+.expense-split-summary {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.expense-split-summary button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 47px;
+  padding: 8px 11px;
+  text-align: start;
+  font-size: 14px;
+}
+.expense-split-summary button + button {
+  border-top: 1px solid var(--line);
+}
+.expense-split-summary button span {
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.expense-split-summary button .icon {
+  color: var(--green);
+  width: 15px;
+  height: 15px;
+}
+.expense-quick-splits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.member-picker .expense-quick-splits {
+  margin-bottom: 16px;
+}
+.expense-mobile-split .expense-quick-splits {
+  margin-top: 8px;
+}
+.expense-quick-splits button {
+  background: var(--panel);
+  min-width: 126px;
+  min-height: 44px;
+}
+.expense-quick-splits button[aria-pressed='true'] {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--soft);
+}
+.share-preview.expense-mobile-split-preview {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding: 10px 12px;
+  margin: 8px 0 0;
+  min-height: 44px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+.expense-mobile-split-preview > span:last-child,
+.expense-mobile-split-preview output {
+  font-size: 16px;
+}
+
+.form-dialog.expense-member-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: min(80dvh, 100%);
+  margin: 0;
+  padding: 20px 20px max(32px, env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+}
+.expense-member-sheet h2 {
+  margin-bottom: 8px;
+  font-size: 22px;
+}
+.expense-sheet-members {
+  display: grid;
+  gap: 6px;
+  padding: 4px;
+  margin: -4px;
+  min-height: 0;
+  overflow: auto;
+}
+.expense-sheet-members .member-choice {
+  min-height: 44px;
+  padding: 8px 10px;
+}
+.expense-sheet-actions {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10px;
+}
+.expense-sheet-actions button {
+  min-height: 46px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .expense-member-sheet[open] {
+    animation: expense-sheet-enter 160ms ease-out;
+  }
+}
+@keyframes expense-sheet-enter {
+  from {
+    transform: translateY(24px);
+    opacity: 0.85;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

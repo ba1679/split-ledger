@@ -1,3 +1,4 @@
+import { chooseExpensePayer, chooseExpenseShares } from '../../support/expense-members.js';
 import type { Response } from '@playwright/test';
 import type { ExactAmount } from '@split-ledger/shared';
 import { seedShare } from '../../../../api/tests/support/sharing/share-fixture.js';
@@ -43,22 +44,9 @@ Given('未連結同行者的乙已在日本旅行新增表單填好未分類車�
   await amountInput(page).fill(ticket.amount);
   await dateInput(page).fill('2027/03/11');
   await dateInput(page).press('Tab');
-  const payer = page.getByRole('radio', { name: '甲', exact: true });
-  if (hasTouch) {
-    const alternate = page.getByRole('radio', { name: '小美', exact: true });
-    await alternate.tap();
-    await expect(alternate).toBeChecked();
-  }
-  const shares = ['甲', '小美'].map((name) => page.getByRole('checkbox', { name, exact: true }));
-  for (const control of [payer, ...shares]) {
-    await expect(control).toBeVisible();
-    if (hasTouch) {
-      if (!(await control.isChecked())) await control.tap();
-    } else {
-      await control.check();
-    }
-    await expect(control).toBeChecked();
-  }
+  if (hasTouch) await chooseExpensePayer(page, '小美', true);
+  await chooseExpensePayer(page, '甲', hasTouch);
+  await chooseExpenseShares(page, ['甲', '小美'], ['甲', '小美'], hasTouch);
   await page.getByRole('combobox', { name: /^分類(?:選填)?$/ }).fill('');
   await page.getByRole('option', { name: '未分類', exact: true }).click();
   expect(await snapshotSplittingSources(world, ledger.trip.id)).toEqual(before);

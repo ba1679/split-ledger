@@ -1,0 +1,114 @@
+{
+  "role": "owner",
+  "route": "/trips/:tripId/expenses/new",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "nav": [
+    {
+      "tag": "ASIDE",
+      "name": "sidebar",
+      "text": "t.\n旅帳\n我的旅行\n旅行總覽\n同行者\n分帳結算\n\n小旅人 的旅行帳本",
+      "x": 0,
+      "y": 0,
+      "width": 228,
+      "height": 900,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "A",
+      "name": "brand",
+      "text": "t.\n旅帳",
+      "x": 28,
+      "y": 36,
+      "width": 171,
+      "height": 44,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "A",
+      "name": "",
+      "text": "我的旅行",
+      "x": 28,
+      "y": 145,
+      "width": 171,
+      "height": 50,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "A",
+      "name": "",
+      "text": "旅行總覽",
+      "x": 61,
+      "y": 199,
+      "width": 138,
+      "height": 44,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "A",
+      "name": "",
+      "text": "同行者",
+      "x": 61,
+      "y": 247,
+      "width": 138,
+      "height": 44,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "A",
+      "name": "",
+      "text": "分帳結算",
+      "x": 61,
+      "y": 295,
+      "width": 138,
+      "height": 44,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "FOOTER",
+      "name": null,
+      "text": "小旅人 的旅行帳本",
+      "x": 28,
+      "y": 843.203125,
+      "width": 171,
+      "height": 20.796875,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    }
+  ],
+  "main": [
+    {
+      "tag": "FORM",
+      "name": "form-panel expense-form",
+      "text": "支出項目\n支出金額\n\nJPY 使用整數金額\n\n幣別\n支出日期\n以 YYYY/MM/DD 輸入日期，或按向下鍵開啟日曆。\n分類選填\n誰付款？\n小旅人\n小安\n誰一起平均分攤？\n小旅人\n小安\n\n付款人可以不參與分攤。\n\n每人分攤\n\n小旅人、小安\n\nJPY 1000\n取消\n儲存支出",
+      "x": 284,
+      "y": -39.609375,
+      "width": 1100,
+      "height": 860.09375,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "DIV",
+      "name": "expense-sharing",
+      "text": "誰付款？\n小旅人\n小安\n誰一起平均分攤？\n小旅人\n小安\n\n付款人可以不參與分攤。\n\n每人分攤\n\n小旅人、小安\n\nJPY 1000",
+      "x": 284,
+      "y": 321.34375,
+      "width": 1100,
+      "height": 388.75,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "DIV",
+      "name": "form-actions",
+      "text": "取消\n儲存支出",
+      "x": 284,
+      "y": 750.09375,
+      "width": 1100,
+      "height": 70.390625,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    }
+  ],
+  "scroll": 274,
+  "browser": "156.0.8078.4"
+}

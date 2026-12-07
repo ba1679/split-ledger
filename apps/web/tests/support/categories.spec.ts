@@ -1,3 +1,4 @@
+import { selectPayerOnly } from './expense-members.js';
 import { test, expect } from './fixtures.js';
 import { login, openExpenseForm } from './browser.js';
 import { seedCategory, seedExpense, callApi } from '../../../api/tests/support/seed.js';
@@ -119,6 +120,7 @@ test('unavailable localStorage still permits selecting and saving a real categor
   await openExpenseForm(page, world);
   await page.getByLabel('支出項目', { exact: true }).fill('車票');
   await page.getByLabel('支出金額', { exact: true }).fill('1200');
+  await selectPayerOnly(page);
   await page.getByRole('combobox', { name: /分類/ }).click();
   await page.getByRole('option', { name: '交通', exact: true }).click();
   await page.getByRole('button', { name: '儲存支出', exact: true }).click();
@@ -158,6 +160,7 @@ test('a stored preference must finish authoritative category validation before s
   await expect(page.getByRole('combobox', { name: '幣別', exact: true })).toBeEnabled();
   await page.getByLabel('支出項目', { exact: true }).fill('公車');
   await page.getByLabel('支出金額', { exact: true }).fill('1200');
+  await selectPayerOnly(page);
   const save = page.getByRole('button', { name: '儲存支出', exact: true });
 
   await expect(save).toBeDisabled();
@@ -199,6 +202,7 @@ test('an unresolved save keeps its original preferred category when the availabl
   await expect(combo).toHaveValue('交通');
   await page.getByLabel('支出項目', { exact: true }).fill('車票');
   await page.getByLabel('支出金額', { exact: true }).fill('1200');
+  await selectPayerOnly(page);
   await page.getByRole('button', { name: '儲存支出', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: '保存結果尚未確認' })).toBeVisible();
   expect((await callApi(world, 'DELETE', `/api/categories/${transport.id}`)).status()).toBe(204);

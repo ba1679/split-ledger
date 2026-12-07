@@ -1,3 +1,4 @@
+import { selectPayerOnly } from '../expense-members.js';
 import { test, expect } from '../fixtures.js';
 import { seedTrip } from '../../../../api/tests/support/seed.js';
 import { runIsolatedStep } from '../../../../api/tests/support/splitting/harness.js';
@@ -55,6 +56,7 @@ test('T145: the actual product create payload must carry payer and shares', asyn
   const form = new SharedExpenseForm(page);
   await form.open(trip.id);
   await form.fillSnack();
+  await selectPayerOnly(page);
   const observed = await observeSingleExpenseSubmission(page, trip.id);
   expect(observed.request, 'A valid filled expense must submit once').not.toBeNull();
   expect(observed.request!.postDataJSON()).toHaveProperty('payerMemberId');

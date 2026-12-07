@@ -1,3 +1,4 @@
+import { selectPayerOnly } from './expense-members.js';
 import { mkdir } from 'node:fs/promises';
 import { test, expect } from './fixtures.js';
 import { login, openExpenseForm } from './browser.js';
@@ -98,6 +99,7 @@ test('mobile currency selection rejects a whole invalid paste and permits exact 
   await expect(amount).toHaveValue('12');
   await page.getByRole('button', { name: '展開分類選單', exact: true }).tap();
   await page.getByRole('option', { name: '未分類', exact: true }).tap();
+  await selectPayerOnly(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   const directory = new URL('../../../../.cache/ui-validation/', import.meta.url);
 

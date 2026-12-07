@@ -1,3 +1,4 @@
+import { chooseExpensePayer, chooseExpenseShares } from '../expense-members.js';
 import { expect, type Page } from '@playwright/test';
 import type { LedgerWorld } from '../../../../api/tests/support/world.js';
 import {
@@ -64,26 +65,11 @@ export class SharedExpenseForm {
   }
 
   async choosePayer(name: string): Promise<void> {
-    const payer = this.page.getByRole('radio', { name, exact: true });
-    await expect(payer, 'Shared expense form must expose an accessible payer choice').toBeVisible();
-    await payer.check();
-    await expect(payer).toBeChecked();
-    await expect(
-      this.page.getByRole('radio').filter({ visible: true }).and(this.page.locator(':checked')),
-    ).toHaveCount(1);
+    await chooseExpensePayer(this.page, name);
   }
 
   async chooseShares(names: readonly string[]): Promise<void> {
-    for (const name of expenseDraftMemberNames) {
-      const choice = this.page.getByRole('checkbox', { name, exact: true });
-      await expect(
-        choice,
-        'Shared expense form must expose accessible sharing choices',
-      ).toBeVisible();
-      await choice.setChecked(names.includes(name));
-      if (names.includes(name)) await expect(choice).toBeChecked();
-      else await expect(choice).not.toBeChecked();
-    }
+    await chooseExpenseShares(this.page, names, expenseDraftMemberNames);
   }
 }
 
