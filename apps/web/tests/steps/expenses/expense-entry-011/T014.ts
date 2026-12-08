@@ -1,8 +1,10 @@
-import { amountInput } from '../../../support/expense-helpers.js';
+import { fillEntryAmount, readEntryAmount } from '../../../support/expense-entry-011/form.js';
 import { When } from '../../../support/fixtures.js';
 
 When('使用者將新增支出的金額改為{string}', async ({ page, world }, amount: string) => {
-  const field = amountInput(page);
-  await field.fill(amount === '空白' ? '' : amount);
-  world.set('expense-entry:amountChange', { requested: amount, visible: await field.inputValue() });
+  await fillEntryAmount(page, amount);
+  world.set('expense-entry:amountChange', {
+    requested: amount,
+    visible: await readEntryAmount(page),
+  });
 });

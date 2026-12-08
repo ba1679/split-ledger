@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button.js';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { parseMoney } from '@split-ledger/shared';
+import { addExpenseAmounts, parseMoney } from '@split-ledger/shared';
 import { expenseDraftKey, type RetainedExpenseDraft } from './expense-draft.js';
 import { previewSplit, type SplitMode } from './expense-split.js';
 import {
@@ -35,6 +35,7 @@ import { focusAfterInteraction } from '../../components/focus.js';
 import { ExpenseMemberSheet, type MemberSheetKind } from './ExpenseMemberSheet.js';
 import { useSession } from '../auth/session.js';
 import { displayAmount } from './money.js';
+import { ExpenseCalculator } from './ExpenseCalculator.js';
 import { ExpenseShares } from './ExpenseShares.js';
 import {
   definitelyRejected,
@@ -168,9 +169,14 @@ function ExpenseEditor({
   const tripId = trip.id;
   const mobileForm = useMobileExpenseForm();
   const mobileSplit = !expense && mobileForm;
+  const [calculation, setCalculation] = useState<string | null>(null);
+  const amountTrigger = useRef<HTMLButtonElement>(null);
   const [memberSheet, setMemberSheet] = useState<MemberSheetKind | null>(null);
   useEffect(() => {
-    if (!mobileSplit) setMemberSheet(null);
+    if (!mobileSplit) {
+      setMemberSheet(null);
+      setCalculation(null);
+    }
   }, [mobileSplit]);
   const collaborator = trip.access?.role === 'collaborator';
   const unlinked = collaborator && !trip.access.linkedMemberId;
@@ -333,6 +339,26 @@ function ExpenseEditor({
       ),
   });
 
+  const recent = useQuery({
+    enabled: !expense,
+    queryKey: ['account', account!.id, 'recent-expense-options', tripId],
+    queryFn: ({ signal }) =>
+      apiRequest<{
+        items: { item: string; category: { id: string; name: string } | null }[];
+        currencies: string[];
+      }>(`/api/trips/${tripId}/recent-expense-options`, { signal }),
+  });
+
+  function selectRecentItem(event: React.MouseEvent<HTMLButtonElement>) {
+    const option = recent.data?.items[Number(event.currentTarget.value)];
+    if (!option) return;
+
+    setItem(option.item);
+    const available = categories.data?.items.some(({ id }) => id === option.category?.id);
+    setCategory(available ? option.category!.id : '');
+    setErrors((previous) => ({ ...previous, item: undefined }));
+  }
+
   const category =
     categoryChoice ??
     (categories.data?.items.some((option) => option.id === preferredCategory)
@@ -388,12 +414,39 @@ function ExpenseEditor({
       : currencies.data?.items.find((option) => option.code === currency)?.minorUnit;
   const digits = currency === 'TWD' ? 0 : precision;
 
+  function total(expression: string) {
+    try {
+      return precision === undefined ? null : addExpenseAmounts(expression, precision, currency);
+    } catch {
+      return null;
+    }
+  }
+
+  const desktopTotal = !expense && amount.includes('+') ? total(amount) : null;
+  const confirmedAmount = desktopTotal ?? amount;
+  const provisionalTotal = calculation === null ? null : total(calculation);
+  const previewAmount = calculation === null ? confirmedAmount : (provisionalTotal ?? '');
   const splitPreview = validShares
-    ? previewSplit(amount, currency, precision, shareMemberIds.length, Boolean(expense))
+    ? previewSplit(previewAmount, currency, precision, shareMemberIds.length, Boolean(expense))
     : null;
   const previewValue = splitPreview?.approximate
     ? t('expenses.approximateShare', splitPreview)
     : splitPreview?.value;
+  useEffect(() => {
+    if (calculation === null) return;
+    const frame = requestAnimationFrame(() => {
+      const keypad = document.querySelector<HTMLDialogElement>('.expense-calculator[open]');
+      const trigger = amountTrigger.current;
+      if (!keypad || !trigger) return;
+
+      const overlap =
+        trigger.getBoundingClientRect().bottom + 8 - keypad.getBoundingClientRect().top;
+      if (overlap > 0) window.scrollBy({ top: overlap, behavior: 'instant' });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [calculation, previewValue]);
+
   const shareNames = members.data?.items
     .filter((member) => shareMemberIds.includes(member.id))
     .map((member) => member.displayName ?? member.name)
@@ -464,7 +517,51 @@ function ExpenseEditor({
     />
   );
 
+  function openCalculator(event: React.MouseEvent<HTMLButtonElement>) {
+    event.currentTarget.focus();
+    setCalculation(confirmedAmount);
+  }
+
+  function closeCalculator() {
+    setCalculation(null);
+  }
+
+  function completeCalculation(value: string) {
+    setAmount(value);
+    setErrors((previous) => ({ ...previous, amount: undefined }));
+    closeCalculator();
+  }
+
+  function amountChanged(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.value;
+    if (accepted(next) || removesCharacters(next)) {
+      setAmount(next);
+      setErrors((previous) => ({
+        ...previous,
+        amount: accepted(next) ? undefined : 'expenses.amountNewCurrency',
+      }));
+    } else {
+      setErrors((previous) => ({ ...previous, amount: 'expenses.amountPositive' }));
+    }
+  }
+
+  function amountPasted(event: React.ClipboardEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const next =
+      amount.slice(0, input.selectionStart ?? 0) +
+      event.clipboardData.getData('text') +
+      amount.slice(input.selectionEnd ?? amount.length);
+    if (!accepted(next)) {
+      event.preventDefault();
+      setErrors((previous) => ({ ...previous, amount: 'expenses.pastedAmountInvalid' }));
+    }
+  }
+
   function accepted(value: string) {
+    if (!expense && value.includes('+')) {
+      return value.length <= 256 && /^[0-9.+ ]+$/.test(value);
+    }
+
     return (
       value.length <= 25 &&
       (digits === undefined || digits === 0
@@ -514,6 +611,7 @@ function ExpenseEditor({
         'expenses',
         'expense-analysis',
         'expense-category-options',
+        'recent-expense-options',
         'totals',
         'categories',
         'settlement',
@@ -608,7 +706,7 @@ function ExpenseEditor({
         item: item.trim(),
         spentOn,
         categoryId: category || null,
-        ...(!expense || amount !== expense.amount ? { amount } : {}),
+        ...(!expense || amount !== expense.amount ? { amount: confirmedAmount } : {}),
         ...(!expense || currency !== expense.currencyCode ? { currencyCode: currency } : {}),
         ...(!expense ? { id } : {}),
         ...(!expense || payerMemberId !== expense.payerMemberId ? { payerMemberId } : {}),
@@ -808,7 +906,7 @@ function ExpenseEditor({
     try {
       if (precision === undefined) throw new RangeError();
       if (!expense || amount !== expense.amount || currency !== expense.currencyCode)
-        parseMoney(amount, precision, currency);
+        parseMoney(confirmedAmount, precision, currency);
     } catch {
       validation.amount = 'expenses.amountRequired';
     }
@@ -823,7 +921,7 @@ function ExpenseEditor({
     setSaveError('');
     if (Object.keys(validation).length) {
       if (validation.item) itemInput.current?.focus();
-      else if (validation.amount) amountInput.current?.focus();
+      else if (validation.amount) (amountTrigger.current ?? amountInput.current)?.focus();
 
       return;
     }
@@ -846,6 +944,18 @@ function ExpenseEditor({
 
   return (
     <>
+      {mobileSplit && calculation !== null ? (
+        <ExpenseCalculator
+          expression={calculation}
+          result={provisionalTotal}
+          currency={currency}
+          decimals={digits ?? 0}
+          sharePreview={previewValue}
+          onChange={setCalculation}
+          onComplete={completeCalculation}
+          onCancel={closeCalculator}
+        />
+      ) : null}
       <Link className="back" to={`/trips/${tripId}`}>
         <Icon name="back" />
         <span>{trip.name}</span>
@@ -910,51 +1020,71 @@ function ExpenseEditor({
               {displayError(errors.item)}
             </p>
           </div>
+          {!recent.isError && recent.data?.items.length ? (
+            <div className="expense-recent" role="group" aria-label={t('expenses.recentItems')}>
+              <span>{t('expenses.recentItems')}</span>
+              <div className="expense-recent-items">
+                {recent.data.items.map((option, index) => (
+                  <Button
+                    key={JSON.stringify([option.item, option.category?.id])}
+                    variant="outline"
+                    type="button"
+                    value={index}
+                    onClick={selectRecentItem}
+                  >
+                    {option.item}
+                    {option.category ? ` · ${option.category.name}` : ''}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {recent.isError ? (
+            <p className="error" role="status">
+              {t('expenses.recentOptionsFailed')}
+            </p>
+          ) : null}
           <div className="expense-money two-col">
             <div className="field">
-              <label htmlFor={amountId}>{t('expenses.amount')}</label>
-              <Input
-                id={amountId}
-                ref={amountInput}
-                className="money-input"
-                inputMode={digits === 0 ? 'numeric' : 'decimal'}
-                autoComplete="off"
-                placeholder="0"
-                value={amount}
-                aria-describedby={`${amountId}-hint ${amountId}-error`}
-                aria-invalid={Boolean(errors.amount)}
-                required
-                onChange={(event) => {
-                  const next = event.target.value;
-
-                  if (accepted(next) || removesCharacters(next)) {
-                    setAmount(next);
-                    setErrors((previous) => ({
-                      ...previous,
-                      amount: accepted(next) ? undefined : 'expenses.amountNewCurrency',
-                    }));
-                  } else
-                    setErrors((previous) => ({
-                      ...previous,
-                      amount: 'expenses.amountPositive',
-                    }));
-                }}
-                onPaste={(event) => {
-                  const input = event.currentTarget;
-                  const next =
-                    amount.slice(0, input.selectionStart ?? 0) +
-                    event.clipboardData.getData('text') +
-                    amount.slice(input.selectionEnd ?? amount.length);
-
-                  if (!accepted(next)) {
-                    event.preventDefault();
-                    setErrors((previous) => ({
-                      ...previous,
-                      amount: 'expenses.pastedAmountInvalid',
-                    }));
-                  }
-                }}
-              />
+              <label id={`${amountId}-label`} htmlFor={amountId}>
+                {t('expenses.amount')}
+              </label>
+              {mobileSplit ? (
+                <button
+                  id={amountId}
+                  ref={amountTrigger}
+                  className="money-input expense-calculator-trigger"
+                  type="button"
+                  aria-labelledby={`${amountId}-label`}
+                  aria-haspopup="dialog"
+                  aria-describedby={`${amountId}-hint ${amountId}-error`}
+                  aria-invalid={Boolean(errors.amount)}
+                  disabled={digits === undefined}
+                  onClick={openCalculator}
+                >
+                  {previewAmount ? displayAmount(previewAmount) : calculation === null ? '0' : '—'}
+                </button>
+              ) : (
+                <Input
+                  id={amountId}
+                  ref={amountInput}
+                  className="money-input"
+                  inputMode={digits === 0 ? 'numeric' : 'decimal'}
+                  autoComplete="off"
+                  placeholder="0"
+                  value={amount}
+                  aria-describedby={`${amountId}-hint ${amountId}-error`}
+                  aria-invalid={Boolean(errors.amount)}
+                  required
+                  onChange={amountChanged}
+                  onPaste={amountPasted}
+                />
+              )}
+              {desktopTotal !== null ? (
+                <output className="field-hint">
+                  {currency} {displayAmount(desktopTotal)}
+                </output>
+              ) : null}
               <p id={`${amountId}-hint`} className="field-hint">
                 {digits === undefined
                   ? t('expenses.chooseCurrencyFirst')
@@ -970,6 +1100,11 @@ function ExpenseEditor({
               label={t('expenses.currency')}
               value={currency}
               options={currencyOptions}
+              recent={
+                !expense && !recent.isError && recent.data
+                  ? { label: t('expenses.recentCurrencies'), values: recent.data.currencies }
+                  : undefined
+              }
               onSelect={(value) => saveCurrencyPreference(account!.id, tripId, value)}
               onChange={(value) => {
                 setCurrency(value);
