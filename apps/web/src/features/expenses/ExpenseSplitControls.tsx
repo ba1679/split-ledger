@@ -25,7 +25,7 @@ export function ExpenseQuickSplits({
   hasMembers,
   onSelect,
 }: {
-  mode: SplitMode;
+  mode: QuickSplitMode | null;
   hasPayer: boolean;
   hasMembers: boolean;
   onSelect: (mode: QuickSplitMode) => void;

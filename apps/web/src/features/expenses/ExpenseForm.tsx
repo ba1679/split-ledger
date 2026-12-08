@@ -2,7 +2,7 @@ import { Input } from '../../components/ui/input.js';
 import { useTranslation } from 'react-i18next';
 import { currencyOption } from '../../i18n/currency-options.js';
 import { Button } from '../../components/ui/button.js';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { parseMoney } from '@split-ledger/shared';
@@ -69,7 +69,7 @@ export interface ExpenseDraft {
   spentOn: string;
   categoryId: string | null;
   payerMemberId: string | null;
-  shareMemberIds: string[];
+  shareMemberIds: string[] | null;
   splitMode?: SplitMode;
 }
 
@@ -210,26 +210,41 @@ function ExpenseEditor({
     () =>
       expense?.payerMemberId ?? initialDraft?.payerMemberId ?? (initialDraft ? null : undefined),
   );
-  const [shareMemberIds, setShareMemberIds] = useState<string[]>(
-    () => expense?.shares.map((share) => share.memberId) ?? initialDraft?.shareMemberIds ?? [],
+  // Null keeps the default until the user explicitly chooses a share list, including an empty list.
+  const [selectedShareMemberIds, setShareMemberIds] = useState<string[] | null>(
+    () => expense?.shares.map((share) => share.memberId) ?? initialDraft?.shareMemberIds ?? null,
   );
   const [splitMode, setSplitMode] = useState<SplitMode>(
-    () => initialDraft?.splitMode ?? (shareMemberIds.length ? 'custom' : 'none'),
+    () =>
+      initialDraft?.splitMode ??
+      (selectedShareMemberIds === null ? 'all' : selectedShareMemberIds.length ? 'custom' : 'none'),
   );
   const members = useQuery({
     queryKey: ['account', account!.id, 'members', tripId],
     queryFn: ({ signal }) =>
       apiRequest<ItemList<TripMember>>(`/api/trips/${tripId}/members`, { signal }),
   });
+  const { activeMembers, activeMemberIds } = useMemo(() => {
+    const activeMembers = members.data?.items.filter((member) => member.isActive) ?? [];
+
+    return { activeMembers, activeMemberIds: activeMembers.map((member) => member.id) };
+  }, [members.data]);
+  const shareMemberIds = selectedShareMemberIds ?? activeMemberIds;
+  const retainedShareMemberIds = members.data ? shareMemberIds : selectedShareMemberIds;
   const defaultPayer = collaborator ? trip.access.linkedMemberId : trip.ownerMemberId;
   const requestedPayer = payerChoice === undefined ? defaultPayer : payerChoice;
   const memberIsActive = (id: string | null) =>
     Boolean(members.data?.items.some((member) => member.id === id && member.isActive));
   const payerMemberId = expense || memberIsActive(requestedPayer) ? requestedPayer : null;
   const validShares = expense || shareMemberIds.every(memberIsActive);
-  const activeMembers = members.data?.items.filter((member) => member.isActive) ?? [];
   const activePayer = activeMembers.find((member) => member.id === payerMemberId);
   const activeShares = activeMembers.filter((member) => shareMemberIds.includes(member.id));
+  const sharesEveryone =
+    activeMembers.length > 0 &&
+    activeShares.length === activeMembers.length &&
+    shareMemberIds.length === activeMembers.length;
+  const sharesOnlyPayer = shareMemberIds.length === 1 && shareMemberIds[0] === payerMemberId;
+  const preferAll = splitMode === 'all' && sharesEveryone;
   const [errors, setErrors] = useState<FieldErrors>({}),
     [saveError, setSaveError] = useState<string | Error>('');
   const [deleting, setDeleting] = useState(false);
@@ -346,7 +361,7 @@ function ExpenseEditor({
       spentOn: date,
       categoryId: category || null,
       payerMemberId,
-      shareMemberIds,
+      shareMemberIds: retainedShareMemberIds,
       splitMode,
     });
   }, [
@@ -360,7 +375,7 @@ function ExpenseEditor({
     date,
     category,
     payerMemberId,
-    shareMemberIds,
+    retainedShareMemberIds,
     splitMode,
   ]);
   const awaitingPreference =
@@ -406,6 +421,15 @@ function ExpenseEditor({
     setErrors((previous) => ({ ...previous, shareMemberIds: undefined }));
   }
 
+  function handleShareChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const { checked, value } = event.currentTarget;
+    const nextShares = checked
+      ? [...shareMemberIds, value]
+      : shareMemberIds.filter((memberId) => memberId !== value);
+
+    applyShares(nextShares, 'custom');
+  }
+
   function openMemberSheet(kind: MemberSheetKind, button: HTMLButtonElement) {
     focusAfterInteraction(button);
     setMemberSheet(kind);
@@ -415,6 +439,12 @@ function ExpenseEditor({
     setMemberSheet(null);
   }
 
+  function handleMemberSheetComplete(ids: string[]) {
+    if (memberSheet === 'payer' && ids[0]) selectPayer(ids[0]);
+    else applyShares(ids, 'custom');
+    closeMemberSheet();
+  }
+
   function selectQuickSplit(mode: QuickSplitMode) {
     if (mode === 'payer') {
       if (payerMemberId) applyShares([payerMemberId], mode);
@@ -422,15 +452,12 @@ function ExpenseEditor({
       return;
     }
 
-    applyShares(
-      activeMembers.map((member) => member.id),
-      mode,
-    );
+    applyShares(activeMemberIds, mode);
   }
 
   const quickSplits = (
     <ExpenseQuickSplits
-      mode={splitMode}
+      mode={sharesOnlyPayer && !preferAll ? 'payer' : sharesEveryone ? 'all' : null}
       hasPayer={Boolean(payerMemberId)}
       hasMembers={activeMembers.length > 0}
       onSelect={selectQuickSplit}
@@ -1140,14 +1167,7 @@ function ExpenseEditor({
                               value={member.id}
                               checked={shareMemberIds.includes(member.id)}
                               disabled={!member.isActive}
-                              onChange={(event) =>
-                                applyShares(
-                                  event.target.checked
-                                    ? [...shareMemberIds, member.id]
-                                    : shareMemberIds.filter((value) => value !== member.id),
-                                  'custom',
-                                )
-                              }
+                              onChange={handleShareChange}
                               aria-invalid={Boolean(errors.shareMemberIds)}
                             />
                             <span>{member.displayName ?? member.name}</span>
@@ -1280,11 +1300,7 @@ function ExpenseEditor({
           currency={currency}
           precision={precision}
           onClose={closeMemberSheet}
-          onComplete={(ids) => {
-            if (memberSheet === 'payer' && ids[0]) selectPayer(ids[0]);
-            else applyShares(ids, 'custom');
-            closeMemberSheet();
-          }}
+          onComplete={handleMemberSheetComplete}
         />
       ) : null}
       {deleting && expense && !unavailable ? (

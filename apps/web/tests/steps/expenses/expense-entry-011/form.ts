@@ -30,7 +30,12 @@ Given(
       if (mobile) await fastSplit(page, mode).tap();
       else await fastSplit(page, mode).click();
       await expect(fastSplit(page, mode)).toHaveAttribute('aria-pressed', 'true');
-    } else if (mode === '自訂') {
+    } else if (mode === '待選' && mobile) {
+      const viewport = page.viewportSize()!;
+      await page.setViewportSize({ width: 1440, height: viewport.height });
+      await setShares(shareGroup(page), []);
+      await page.setViewportSize(viewport);
+    } else if (mode === '自訂' || mode === '待選') {
       if (mobile) {
         await memberTrigger(page, '分攤者').tap();
         await setShares(memberSheet(page, '分攤者'), names);
@@ -38,6 +43,8 @@ Given(
       } else {
         await setShares(shareGroup(page), names);
       }
+    } else if (mode === '預設全員均分') {
+      await expect(fastSplit(page, '全員均分')).toHaveAttribute('aria-pressed', 'true');
     }
 
     if (mobile) {

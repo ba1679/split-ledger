@@ -33,10 +33,18 @@ for (const viewport of [
     await login(page, world, '乙');
 
     const path = `/trips/${trip.id}`;
+    const mobile = viewport.width === 390;
+    const splitEveryone = page.getByRole('button', { name: 'Split with everyone', exact: true });
     await page.goto(path + '/expenses/new');
-    await expect(page.getByRole('radio', { name: '甲', exact: true })).toBeVisible();
-    await expect(page.getByRole('radio', { name: '甲', exact: true })).not.toBeChecked();
-    await expect(page.getByRole('checkbox', { name: '甲', exact: true })).not.toBeChecked();
+    await expect(splitEveryone).toHaveAttribute('aria-pressed', 'true');
+    if (mobile) {
+      await expect(page.getByRole('button', { name: 'Payer Choose payer' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'People sharing 甲' })).toBeVisible();
+    } else {
+      await expect(page.getByRole('radio', { name: '甲', exact: true })).toBeVisible();
+      await expect(page.getByRole('radio', { name: '甲', exact: true })).not.toBeChecked();
+      await expect(page.getByRole('checkbox', { name: '甲', exact: true })).toBeChecked();
+    }
     await page.getByRole('link', { name: 'Claim a companion' }).click();
     await expect(page.getByText(/You can join the split with your Google name/)).toBeVisible();
     const leave = page.getByRole('button', { name: 'Leave shared trip', exact: true });
@@ -51,8 +59,13 @@ for (const viewport of [
     await page.reload();
     await expect(page.getByRole('radio', { name: '乙', exact: true })).toBeVisible();
     await page.goto(path + '/expenses/new');
-    await expect(page.getByRole('radio', { name: '乙', exact: true })).toBeVisible();
-    await expect(page.getByRole('checkbox', { name: '乙', exact: true })).toBeVisible();
+    await expect(splitEveryone).toHaveAttribute('aria-pressed', 'true');
+    if (mobile) {
+      await expect(page.getByRole('button', { name: /^People sharing.*乙/ })).toBeVisible();
+    } else {
+      await expect(page.getByRole('radio', { name: '乙', exact: true })).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: '乙', exact: true })).toBeChecked();
+    }
 
     const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
     await expect(signOut).toBeVisible();

@@ -99,7 +99,13 @@ test('mobile currency selection rejects a whole invalid paste and permits exact 
   await expect(amount).toHaveValue('12');
   await page.getByRole('button', { name: '展開分類選單', exact: true }).tap();
   await page.getByRole('option', { name: '未分類', exact: true }).tap();
+  const everyone = page.getByRole('button', { name: '全員均分', exact: true });
+  const payerOnly = page.getByRole('button', { name: '僅付款人', exact: true });
+  await expect(everyone).toHaveAttribute('aria-pressed', 'true');
+  await expect(payerOnly).toHaveAttribute('aria-pressed', 'false');
   await selectPayerOnly(page);
+  await expect(payerOnly).toHaveAttribute('aria-pressed', 'true');
+  await expect(everyone).toHaveAttribute('aria-pressed', 'false');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   const directory = new URL('../../../../.cache/ui-validation/', import.meta.url);
 
