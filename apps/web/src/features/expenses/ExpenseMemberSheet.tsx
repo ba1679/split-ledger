@@ -1,4 +1,4 @@
-import { useState, useId } from 'react';
+import { useState, useId, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TripMember } from '../../api/index.js';
 import { FormDialog } from '../../components/FormDialog.js';
@@ -38,6 +38,21 @@ export function ExpenseMemberSheet({
   const validDraft = members.filter((member) => draft.includes(member.id));
   const preview = choosePayer ? null : previewSplit(amount, currency, precision, validDraft.length);
 
+  function handleMemberChange(event: ChangeEvent<HTMLInputElement>) {
+    const { checked, value } = event.currentTarget;
+    setDraft((previous) => {
+      if (choosePayer) return [value];
+
+      return checked ? [...previous, value] : previous.filter((memberId) => memberId !== value);
+    });
+    if (checked) setShowError(false);
+  }
+
+  function handleComplete() {
+    if (validDraft.length === 0) setShowError(true);
+    else onComplete(validDraft.map((member) => member.id));
+  }
+
   return (
     <FormDialog title={title} className="expense-member-sheet" onClose={onClose}>
       <div
@@ -56,17 +71,7 @@ export function ExpenseMemberSheet({
                 value={member.id}
                 checked={draft.includes(member.id)}
                 aria-describedby={showError ? id : undefined}
-                onChange={(event) => {
-                  const picked = event.target.checked;
-                  setDraft((previous) => {
-                    if (choosePayer) return [member.id];
-
-                    return picked
-                      ? [...previous, member.id]
-                      : previous.filter((entry) => entry !== member.id);
-                  });
-                  if (picked) setShowError(false);
-                }}
+                onChange={handleMemberChange}
               />
               <span>{member.id === selfId ? t('expenses.selfMember', { name }) : name}</span>
             </label>
@@ -95,13 +100,7 @@ export function ExpenseMemberSheet({
         <Button type="button" variant="outline" onClick={onClose}>
           {t('expenses.cancel')}
         </Button>
-        <Button
-          type="button"
-          onClick={() => {
-            if (validDraft.length === 0) setShowError(true);
-            else onComplete(validDraft.map((member) => member.id));
-          }}
-        >
+        <Button type="button" onClick={handleComplete}>
           {t('expenses.selectionDone')}
         </Button>
       </div>
