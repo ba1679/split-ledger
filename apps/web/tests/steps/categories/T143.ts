@@ -1,3 +1,4 @@
+import { selectPayerOnly } from '../../support/expense-members.js';
 import { Given, expect } from '../../support/fixtures.js';
 import {
   seedCategory,
@@ -16,4 +17,5 @@ Given('支出表單預選 "交通" 且其餘必填欄位已填妥', async ({ pag
   await page.getByRole('combobox', { name: '幣別', exact: true }).fill('JPY');
   await page.getByRole('option', { name: /JPY/ }).click();
   await page.getByLabel('支出日期', { exact: true }).fill('2027/03/11');
+  await selectPayerOnly(page);
 });

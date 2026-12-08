@@ -1,0 +1,94 @@
+{
+  "role": "owner",
+  "route": "/trips/:tripId/expenses/new",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "nav": [
+    {
+      "tag": "HEADER",
+      "name": "mobile-brand-header",
+      "text": "t.\n旅帳",
+      "x": 20,
+      "y": -525,
+      "width": 350,
+      "height": 44,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "NAV",
+      "name": "bottom-nav",
+      "text": "我的旅行\n同行者\n分帳結算",
+      "x": 0,
+      "y": 779,
+      "width": 390,
+      "height": 65,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "A",
+      "name": "",
+      "text": "我的旅行",
+      "x": 12,
+      "y": 788,
+      "width": 122,
+      "height": 48,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "A",
+      "name": "",
+      "text": "同行者",
+      "x": 134,
+      "y": 788,
+      "width": 122,
+      "height": 48,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "A",
+      "name": "",
+      "text": "分帳結算",
+      "x": 256,
+      "y": 788,
+      "width": 122,
+      "height": 48,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    }
+  ],
+  "main": [
+    {
+      "tag": "FORM",
+      "name": "form-panel expense-form",
+      "text": "支出項目\n支出金額\n\nJPY 使用整數金額\n\n幣別\n支出日期\n以 YYYY/MM/DD 輸入日期，或按向下鍵開啟日曆。\n分類選填\n誰付款？\n小旅人\n小安\n誰一起平均分攤？\n小旅人\n小安\n\n付款人可以不參與分攤。\n\n每人分攤\n\n小旅人、小安\n\nJPY 1000\n取消\n儲存支出",
+      "x": 20,
+      "y": -298.015625,
+      "width": 350,
+      "height": 1094.078125,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "DIV",
+      "name": "expense-sharing",
+      "text": "誰付款？\n小旅人\n小安\n誰一起平均分攤？\n小旅人\n小安\n\n付款人可以不參與分攤。\n\n每人分攤\n\n小旅人、小安\n\nJPY 1000",
+      "x": 20,
+      "y": 168.921875,
+      "width": 350,
+      "height": 516.75,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "tag": "DIV",
+      "name": "form-actions",
+      "text": "取消\n儲存支出",
+      "x": 20,
+      "y": 725.671875,
+      "width": 350,
+      "height": 70.390625,
+      "font": "-apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    }
+  ],
+  "scroll": 550,
+  "browser": "156.0.8078.4"
+}

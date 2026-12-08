@@ -28,8 +28,16 @@ export async function openTrip(page: Page, world: LedgerWorld, name = '日本旅
 }
 
 export async function openExpenseForm(page: Page, world: LedgerWorld, name = '日本旅行') {
-  const trip = await seedTrip(world, name);
+  if (world.state.has('browser:expenseFormTrip')) {
+    const trip = world.get<Awaited<ReturnType<typeof seedTrip>>>('browser:expenseFormTrip');
 
+    await page.goto(`/trips/${trip.id}`);
+    await page.getByRole('link', { name: '記一筆', exact: true }).click();
+
+    return trip;
+  }
+
+  const trip = await seedTrip(world, name);
   await page.goto(`/trips/${trip.id}/expenses/new`);
 
   return trip;

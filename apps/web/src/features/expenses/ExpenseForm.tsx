@@ -2,11 +2,17 @@ import { Input } from '../../components/ui/input.js';
 import { useTranslation } from 'react-i18next';
 import { currencyOption } from '../../i18n/currency-options.js';
 import { Button } from '../../components/ui/button.js';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { parseMoney } from '@split-ledger/shared';
 import { expenseDraftKey, type RetainedExpenseDraft } from './expense-draft.js';
+import { previewSplit, type SplitMode } from './expense-split.js';
+import {
+  ExpenseQuickSplits,
+  useMobileExpenseForm,
+  type QuickSplitMode,
+} from './ExpenseSplitControls.js';
 import {
   apiRequest,
   apiErrorMessage,
@@ -25,9 +31,11 @@ import { BusyIndicator } from '../../components/waiting/BusyIndicator.js';
 import { ActionButton } from '../../components/waiting/ActionButton.js';
 import { SearchCombo } from '../../components/SearchCombo.js';
 import { FormDialog } from '../../components/FormDialog.js';
+import { focusAfterInteraction } from '../../components/focus.js';
+import { ExpenseMemberSheet, type MemberSheetKind } from './ExpenseMemberSheet.js';
 import { useSession } from '../auth/session.js';
 import { displayAmount } from './money.js';
-import { ExpenseShares, formatShareAmount } from './ExpenseShares.js';
+import { ExpenseShares } from './ExpenseShares.js';
 import {
   definitelyRejected,
   currentTripState,
@@ -61,7 +69,8 @@ export interface ExpenseDraft {
   spentOn: string;
   categoryId: string | null;
   payerMemberId: string | null;
-  shareMemberIds: string[];
+  shareMemberIds: string[] | null;
+  splitMode?: SplitMode;
 }
 
 export function ExpenseForm({ initialDraft }: { initialDraft?: ExpenseDraft } = {}) {
@@ -157,6 +166,12 @@ function ExpenseEditor({
     navigate = useNavigate(),
     client = useQueryClient();
   const tripId = trip.id;
+  const mobileForm = useMobileExpenseForm();
+  const mobileSplit = !expense && mobileForm;
+  const [memberSheet, setMemberSheet] = useState<MemberSheetKind | null>(null);
+  useEffect(() => {
+    if (!mobileSplit) setMemberSheet(null);
+  }, [mobileSplit]);
   const collaborator = trip.access?.role === 'collaborator';
   const unlinked = collaborator && !trip.access.linkedMemberId;
   const baseline = useRef(expense);
@@ -191,22 +206,45 @@ function ExpenseEditor({
   const [date, setDate] = useState(() =>
     (expense?.spentOn ?? initialDraft?.spentOn ?? dateOnly(localToday())).replaceAll('-', '/'),
   );
-  const [payerMemberId, setPayerMemberId] = useState<string | null>(
+  const [payerChoice, setPayerMemberId] = useState<string | null | undefined>(
     () =>
-      expense?.payerMemberId ??
-      (initialDraft ? initialDraft.payerMemberId : unlinked ? null : trip.ownerMemberId),
+      expense?.payerMemberId ?? initialDraft?.payerMemberId ?? (initialDraft ? null : undefined),
   );
-  const [shareMemberIds, setShareMemberIds] = useState<string[]>(
+  // Null keeps the default until the user explicitly chooses a share list, including an empty list.
+  const [selectedShareMemberIds, setShareMemberIds] = useState<string[] | null>(
+    () => expense?.shares.map((share) => share.memberId) ?? initialDraft?.shareMemberIds ?? null,
+  );
+  const [splitMode, setSplitMode] = useState<SplitMode>(
     () =>
-      expense?.shares.map((share) => share.memberId) ??
-      initialDraft?.shareMemberIds ??
-      (unlinked ? [] : [trip.ownerMemberId]),
+      initialDraft?.splitMode ??
+      (selectedShareMemberIds === null ? 'all' : selectedShareMemberIds.length ? 'custom' : 'none'),
   );
   const members = useQuery({
     queryKey: ['account', account!.id, 'members', tripId],
     queryFn: ({ signal }) =>
       apiRequest<ItemList<TripMember>>(`/api/trips/${tripId}/members`, { signal }),
   });
+  const { activeMembers, activeMemberIds } = useMemo(() => {
+    const activeMembers = members.data?.items.filter((member) => member.isActive) ?? [];
+
+    return { activeMembers, activeMemberIds: activeMembers.map((member) => member.id) };
+  }, [members.data]);
+  const shareMemberIds = selectedShareMemberIds ?? activeMemberIds;
+  const retainedShareMemberIds = members.data ? shareMemberIds : selectedShareMemberIds;
+  const defaultPayer = collaborator ? trip.access.linkedMemberId : trip.ownerMemberId;
+  const requestedPayer = payerChoice === undefined ? defaultPayer : payerChoice;
+  const memberIsActive = (id: string | null) =>
+    Boolean(members.data?.items.some((member) => member.id === id && member.isActive));
+  const payerMemberId = expense || memberIsActive(requestedPayer) ? requestedPayer : null;
+  const validShares = expense || shareMemberIds.every(memberIsActive);
+  const activePayer = activeMembers.find((member) => member.id === payerMemberId);
+  const activeShares = activeMembers.filter((member) => shareMemberIds.includes(member.id));
+  const sharesEveryone =
+    activeMembers.length > 0 &&
+    activeShares.length === activeMembers.length &&
+    shareMemberIds.length === activeMembers.length;
+  const sharesOnlyPayer = shareMemberIds.length === 1 && shareMemberIds[0] === payerMemberId;
+  const preferAll = splitMode === 'all' && sharesEveryone;
   const [errors, setErrors] = useState<FieldErrors>({}),
     [saveError, setSaveError] = useState<string | Error>('');
   const [deleting, setDeleting] = useState(false);
@@ -323,7 +361,8 @@ function ExpenseEditor({
       spentOn: date,
       categoryId: category || null,
       payerMemberId,
-      shareMemberIds,
+      shareMemberIds: retainedShareMemberIds,
+      splitMode,
     });
   }, [
     client,
@@ -336,7 +375,8 @@ function ExpenseEditor({
     date,
     category,
     payerMemberId,
-    shareMemberIds,
+    retainedShareMemberIds,
+    splitMode,
   ]);
   const awaitingPreference =
     categoryChoice === null &&
@@ -347,6 +387,82 @@ function ExpenseEditor({
       ? expense.minorUnit
       : currencies.data?.items.find((option) => option.code === currency)?.minorUnit;
   const digits = currency === 'TWD' ? 0 : precision;
+
+  const splitPreview = validShares
+    ? previewSplit(amount, currency, precision, shareMemberIds.length, Boolean(expense))
+    : null;
+  const previewValue = splitPreview?.approximate
+    ? t('expenses.approximateShare', splitPreview)
+    : splitPreview?.value;
+  const shareNames = members.data?.items
+    .filter((member) => shareMemberIds.includes(member.id))
+    .map((member) => member.displayName ?? member.name)
+    .join(t('expenses.nameSeparator'));
+  const unlinkedHint = unlinked ? (
+    <p className="field-hint expense-companion-hint">
+      {t('sharing.unlinkedExpense')}{' '}
+      <Link to={`/trips/${tripId}/members`}>{t('sharing.claim')}</Link>
+    </p>
+  ) : null;
+
+  function selectPayer(memberId: string) {
+    setPayerMemberId(memberId);
+    if (expense) return;
+
+    if (splitMode === 'payer') setShareMemberIds([memberId]);
+    setErrors((previous) => ({ ...previous, payerMemberId: undefined }));
+  }
+
+  function applyShares(ids: string[], mode: SplitMode) {
+    setShareMemberIds(ids);
+    if (expense) return;
+
+    setSplitMode(ids.length ? mode : 'none');
+    setErrors((previous) => ({ ...previous, shareMemberIds: undefined }));
+  }
+
+  function handleShareChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const { checked, value } = event.currentTarget;
+    const nextShares = checked
+      ? [...shareMemberIds, value]
+      : shareMemberIds.filter((memberId) => memberId !== value);
+
+    applyShares(nextShares, 'custom');
+  }
+
+  function openMemberSheet(kind: MemberSheetKind, button: HTMLButtonElement) {
+    focusAfterInteraction(button);
+    setMemberSheet(kind);
+  }
+
+  function closeMemberSheet() {
+    setMemberSheet(null);
+  }
+
+  function handleMemberSheetComplete(ids: string[]) {
+    if (memberSheet === 'payer' && ids[0]) selectPayer(ids[0]);
+    else applyShares(ids, 'custom');
+    closeMemberSheet();
+  }
+
+  function selectQuickSplit(mode: QuickSplitMode) {
+    if (mode === 'payer') {
+      if (payerMemberId) applyShares([payerMemberId], mode);
+
+      return;
+    }
+
+    applyShares(activeMemberIds, mode);
+  }
+
+  const quickSplits = (
+    <ExpenseQuickSplits
+      mode={sharesOnlyPayer && !preferAll ? 'payer' : sharesEveryone ? 'all' : null}
+      hasPayer={Boolean(payerMemberId)}
+      hasMembers={activeMembers.length > 0}
+      onSelect={selectQuickSplit}
+    />
+  );
 
   function accepted(value: string) {
     return (
@@ -697,7 +813,8 @@ function ExpenseEditor({
       validation.amount = 'expenses.amountRequired';
     }
     if (!payerMemberId) validation.payerMemberId = 'expenses.payerRequired';
-    if (!shareMemberIds.length) validation.shareMemberIds = 'expenses.sharesRequired';
+    if (!shareMemberIds.length || !validShares)
+      validation.shareMemberIds = 'expenses.sharesRequired';
     const parsed = parseDate(date);
 
     if (!parsed) validation.date = 'expenses.dateInvalid';
@@ -897,6 +1014,67 @@ function ExpenseEditor({
               </p>
             ) : null}
           </div>
+          {mobileSplit && members.data ? (
+            <section className="expense-mobile-split" aria-label={t('expenses.sharingMembers')}>
+              <div className="expense-split-summary">
+                <button
+                  type="button"
+                  aria-describedby={
+                    errors.payerMemberId ? `${itemId}-mobile-payer-error` : undefined
+                  }
+                  aria-invalid={Boolean(errors.payerMemberId)}
+                  aria-haspopup="dialog"
+                  onClick={(event) => openMemberSheet('payer', event.currentTarget)}
+                >
+                  <strong>{t('expenses.payerSummary')}</strong>
+                  <span>
+                    {activePayer
+                      ? activePayer.id === defaultPayer
+                        ? t('expenses.selfMember', {
+                            name: activePayer.displayName ?? activePayer.name,
+                          })
+                        : (activePayer.displayName ?? activePayer.name)
+                      : t('expenses.choosePayer')}
+                  </span>
+                  <Icon name="arrow" />
+                </button>
+                <button
+                  type="button"
+                  aria-describedby={
+                    errors.shareMemberIds ? `${itemId}-mobile-shares-error` : undefined
+                  }
+                  aria-invalid={Boolean(errors.shareMemberIds)}
+                  aria-haspopup="dialog"
+                  onClick={(event) => openMemberSheet('shares', event.currentTarget)}
+                >
+                  <strong>{t('expenses.sharesSummary')}</strong>
+                  <span>
+                    {activeShares.length
+                      ? activeShares
+                          .map((member) => member.displayName ?? member.name)
+                          .join(t('expenses.nameSeparator'))
+                      : t('expenses.chooseShares')}
+                  </span>
+                  <Icon name="arrow" />
+                </button>
+              </div>
+              <p id={`${itemId}-mobile-payer-error`} className="error" role="alert">
+                {displayError(errors.payerMemberId)}
+              </p>
+              <p id={`${itemId}-mobile-shares-error`} className="error" role="alert">
+                {displayError(errors.shareMemberIds)}
+              </p>
+              {quickSplits}
+              {previewValue ? (
+                <div className="share-preview expense-mobile-split-preview">
+                  <span>{t('expenses.shareCount', { count: shareMemberIds.length })}</span>
+                  <span>
+                    {t('expenses.perPerson')} <output>{previewValue}</output>
+                  </span>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
           <div className="two-col">
             <DateField
               label={t('expenses.expenseDate')}
@@ -932,126 +1110,106 @@ function ExpenseEditor({
               ) : null}
             </div>
           </div>
-          <section
-            aria-label={t('expenses.sharingMembers')}
-            aria-busy={members.isPending || undefined}
-            tabIndex={members.isPending ? 0 : -1}
-          >
-            {members.data ? (
-              <div className="expense-sharing">
-                {unlinked ? (
-                  <p className="field-hint expense-companion-hint">
-                    {t('sharing.unlinkedExpense')}{' '}
-                    <Link to={`/trips/${tripId}/members`}>{t('sharing.claim')}</Link>
-                  </p>
-                ) : null}
-                <fieldset
-                  className="member-picker"
-                  aria-describedby={errors.payerMemberId ? `${itemId}-payer-error` : undefined}
-                >
-                  <legend>{t('expenses.whoPaid')}</legend>
-                  <div className="member-choices">
-                    {members.data.items
-                      .filter((member) => member.isActive || member.id === expense?.payerMemberId)
-                      .map((member) => (
-                        <label key={member.id} className="member-choice">
-                          <input
-                            type="radio"
-                            name={`${id}-payer`}
-                            value={member.id}
-                            checked={payerMemberId === member.id}
-                            disabled={!member.isActive}
-                            onChange={() => setPayerMemberId(member.id)}
-                            aria-invalid={Boolean(errors.payerMemberId)}
-                          />
-                          <span>{member.displayName ?? member.name}</span>
-                        </label>
-                      ))}
-                  </div>
-                  <p id={`${itemId}-payer-error`} className="error" role="alert">
-                    {displayError(errors.payerMemberId)}
-                  </p>
-                </fieldset>
-                <fieldset
-                  className="member-picker"
-                  aria-describedby={errors.shareMemberIds ? `${itemId}-shares-error` : undefined}
-                >
-                  <legend>{t('expenses.whoShares')}</legend>
-                  <div className="member-choices">
-                    {members.data.items
-                      .filter(
-                        (member) =>
-                          member.isActive ||
-                          expense?.shares.some((share) => share.memberId === member.id),
-                      )
-                      .map((member) => (
-                        <label key={member.id} className="member-choice">
-                          <input
-                            type="checkbox"
-                            value={member.id}
-                            checked={shareMemberIds.includes(member.id)}
-                            disabled={!member.isActive}
-                            onChange={(event) =>
-                              setShareMemberIds((previous) =>
-                                event.target.checked
-                                  ? [...previous, member.id]
-                                  : previous.filter((value) => value !== member.id),
-                              )
-                            }
-                            aria-invalid={Boolean(errors.shareMemberIds)}
-                          />
-                          <span>{member.displayName ?? member.name}</span>
-                        </label>
-                      ))}
-                  </div>
-                  <p id={`${itemId}-shares-error`} className="error" role="alert">
-                    {displayError(errors.shareMemberIds)}
-                  </p>
-                </fieldset>
-                <p className="field-hint">{t('expenses.payerMayNotShare')}</p>
-                {shareMemberIds.length && precision !== undefined
-                  ? (() => {
-                      try {
-                        const display = `${currency} ${formatShareAmount({ numerator: parseMoney(amount, precision).toString(), denominator: String(shareMemberIds.length), minorUnit: precision })}`;
-
-                        return (
-                          <div className="share-preview">
-                            <div>
-                              {t('expenses.eachShare')}
-                              <p className="field-hint">
-                                {members.data.items
-                                  .filter((member) => shareMemberIds.includes(member.id))
-                                  .map((member) => member.displayName ?? member.name)
-                                  .join(t('expenses.nameSeparator'))}
-                              </p>
-                            </div>
-                            <output aria-label={display}>{display}</output>
-                          </div>
-                        );
-                      } catch {
-                        return null;
-                      }
-                    })()
-                  : null}
-                {expense && !stateLocked ? (
-                  <ExpenseShares expense={expense} members={members.data.items} />
-                ) : null}
-              </div>
-            ) : (
-              <>
-                {members.isPending ? (
-                  <BusyIndicator accessibleLabel={t('expenses.readingMembers')} />
-                ) : (
-                  <QueryState
-                    error={members.error}
-                    retry={() => {
-                      void members.refetch();
-                    }}
-                  />
-                )}
-              </>
-            )}
-          </section>
+          {mobileSplit && members.data ? unlinkedHint : null}
+          {!mobileSplit || !members.data ? (
+            <section
+              aria-label={t('expenses.sharingMembers')}
+              aria-busy={members.isPending || undefined}
+              tabIndex={members.isPending ? 0 : -1}
+            >
+              {members.data ? (
+                <div className="expense-sharing">
+                  {unlinkedHint}
+                  <fieldset
+                    className="member-picker"
+                    aria-describedby={errors.payerMemberId ? `${itemId}-payer-error` : undefined}
+                  >
+                    <legend>{t('expenses.whoPaid')}</legend>
+                    <div className="member-choices">
+                      {members.data.items
+                        .filter((member) => member.isActive || member.id === expense?.payerMemberId)
+                        .map((member) => (
+                          <label key={member.id} className="member-choice">
+                            <input
+                              type="radio"
+                              name={`${id}-payer`}
+                              value={member.id}
+                              checked={payerMemberId === member.id}
+                              disabled={!member.isActive}
+                              onChange={() => selectPayer(member.id)}
+                              aria-invalid={Boolean(errors.payerMemberId)}
+                            />
+                            <span>{member.displayName ?? member.name}</span>
+                          </label>
+                        ))}
+                    </div>
+                    <p id={`${itemId}-payer-error`} className="error" role="alert">
+                      {displayError(errors.payerMemberId)}
+                    </p>
+                  </fieldset>
+                  <fieldset
+                    className="member-picker"
+                    aria-describedby={errors.shareMemberIds ? `${itemId}-shares-error` : undefined}
+                  >
+                    <legend>{t('expenses.whoShares')}</legend>
+                    {expense ? null : quickSplits}
+                    <div className="member-choices">
+                      {members.data.items
+                        .filter(
+                          (member) =>
+                            member.isActive ||
+                            expense?.shares.some((share) => share.memberId === member.id),
+                        )
+                        .map((member) => (
+                          <label key={member.id} className="member-choice">
+                            <input
+                              type="checkbox"
+                              value={member.id}
+                              checked={shareMemberIds.includes(member.id)}
+                              disabled={!member.isActive}
+                              onChange={handleShareChange}
+                              aria-invalid={Boolean(errors.shareMemberIds)}
+                            />
+                            <span>{member.displayName ?? member.name}</span>
+                          </label>
+                        ))}
+                    </div>
+                    <p id={`${itemId}-shares-error`} className="error" role="alert">
+                      {displayError(errors.shareMemberIds)}
+                    </p>
+                  </fieldset>
+                  <p className="field-hint">{t('expenses.payerMayNotShare')}</p>
+                  {previewValue ? (
+                    <div className="share-preview">
+                      <div>
+                        {t('expenses.eachShare')}
+                        <p className="field-hint">{shareNames}</p>
+                      </div>
+                      <output aria-label={expense ? previewValue : undefined}>
+                        {previewValue}
+                      </output>
+                    </div>
+                  ) : null}
+                  {expense && !stateLocked ? (
+                    <ExpenseShares expense={expense} members={members.data.items} />
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  {members.isPending ? (
+                    <BusyIndicator accessibleLabel={t('expenses.readingMembers')} />
+                  ) : (
+                    <QueryState
+                      error={members.error}
+                      retry={() => {
+                        void members.refetch();
+                      }}
+                    />
+                  )}
+                </>
+              )}
+            </section>
+          ) : null}
         </fieldset>
         <p className="error" role="alert">
           {displayError(saveError)}
@@ -1130,6 +1288,21 @@ function ExpenseEditor({
           />
         </div>
       </form>
+      {mobileSplit && memberSheet ? (
+        <ExpenseMemberSheet
+          kind={memberSheet}
+          members={activeMembers}
+          selfId={defaultPayer}
+          applied={
+            memberSheet === 'payer' ? (payerMemberId ? [payerMemberId] : []) : shareMemberIds
+          }
+          amount={amount}
+          currency={currency}
+          precision={precision}
+          onClose={closeMemberSheet}
+          onComplete={handleMemberSheetComplete}
+        />
+      ) : null}
       {deleting && expense && !unavailable ? (
         <FormDialog
           title={t('expenses.deleteTitle')}

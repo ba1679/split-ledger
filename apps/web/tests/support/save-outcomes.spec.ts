@@ -1,3 +1,4 @@
+import { selectPayerOnly } from './expense-members.js';
 import { test, expect } from './fixtures.js';
 import { login, openExpenseForm } from './browser.js';
 import { seedExpense } from '../../../api/tests/support/seed.js';
@@ -16,6 +17,7 @@ async function prepareDraft(page: Page, world: LedgerWorld) {
     .filter({ hasText: /^JPY\b/ })
     .click();
   await page.getByLabel('支出金額', { exact: true }).fill('1200');
+  await selectPayerOnly(page);
 }
 
 test('404 and unavailable verification retain the original POST UUID until an explicit successful recheck', async ({

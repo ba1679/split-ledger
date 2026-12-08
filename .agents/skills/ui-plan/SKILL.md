@@ -16,7 +16,9 @@ disable-model-invocation: true
 2. READ 讀取 `../shared/ui-delivery.md`、`../shared/session-handoff.md` 與 `../shared/low-memory-execution.md`，承接或建立資源契約，恢復時核對模式、版本及有效確認。
 3. READ 依序讀取 `.agents/constitution/CONSTITUTION.md` 與 `.agents/constitution/shared.md`。產出或更新 `ui-plan.md` 時，再讀取 `.agents/constitution/skills/ui-plan/ui-plan.md`，作為交接文件的約束。
 4. THINK 核對 UI 分流與寫入範圍，定位固定基準／預覽、現況及需求差異；A／B 回報既有依據與適用驗證，交回呼叫者，不製作無關設計。
-5. DELEGATE 缺口影響畫面責任、操作意圖或 truth 對齊時呼叫 `/clarify`，只停止受影響範圍。
+5. READ 動筆前，以目標產品版本開啟各受影響入口的代表畫面，逐一對照固定基準與現行 UI。對照須使用同一路由、同角色、同 viewport 尺寸，對齊語系、可比較資料與操作狀態，並核對共用導覽、頁首、表單外框及本輪沿用區塊。
+6. WRITE 在 `ui-plan.md` 記錄產品版本、路由、角色、尺寸、同條件畫面證據與差異。基準與現行 UI 有落差時，以目標產品畫面校正本輪沿用區塊，保留基準版本以供追溯。若現行畫面無法核對，標出受影響範圍並暫停該範圍的設計。
+7. DELEGATE 缺口影響畫面責任、操作意圖或 truth 對齊時呼叫 `/clarify`，只停止受影響範圍。
 
 ## Phase 2 -- 交付必要設計並取得確認
 

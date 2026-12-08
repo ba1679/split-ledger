@@ -1,3 +1,4 @@
+import { expenseMemberTrigger, useExpenseSheet } from '../expense-members.js';
 import { expect, type Page } from '@playwright/test';
 import type { LedgerWorld } from '../../../../api/tests/support/world.js';
 import { snapshotSplittingSources } from '../../../../api/tests/support/splitting/expense-fixture.js';
@@ -16,9 +17,13 @@ export const emptyExpenseSharesPhrase = 'owner 已填共同支出點心但未選
 export async function fillSnackWithoutShares(page: Page, world: LedgerWorld): Promise<void> {
   const form = await arrangeSharedExpenseForm(page, world);
   await form.choosePayer('Alice');
-  // Start with all participants selected so this exercises clearing existing choices too.
-  await form.chooseShares(['Alice', 'Amy', 'Bob']);
+  const mobileViewport = useExpenseSheet(page) ? page.viewportSize() : null;
+  if (mobileViewport) await page.setViewportSize({ width: 1440, height: mobileViewport.height });
   await form.chooseShares([]);
+  if (mobileViewport) {
+    await page.setViewportSize(mobileViewport);
+    await expect(expenseMemberTrigger(page, '分攤者')).toContainText('選擇分攤者');
+  }
   const draft: SharedExpenseDraft = {
     item: '點心',
     amount: '100',

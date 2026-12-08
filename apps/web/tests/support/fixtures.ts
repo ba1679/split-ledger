@@ -1,5 +1,6 @@
 import { test as apiTest } from '../../../api/tests/support/fixtures.js';
 import type { AnalysisTestOptions } from './category-analysis/options.js';
+import { expenseEntryDevice, expenseEntryViewport } from './expense-entry-011/device.js';
 import { createBdd } from 'playwright-bdd';
 import { createServer, type ViteDevServer } from 'vite';
 import { registerResponseProxy, forwardProxyResponse } from './loading/response-proxy.js';
@@ -11,7 +12,20 @@ export const test = apiTest.extend<AnalysisTestOptions, { webServer: string }>({
   locale: ['zh-TW', { option: true }],
   analysisViewport: ['desktop', { option: true }],
   analysisVariant: ['default', { option: true }],
+  viewport: async ({ viewport }, use, testInfo) => {
+    const device = expenseEntryDevice(testInfo);
+
+    await use(device ? expenseEntryViewport[device] : viewport);
+  },
   hasTouch: async ({ analysisViewport }, use, testInfo) => {
+    const device = expenseEntryDevice(testInfo);
+
+    if (device) {
+      await use(device === 'mobile');
+
+      return;
+    }
+
     await use(
       analysisViewport === 'mobile' ||
         testInfo.tags.includes('@mobile-touch') ||
