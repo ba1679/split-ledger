@@ -1,54 +1,39 @@
 # 產品 Roadmap
 
-朋友出遊的旅行記帳與分帳工具，從 owner 單人管理，逐步走向英文支援與多人共編。
+Split Ledger 讓旅伴共用旅行帳本，記錄各幣別支出、分攤與還款，支援繁體中文與英文。
 
-更新：2026-11-23 · 已同步 `origin/main`（`99e029b`）。下圖日期為合併 main 的日期；未來階段尚未排定日期。
+## 目前進度 · 2026-12-08
 
-```mermaid
-flowchart TB
-    A["2026-11-06 ｜ Phase 1A · 已完成<br/>個人旅行記帳<br/>Google 登入・支出管理・共用分類"]
-    B["2026-11-11 ｜ Phase 1B · 已完成<br/>Owner 管理分帳與結算<br/>同行者・平均分攤・還款與結清"]
-    C["2026-11-18 ｜ 已實作並合併<br/>旅行管理與等待回饋<br/>垃圾桶與復原・自訂縮圖・Loading 優化"]
-    D["2026-11-21 ｜ 已實作並合併 · 目前進度<br/>分類花費分析<br/>個人／團體圓餅圖・幣別切換"]
-    E["下一步 ｜ Phase 2 · 尚未實作<br/>多語系：先支援英文<br/>保留繁體中文，加入英文介面"]
-    F["之後 ｜ Phase 3 · 尚未實作<br/>多人登入與共同編輯<br/>邀請加入・帳號配對・協作權限"]
+遠端 `main` 已合併至 `6c94dcb`（PR #8）。最新合併的產品功能是 **011 新增支出的付款與分攤**，目前待手機與桌機人工驗收。**012 手機結算流程**已在獨立分支完成任務拆解。以下進度以原始碼與各規格的驗收紀錄為準。
 
-    A --> B --> C --> D
-    D -.-> E -.-> F
+| 里程碑 | 開發與驗收進度 | 依據 |
+| --- | --- | --- |
+| 001 個人旅行記帳、005 分帳與結算 | 已合併。可建立旅行、記支出、按原幣別均分及記錄還款。 | [001 規格](../specs/plans/001-personal-travel-expenses/spec.md) · [005 驗證](../specs/plans/005-owner-managed-trip-splitting/validation.md) |
+| 006 旅行管理與等待回饋 | 已合併並取得人眼驗收。真機／讀屏與原獨立 UI 審查依當時決定略過，基準回填與核對暫緩。 | [006 驗證](../specs/plans/006-trip-management-and-loading/validation.md) |
+| 007 分類花費分析 | 已合併。T132–T135 仍列待辦，涵蓋完整前端回歸、獨立 UI 審查與基準回填核對。 | [007 任務](../specs/plans/007-category-expense-charts/tasks.md) |
+| 008 中英文介面 | 已合併。119/120 項任務完成，剩 T084，待使用者確認指定範圍的雙語文案與手機、桌機排版。 | [008 任務](../specs/plans/008-bilingual-interface/tasks.md) |
+| 009 旅行帳本總覽 | 已合併。手機與桌機產品驗收通過，UI 基準已回填並完成獨立核對。 | [009 驗證](../specs/plans/009-trip-ledger-overview/validation.md) |
+| 010 多人共編 | 已合併。226/226 項任務完成，受邀帳號的結算與重新加入流程已有使用者驗收紀錄，UI 基準已回填。 | [010 任務](../specs/plans/010-shared-trip-ledgers/tasks.md) · [010 驗證](../specs/plans/010-shared-trip-ledgers/validation.md) |
+| 011 新增支出的付款與分攤 | 已合併。46/50 項任務完成，T046 已備妥驗收包。接著由使用者驗收手機與桌機（T047），再做獨立 UI 審查、回填與核對基準（T048–T050）。 | [011 任務](../specs/plans/011-mobile-expense-entry/tasks.md) · [011 驗收包](../specs/plans/011-mobile-expense-entry/validation.md) |
+| 012 手機結算流程 | 分支規劃中。範圍為從總覽應收應付卡找到付款安排，以及送出部分還款前預覽餘額。分支版本 `01c79cc` 已列出 47 項任務，均尚未勾選，尚未合併至 main。 | [012 分支任務](https://github.com/ba1679/split-ledger/blob/01c79cc/specs/plans/012-mobile-settlement-flow/tasks.md) |
 
-    classDef done fill:#ecfdf5,stroke:#047857,color:#064e3b;
-    classDef current fill:#d1fae5,stroke:#047857,stroke-width:3px,color:#064e3b;
-    classDef next fill:#eff6ff,stroke:#2563eb,stroke-width:3px,color:#1e3a8a;
-    classDef later fill:#f8fafc,stroke:#64748b,stroke-dasharray:5 5,color:#334155;
-    class A,B,C done;
-    class D current;
-    class E next;
-    class F later;
-```
+## 手機體驗優先順序與 spec 分組
 
-**接續順序：英文多語系 → 多人共編。** 目前仍由 owner 單獨操作；不同幣別獨立計算，不換匯。
+以下保留先前選定的十項與相對順序。第 1 項已合併、待驗收，第 2–10 項為待規劃候選，尚未排定日期。012 是另外已展開的結算工作。
 
-<details>
-<summary>驗收保留事項與規格連結</summary>
+| 優先序 | 建議 spec | 參考項目 | 第一版範圍與排序理由 |
+| --- | --- | --- | --- |
+| 1 | 新增支出的付款與分攤（既有 011） | Splitwise 10 | 儲存前看清楚誰參與均分、每人多少，也能點開改人。選錯會影響後續餘額，且[規格 011](../specs/plans/011-mobile-expense-entry/spec.md) 已實作並合併，待 T047 人工驗收。指定金額、比例或份數留待有實例時再規劃。 |
+| 2 | 快速輸入支出 | Bill Bear 1 | 從同一旅行近期用過的品項選「早餐」等名稱並帶入分類，金額與人員依當次支出確認。每天重複記帳都有機會省下輸入。 |
+| 3 | 快速輸入支出 | Splitwise 3 | 在幣別選單頂部列出這趟旅行近期使用的幣別，保留既有的上次幣別預選。跨幣別記帳時可直接切回熟悉的選項。 |
+| 4 | 快速輸入支出 | Bill Bear 2 | 金額欄支援簡單加總，例如兩張票輸入 `820 + 580` 後帶回 `1,400`，接著核對每人金額。與品項、幣別一起驗收一筆完整支出。 |
+| 5 | 建立同行者與分享邀請 | Splitwise 9 | 建立同行者後，直接從該成員開啟 Email 邀請，省去切到共享管理後重新找人的步驟。這是下一項分享操作的起點。 |
+| 6 | 建立同行者與分享邀請 | Bill Bear 6 | 建立邀請後，以手機原生分享面板送出同一條連結，並保留複製入口及既有受邀 Email 限制。QR code 與相簿掃碼列為這組的後續選項。 |
+| 7 | 按日期查帳與查看分類花費 | Bill Bear 3 | 支出按日分組，能直接跳到旅行某一天，包含尚未載入的舊紀錄。先解決帳本變長後找不到某一筆的問題。 |
+| 8 | 按日期查帳與查看分類花費 | Splitwise 8 | 找到支出後，可從明細直接查看同幣別、同分類的花費分析。沿用既有分析頁，與上一項串成「找出第三天的車票，再看交通共花多少」的任務。 |
+| 9 | 共享支出的最近異動 | Splitwise 7 | 在單筆支出顯示最近修改者與時間，讓旅伴能核對剛才誰改了帳。獨立成 spec，以便定義修改者如何記錄、舊資料如何呈現；旅行活動流留待後續評估。 |
+| 10 | 從舊旅行沿用同行者 | Bill Bear 9 | 建立新旅行時，可從舊旅行選擇要沿用的同行者。適用於同一群人的第二趟旅行，觸發機會較少；另立 spec 釐清新名單與帳號認領、邀請權限的關係。 |
 
-| 項目 | 紀錄與待辦 |
-| --- | --- |
-| 個人記帳 | [001 規格](../specs/plans/001-personal-travel-expenses/spec.md) |
-| 分帳與結算 | [005 規格](../specs/plans/005-owner-managed-trip-splitting/spec.md)／[驗證紀錄](../specs/plans/005-owner-managed-trip-splitting/validation.md) |
-| 旅行管理與等待回饋 | 已取得人眼驗收接受；真機／讀屏與原完整獨立 UI 審查依指示略過，baseline 回填與核對暫緩。[006 任務](../specs/plans/006-trip-management-and-loading/tasks.md)／[驗證紀錄](../specs/plans/006-trip-management-and-loading/validation.md) |
-| 分類花費分析 | T132–T135 尚未完成：最新版本完整前端回歸／人工驗收、獨立 UI gate、baseline 回填與核對。[007 任務](../specs/plans/007-category-expense-charts/tasks.md)／[驗證摘要](../specs/plans/007-category-expense-charts/checks/verification-summary.md) |
+**下一份候選 spec 為「快速輸入支出」（第 2–4 項）。** 可用「選早餐、切換幣別、加總兩張收據並核對分攤」驗收整組。第 5–10 項依序分為同行者邀請、按日期查帳與分類分析、最近異動、沿用同行者四組。
 
-「已實作並合併」不代表整個 plan 已完整驗收，也不代表線上已部署。
-
-</details>
-
-<details>
-<summary>後續規劃邊界</summary>
-
-- **英文多語系**：正式規劃時確認翻譯範圍、語言切換、預設語言、偏好保存及日期／數字／幣別格式；使用者輸入內容的翻譯另行確認。
-- **多人共編**：英文支援之後，再確認邀請與加入、帳號與同行者配對、成員權限、操作追蹤及資料衝突規則。
-- **未排程的擴展**：更多分攤方式、匯出、匯率換算及收據記錄，依使用回饋評估。
-
-Roadmap 記錄方向與順序；詳細需求與驗收標準以各次 plan package 為準。
-
-</details>
+其他未排程方向包括更多分攤方式、匯出、匯率換算及收據記錄，依使用回饋評估。
