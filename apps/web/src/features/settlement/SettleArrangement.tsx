@@ -1,3 +1,4 @@
+import { canRecordArrangementPayment } from './arrangement-entry.js';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   parseMoney,
@@ -61,6 +62,10 @@ registerInterfaceMessages('settleForm', {
   ],
   due: ['這筆安排的應付金額', 'Amount due for this arrangement'],
   paid: ['實付金額', 'Amount paid'],
+  saving: ['正在登記實付', 'Recording payment'],
+  draftPaid: ['本次實付', 'This payment'],
+  draftRemaining: ['預計尚欠 {{name}}', 'Expected amount still owed to {{name}}'],
+  paymentParties: ['{{payer}} 付款給 {{payee}}', '{{payer}} pays {{payee}}'],
   amountPlaceholder: ['輸入實際支付金額', 'Enter amount paid'],
   amountHint: [
     '已帶入剩餘應付，請依付款人實際支付的金額調整。',
@@ -269,10 +274,10 @@ function LoadedSettlement({
   const arrangement = snapshot.settlement.arrangements.find(
     (entry) => entry.key === arrangementKey,
   );
-  const access = snapshot.trip.access;
-  const canPay =
-    access?.role !== 'collaborator' || access.linkedMemberId === arrangement?.debtorMemberId;
-  if (!arrangement || !canPay)
+  if (
+    !arrangement ||
+    !canRecordArrangementPayment(snapshot.trip.access, arrangement.debtorMemberId)
+  )
     return (
       <div className="settle-page" role="region" aria-label={t('settleForm.form')}>
         <p role="alert">{t(arrangement ? 'settleForm.ownPaymentOnly' : 'settleForm.changed')}</p>
@@ -351,16 +356,18 @@ function SettleEditor({
   const payee = names.get(arrangement.creditorMemberId);
   const locked = busy || checking || Boolean(unknown) || Boolean(saved) || stale;
 
-  let partialDraft = false;
+  let paidMinor: bigint | undefined;
   try {
-    partialDraft = classifyArrangementPayment(
-      arrangement.amount,
-      parseMoney(amount, precision, arrangement.currencyCode),
-      precision,
-    ).partial;
+    const parsed = parseMoney(amount, precision, arrangement.currencyCode);
+    if (parsed > 0n) paidMinor = parsed;
   } catch {
-    // Invalid or blank input remains an editable draft, not a payment.
+    // Invalid or blank input remains an editable draft.
   }
+  const draft =
+    paidMinor === undefined
+      ? undefined
+      : classifyArrangementPayment(arrangement.amount, paidMinor, precision);
+  const partialDraft = draft?.partial === true;
 
   async function confirmed(record: ArrangementPaymentResult) {
     if (!alive.current) return;
@@ -438,12 +445,7 @@ function SettleEditor({
     event.preventDefault();
     if (writing.current || locked) return;
     setFailure(null);
-    let validAmount = false;
-    try {
-      validAmount = parseMoney(amount, precision, arrangement.currencyCode) > 0n;
-    } catch {
-      /* Show the same field correction for invalid precision. */
-    }
+    const validAmount = paidMinor !== undefined;
     const parsedDate = parseDate(date);
     setAmountInvalid(!validAmount);
     setDateInvalid(!parsedDate);
@@ -497,16 +499,14 @@ function SettleEditor({
       <header className="page-head">
         <div>
           <h1>{t('settleForm.title')}</h1>
-          <p className="muted">{t('settleForm.intro')}</p>
+          <p className="muted settle-intro">{t('settleForm.intro')}</p>
         </div>
       </header>
       <section className="settle-due" aria-label={t('settleForm.due')}>
+        <h2>{t('settleForm.paymentParties', { payer, payee })}</h2>
         <p>{t('settleForm.due')}</p>
-        <h2>
-          {payer} → {payee}
-        </h2>
         <strong>
-          {arrangement.currencyCode} {formatShareAmount(arrangement.amount)}
+          {arrangement.currencyCode} {displayAmount(formatShareAmount(arrangement.amount))}
         </strong>
       </section>
       <form
@@ -519,23 +519,53 @@ function SettleEditor({
       >
         <div className="field">
           <label htmlFor={amountId}>{t('settleForm.paid')}</label>
-          <Input
-            id={amountId}
-            inputMode="decimal"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            placeholder={t('settleForm.amountPlaceholder')}
-            aria-invalid={amountInvalid}
-            aria-describedby={`${amountId}-hint ${amountId}-error`}
-            disabled={locked}
-          />
-          <p id={`${amountId}-hint`} className="field-hint">
+          <div className="settle-amount-input">
+            <span aria-hidden="true">{arrangement.currencyCode}</span>
+            <Input
+              id={amountId}
+              inputMode="decimal"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              placeholder={t('settleForm.amountPlaceholder')}
+              aria-invalid={amountInvalid}
+              aria-describedby={`${amountId}-hint ${amountId}-error`}
+              disabled={locked}
+            />
+          </div>
+          <p id={`${amountId}-hint`} className="field-hint settle-amount-hint">
             {t('settleForm.amountHint')}
           </p>
           <p id={`${amountId}-error`} role="alert" className="error">
             {amountInvalid ? t('settleForm.amountInvalid') : ''}
           </p>
         </div>
+        {!locked && partialDraft && paidMinor !== undefined && draft && (
+          <dl className="settle-draft-preview" aria-live="polite">
+            <div>
+              <dt>{t('settleForm.draftPaid')}</dt>
+              <dd>
+                {arrangement.currencyCode}{' '}
+                {displayAmount(
+                  formatShareAmount(
+                    {
+                      numerator: paidMinor.toString(),
+                      denominator: '1',
+                      minorUnit: precision,
+                    },
+                    precision,
+                  ),
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{t('settleForm.draftRemaining', { name: payee })}</dt>
+              <dd>
+                {arrangement.currencyCode}{' '}
+                {displayAmount(formatShareAmount(draft.remainingAmount, precision))}
+              </dd>
+            </div>
+          </dl>
+        )}
         <fieldset disabled={locked}>
           <DateField
             label={t('settleForm.date')}
@@ -602,11 +632,12 @@ function SettleEditor({
         <div className="settle-actions">
           <ActionButton
             busy={busy}
+            busyLabel={t('settleForm.saving')}
             label={t(partialDraft ? 'settleForm.partialAction' : 'settleForm.settleAction')}
             type="submit"
             disabled={locked}
           />
-          <Button asChild type="button" variant="outline">
+          <Button asChild type="button" variant="outline" className="settle-secondary-back">
             <Link to={`/trips/${trip.id}/settlement`}>{t('settleForm.back')}</Link>
           </Button>
         </div>

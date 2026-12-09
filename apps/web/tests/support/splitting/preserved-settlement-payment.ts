@@ -114,7 +114,7 @@ export async function assertPreservedSettlementPayment(
   // The preceding When already opened the refreshed settlement screen. Read its history,
   // without navigating or triggering another save/recalculation in this Then.
   const paymentRow = page
-    .getByText(/Amy\s*(?:→|支付|付給)\s*Alice/)
+    .getByText(/Amy\s*(?:→|付款給|支付|付給)\s*Alice/)
     .locator('..')
     .filter({ hasText: /JPY\s*33(?![\d.])/ })
     .filter({ hasText: '2027-03-11' });

@@ -207,7 +207,7 @@ for (const width of [390, 1440]) {
     const expenses = page.getByRole('region', { name: '支出清單' });
     const navigation = page.getByRole('navigation', { name: mobile ? '行動導覽' : '主要導覽' });
     await expect(spending.getByRole('group', { name: 'JPY' })).toContainText('23,820');
-    await expect(balances.getByText('TWD 已平衡')).toBeVisible();
+    await expect(balances.getByText('TWD 目前無待付款')).toBeVisible();
     await expect(expenses.getByRole('link')).toHaveCount(12);
     await expect(add).toHaveCount(1);
     const first = (await spending.boundingBox())!;

@@ -49,7 +49,9 @@ When('owner 查看晚餐支出詳情', async ({ page, world }) => {
 
 Then('帳本以「分帳」及「記一筆」標示整體流程與新增支出入口', async ({ page, world }) => {
   const main = page.locator('main');
-  await expect(main.getByRole('link', { name: /分帳/u })).toBeVisible();
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: '分帳結算', exact: true }),
+  ).toBeVisible();
   await expect(main.getByRole('link', { name: '記一筆', exact: true })).toBeVisible();
   expect(await readBrowserSplittingSnapshot(world)).toEqual(world.get(snapshotKey));
 });

@@ -29,6 +29,7 @@ export const test = apiTest.extend<AnalysisTestOptions, { webServer: string }>({
     await use(
       analysisViewport === 'mobile' ||
         testInfo.tags.includes('@mobile-touch') ||
+        testInfo.titlePath.includes('從旅伴摘要選擇付款與預覽剩餘') ||
         testInfo.tags.some((tag) => ['@F007-F02', '@F007-F32', '@F007-F58'].includes(tag)),
     );
   },

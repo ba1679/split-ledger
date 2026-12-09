@@ -19,6 +19,15 @@ TripMember:
     displayName:
       type: string
       description: 有同名時提供付款及帳務畫面辨識用的顯示名稱，包含部分電郵或可區分的識別。
+    avatarUrl:
+      type: string
+      format: uri
+      pattern: '^https://'
+      readOnly: true
+      description: |-
+        旅行成員目前連結的 Google 帳號照片 HTTPS URL。依旅行與成員 ID 配對，owner 取旅行擁有者帳號，companion 取目前有效連結的帳號。
+        有照片網址時回傳；未連結、已解除連結、帳號無照片或無可用 HTTPS 網址時，省略此欄位。缺圖仍回傳正常成員資料，姓名首字由用戶端顯示。
+      example: 'https://lh3.googleusercontent.com/a/example'
     isActive:
       type: boolean
       description: owner 永遠為 true；停用同行者仍保留於清單與歷史計算。
