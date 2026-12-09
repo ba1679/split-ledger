@@ -196,17 +196,19 @@ Given('已在 Bob 的日圓收款人面板', async ({ page, world }) => {
   world.set(triggerKey, await openRecipientDialog(page, world.get<MobileLedger>(ledgerKey)));
 });
 
-When('在收款人面板選 {string}', async ({ page }, recipient: 'Amy' | 'Dana') => {
+When('在收款人面板選 {string}', async ({ page, browserName }, recipient: 'Amy' | 'Dana') => {
   const panel = recipientDialog(page);
   const option = recipientOption(page, recipient);
   await expect(panel.locator(':focus')).toHaveCount(1);
   const tabStops = await panel.locator('button, a[href], [tabindex]').count();
+  // macOS WebKit includes links in sequential navigation with Option+Tab.
+  const tabKey = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   for (
     let index = 0;
     index < tabStops && !(await option.evaluate((element) => element.matches(':focus')));
     index++
   ) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey);
   }
   await expect(option).toBeFocused();
   await page.keyboard.press('Enter');
