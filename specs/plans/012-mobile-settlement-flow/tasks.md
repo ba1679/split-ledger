@@ -84,5 +84,5 @@
 - [X] T043 整合回歸。T035、T040、T042 後依序執行 pnpm typecheck、test:unit、test:api、test:web，以及研究列名的 support 測試（使用各自 Playwright config）。記錄 commit、環境、指令與失敗重測。以 SC-001～003 核對點選次數、三角色、草稿與實付筆數；額外以 WebKit 驗面板焦點與觸控風險。
 - [X] T044 [USER-CONFIRM] 實作者提供 T043 同版可操作環境、兩趟示範資料與五個 v2 frame 的並排證據。由使用者集中驗單筆、多筆、桌機長名與捲動、真實 Google 照片／缺圖首字、手機點按及 VoiceOver。記錄版本、通過項目及須修差異；差異修正後重驗相關場景。此確認是產品驗收。
 - [X] T045 subagent review (UI quality gate)。獨立審查者於 T044 確認後核對 c990be8 基準、已確認 v2、產品截圖、觸控／鍵盤結果與使用者結論；每項差異均須有修正或明確接受紀錄。
-- [ ] T046 T043–T045 完成後更新 specs/ui-baseline/split-ledger.pen、相關總覽及共享結算預覽與索引。先比對最新共用基準，只整合已驗收的 frame，記錄產品 commit、日期、差異及同版證據。
-- [ ] T047 由未參與回填的審查者獨立核對基準 diff、預覽、索引與 T044 的版本，確認保留其他 plan 成果後完成交接。
+- [X] T046 T043–T045 完成後更新 specs/ui-baseline/split-ledger.pen、相關總覽及共享結算預覽與索引。先比對最新共用基準，只整合已驗收的 frame，記錄產品 commit、日期、差異及同版證據。
+- [X] T047 由未參與回填的審查者獨立核對基準 diff、預覽、索引與 T044 的版本，確認保留其他 plan 成果後完成交接。

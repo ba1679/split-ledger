@@ -96,3 +96,13 @@ macOS 14 的固定 WebKit 2251 無法處理 Playwright 1.64.1 的 PushAPIEnabled
 獨立審查通過。與固定起點和已驗收 v2 對照五個畫面，保留付款列同底、箭頭常駐、觸控按下回饋與鍵盤焦點。Rebase 後型別檢查和正式建置通過，API 20 例、Chromium 47 例及支援測試 12 例通過。
 
 收尾為金額欄保留最小寬度。正式建置以長姓名在 320px 與 1100px 確認 JPY 4,000 維持單行、頁面無水平溢出，Enter 開啟面板、Escape 關閉並回焦。改動後 Chromium 17 個 BDD 情境及 7 個支援情境通過，獨立審查重新核對並確認通過。[正式建置操作](checks/T045-final-live.log) · [BDD](checks/T045-amount-bdd.log) · [支援情境](checks/T045-amount-support.log)
+
+## T046 基準回填
+
+以產品 commit `35660a310a7cf9b424189f586a5d40423f28ec04` 的正式建置取得五張同版產品截圖，已回填可編輯畫面與 Pencil 1× 匯出。最新基準與固定起點的 Pencil 相同，核對保留 12,091 個既有節點 ID。回填新增版本索引與產品分組，延伸產品區高度。[v0.7 畫面與預覽](../../ui-baseline/mobile-settlement-baseline.md) · [核對紀錄](../../ui-baseline/evidence/mobile-settlement-backfill-checks.json)
+
+## T047 獨立基準審查
+
+獨立審查通過。核對產品 commit、T044 驗收與 T045 補驗、五個可編輯畫面、十張 PNG 尺寸及雜湊、索引連結與既有畫布差異。保留既有節點順序、內容、元件庫及舊預覽。Plan 012 的 T001–T047 已完成。
+
+本機驗收服務已正常退出，隔離示範資料庫隨程序清理，127.0.0.1:5173 已無驗收服務。實體手機、VoiceOver 及最終補驗的 WebKit 按下底色未有逐項驗證紀錄。

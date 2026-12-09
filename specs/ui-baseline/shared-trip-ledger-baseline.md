@@ -1,5 +1,7 @@
 # 共享旅行與結算 UI 基準 v0.6
 
+Plan 012 的手機收款人面板、實付草稿及部分還款預覽見 [手機結算 v0.7](mobile-settlement-baseline.md)。
+
 2026-12-05（Asia/Taipei）依 T225 已驗收的產品回填 Plan 010。驗收使用 HEAD 7717407 加工作樹，以 194 個產品檔案的內容雜湊固定。 [T225 原回覆與產品驗收](../plans/010-shared-trip-ledgers/validation.md#t225-產品實機驗收入口) · [產品來源清單](../plans/010-shared-trip-ledgers/checks/T225-overview-verification-product-manifest.txt)
 
 產品來源 SHA-256 `4d5f01ba8676a21d6fe80682c72ab390927477fbb88701f75cc18039d792c643`。[可編輯 Pencil 畫布](split-ledger.pen) 使用官方 CLI 0.3.19、格式 2.25；SHA-256 `35bb0e66545820708eeb82b5422c225c3b1201e668063bcd230dad7c1dac8cce`。以畫布 SHA-256 `6890e1fbc3a2b80da021a82a46c48ce6bb16966c4a50cfa90905b05d87daa7e6` 為整合起點。原三區、既有節點與引用保留，區域外框延伸以容納本批。 [逐檔與整合核對](evidence/shared-trip-ledger-backfill-checks.json)

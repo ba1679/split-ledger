@@ -1,5 +1,7 @@
 # 旅行帳本總覽 UI 基準 v0.5
 
+Plan 012 的手機應收應付對齊、付款入口，以及單筆／多筆總覽見 [手機結算 v0.7](mobile-settlement-baseline.md)。
+
 2026-12-01（Asia/Taipei）依已驗收的產品 commit `bc887714be69aea9e2bdbffc7109313623d9e3d3` 回填 Plan 009。使用者於 2026-11-27 確認「產品驗收 ok，請幫我回填 ui baseline」。本次涵蓋手機與桌機的旅行清單、帳本總覽及支出區、卡片下拉選單、首頁全站設定及面板內語系選項。確認範圍與原始畫面見 [產品驗收](../plans/009-trip-ledger-overview/validation.md#v2-產品驗收通過)。
 
 [split-ledger.pen](split-ledger.pen) 由官方 Pen CLI 0.3.19 儲存，格式為 2.25。基準 SHA-256 為 `6890e1fbc3a2b80da021a82a46c48ce6bb16966c4a50cfa90905b05d87daa7e6`。以 `7e1657c` 的 v0.4 畫布為整合起點，保留原有三區、既有元件和基準歷史。Pencil 表內的 `ledger/main` 對應 Plan 009 的 `ledger/overview`。
