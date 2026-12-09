@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { Page, Response } from '@playwright/test';
 import { expect } from '@playwright/test';
 import type { ExactAmount } from '@split-ledger/shared';
+import type { SettlementView } from '../../../src/features/settlement/types.js';
+import type { Repayment } from '../../../src/features/repayments/types.js';
 import {
   callApi,
   seedCategory,
@@ -166,4 +168,135 @@ export async function prepareLinkedHistory(page: Page, world: LedgerWorld) {
   expect(sources.adjustments).toHaveLength(2);
   world.set('shared-ledger:before', sources);
   await login(page, world, '乙');
+}
+
+export const amyPhotoUrl = 'https://images.example.test/amy.png';
+
+export async function prepareMobileSettlement(
+  world: LedgerWorld,
+  arrangement: '單筆' | '多筆',
+  includeOtherCurrencies = true,
+) {
+  const trip = await seedTrip(
+    world,
+    includeOtherCurrencies ? '手機結算旅行' : `東京五日 · ${arrangement}`,
+    'Amy',
+    {
+      startDate: '2027-03-11',
+      endDate: '2027-03-12',
+    },
+  );
+  const apiPath = `/api/trips/${trip.id}`;
+  const amy = await seedIdentity(world, 'Amy');
+  const bob = await seedIdentity(world, 'Bob');
+  const carol = await seedIdentity(world, 'Carol');
+  await world.db.query('UPDATE auth."user" SET image=$2 WHERE id=$1', [amy.id, amyPhotoUrl]);
+  await world.db.query('UPDATE trips SET simplify_debts=false WHERE id=$1', [trip.id]);
+  const {
+    rows: [owner],
+  } = await world.db.query<{ id: string }>(
+    "SELECT id FROM trip_members WHERE trip_id=$1 AND role='owner'",
+    [trip.id],
+  );
+  const memberIds = { Amy: owner!.id, Bob: randomUUID(), Dana: randomUUID() };
+  const companions =
+    includeOtherCurrencies || arrangement === '多筆'
+      ? (['Bob', 'Dana'] as const)
+      : (['Bob'] as const);
+  for (const name of companions) {
+    expect(
+      (
+        await callApi(world, 'POST', apiPath + '/members', { id: memberIds[name], name }, 'Amy')
+      ).status(),
+    ).toBe(201);
+  }
+  const yenExpense = {
+    item: '日圓車票',
+    amount: arrangement === '單筆' ? '12000' : '8000',
+    currencyCode: 'JPY',
+    payer: 'Amy',
+    debtor: 'Bob',
+  } as const;
+  const otherCurrencies = [
+    { item: '美元車票', amount: '50', currencyCode: 'USD', payer: 'Dana', debtor: 'Bob' },
+    { item: '歐元車票', amount: '10', currencyCode: 'EUR', payer: 'Amy', debtor: 'Dana' },
+  ] as const;
+  const danaExpense = {
+    item: '日圓餐費',
+    amount: '4000',
+    currencyCode: 'JPY',
+    payer: 'Dana',
+    debtor: 'Bob',
+  } as const;
+  const expenses = [
+    yenExpense,
+    ...(arrangement === '多筆' ? [danaExpense] : []),
+    ...(includeOtherCurrencies
+      ? otherCurrencies
+      : [
+          {
+            item: '自付交通費',
+            amount: '200',
+            currencyCode: 'TWD',
+            payer: 'Amy',
+            debtor: 'Amy',
+          } as const,
+        ]),
+  ];
+  for (const { payer, debtor, ...expense } of expenses) {
+    const response = await callApi(
+      world,
+      'POST',
+      apiPath + '/expenses',
+      {
+        ...expense,
+        id: randomUUID(),
+        spentOn: ticket.spentOn,
+        payerMemberId: memberIds[payer],
+        shareMemberIds: [memberIds[debtor]],
+      },
+      'Amy',
+    );
+    expect(response.status()).toBe(201);
+  }
+
+  const { shareId } = await seedShare(world, trip, bob);
+  await seedApprovedClaim(world, trip, shareId, memberIds.Bob);
+  await seedShare(world, trip, carol);
+
+  return {
+    trip,
+    apiPath,
+    path: `/trips/${trip.id}`,
+    memberIds,
+    before: await readMobileSettlement(world, apiPath, 'Amy'),
+  };
+}
+
+export async function readMobileSettlement(
+  world: LedgerWorld,
+  apiPath: string,
+  actor: 'Amy' | 'Bob' | 'Carol',
+) {
+  const settlement = await callApi(world, 'GET', apiPath + '/settlement', undefined, actor);
+  expect(settlement.status()).toBe(200);
+  const repayments = await callApi(world, 'GET', apiPath + '/repayments', undefined, actor);
+  expect(repayments.status()).toBe(200);
+
+  return {
+    settlement: (await settlement.json()) as SettlementView,
+    repayments: ((await repayments.json()) as { items: Repayment[] }).items,
+  };
+}
+
+export async function mockAmyPhoto(page: Page) {
+  await page.route(amyPhotoUrl, (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMwaSpYf+oDw601RUqhMwEu8waYp7UpcgAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    }),
+  );
 }

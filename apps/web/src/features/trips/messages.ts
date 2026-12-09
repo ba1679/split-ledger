@@ -69,6 +69,12 @@ registerInterfaceMessages('trips', {
   tripNavigation: ['旅行內導覽', 'Trip navigation'],
   totalsByCurrency: ['分幣別總額', 'Totals by currency'],
   myTotalExpensesByCurrency: ['個人總花費 · 依幣別分開統計', 'My share by currency'],
+  openPayment: ['登記 {{name}} 的 {{currency}} 付款', 'Record {{name}}’s {{currency}} payment'],
+  chooseRecipient: ['選擇收款人', 'Choose a recipient'],
+  paymentRecipientDescription: [
+    '{{name}} 的 {{currency}} 待付款',
+    '{{name}}’s {{currency}} payments',
+  ],
   memberBalances: ['成員淨額', 'Member balances'],
   personalSpending: ['個人花費', 'My spending'],
   personalSpendingSummary: ['個人花費摘要', 'Personal spending summary'],
@@ -78,7 +84,7 @@ registerInterfaceMessages('trips', {
   balancesDue: ['應收應付', 'Amounts owed'],
   balanceSummary: ['應收應付摘要', 'Balance summary'],
   noBalances: ['目前沒有應收應付。', 'No balances due.'],
-  balancedCurrency: ['{{currency}} 已平衡', '{{currency}} settled'],
+  balancedCurrency: ['{{currency}} 目前無待付款', '{{currency}} settled'],
   expenseList: ['支出清單', 'Expense list'],
   aBlankPageForYourJourney: ['旅程還有很多空白，真好。', 'A blank page for your journey.'],
   startWithAFlightTicketOrTodayS: [

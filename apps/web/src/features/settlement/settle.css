@@ -49,3 +49,92 @@
 .settle-unknown p {
   margin-top: 0;
 }
+
+.settle-draft-preview {
+  display: grid;
+  gap: 10px;
+  margin: -10px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--ds-card-radius);
+  background: var(--soft);
+}
+.settle-draft-preview > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.settle-draft-preview > div:first-child dt {
+  color: var(--muted);
+}
+.settle-draft-preview dd {
+  margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.settle-draft-preview > div:last-child {
+  font-weight: 700;
+}
+.settle-draft-preview > div:last-child dd {
+  color: var(--green);
+  font-size: 24px;
+}
+@media (max-width: 640px) {
+  .settle-page,
+  .settle-page form {
+    gap: 16px;
+  }
+  .settle-due {
+    padding: 16px;
+  }
+  .settle-due p,
+  .settle-due strong {
+    margin-block: 4px 0;
+  }
+  .settle-actions > button {
+    width: 100%;
+    min-height: 48px;
+  }
+}
+
+.settle-amount-input {
+  position: relative;
+}
+.settle-amount-input span {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.settle-amount-input input {
+  width: 100%;
+  padding-inline-start: 64px;
+}
+@media (max-width: 640px) {
+  .settle-intro,
+  .settle-amount-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .settle-actions .settle-secondary-back {
+    display: none;
+  }
+  .settle-page :is(input, button, a) {
+    scroll-margin-block: 80px 100px;
+  }
+  .settle-due h2 {
+    font:
+      650 20px/1.4 system-ui,
+      sans-serif;
+  }
+  .settle-due strong {
+    font:
+      700 28px/1.4 system-ui,
+      sans-serif;
+  }
+}

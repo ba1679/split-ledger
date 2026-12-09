@@ -20,7 +20,11 @@ import { QueryState } from '../../components/QueryState.js';
 import { tripDates } from './Trips.js';
 import { displayAmount } from '../expenses/money.js';
 import { formatShareAmount } from '../expenses/ExpenseShares.js';
-import type { SettlementView } from '../settlement/types.js';
+import {
+  arrangementPaymentPath,
+  canRecordArrangementPayment,
+} from '../settlement/arrangement-entry.js';
+import type { SettlementArrangement, SettlementView } from '../settlement/types.js';
 import { balanceStatus, formatBalanceAmount } from '../settlement/balance-status.js';
 import { Icon } from '../../components/Icon.js';
 import '../sharing/messages.js';
@@ -31,6 +35,7 @@ import {
   useUnavailableLedgerCleanup,
 } from './use-ledger-entry-state.js';
 import { TripAccessDenied, TripAccessState } from './TripAccessState.js';
+import { FormDialog } from '../../components/FormDialog.js';
 import { CompanionClaim } from '../sharing/CompanionClaim.js';
 
 function TripLedgerHeading({ trip }: { trip: Trip }) {
@@ -74,14 +79,79 @@ function TripLedgerHeading({ trip }: { trip: Trip }) {
   );
 }
 
+const nameGraphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+function LedgerMemberName({ member }: { member: TripMember }) {
+  const [failed, setFailed] = useState(false);
+  const name = member.displayName ?? member.name;
+  const initial = nameGraphemes.segment(member.name.trim())[Symbol.iterator]().next()
+    .value?.segment;
+
+  return (
+    <span className="ledger-member-name">
+      <span className="ledger-member-avatar" aria-hidden="true">
+        {member.avatarUrl && !failed ? (
+          <img
+            src={member.avatarUrl}
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          initial
+        )}
+      </span>
+      <span>{name}</span>
+    </span>
+  );
+}
+
+const paymentTouchFeedback = {
+  onPointerDown(event: React.PointerEvent<HTMLElement>) {
+    if (event.pointerType === 'touch') event.currentTarget.dataset.touchPressed = '';
+  },
+  onPointerUp: clearPaymentTouchFeedback,
+  onPointerCancel: clearPaymentTouchFeedback,
+  onLostPointerCapture: clearPaymentTouchFeedback,
+};
+
+function clearPaymentTouchFeedback(event: React.PointerEvent<HTMLElement>) {
+  if (event.pointerType === 'touch') delete event.currentTarget.dataset.touchPressed;
+}
+
 function LedgerBalances({
   members,
   settlement,
+  trip,
 }: {
   members: TripMember[];
   settlement: SettlementView;
+  trip: Trip;
 }) {
   const { t, i18n } = useTranslation();
+  const [recipientGroup, setRecipientGroup] = useState<{ payerId: string; currency: string }>();
+  const linkedMember = members.find(({ id }) => id === trip.access?.linkedMemberId);
+  const payable =
+    trip.access?.role === 'collaborator' && !linkedMember?.isActive
+      ? []
+      : settlement.arrangements.filter(({ debtorMemberId }) =>
+          canRecordArrangementPayment(trip.access, debtorMemberId),
+        );
+  const payer = members.find(({ id }) => id === recipientGroup?.payerId);
+  const namesById = new Map(members.map((member) => [member.id, member]));
+  const choices = payable
+    .filter(
+      ({ debtorMemberId, currencyCode }) =>
+        debtorMemberId === recipientGroup?.payerId && currencyCode === recipientGroup.currency,
+    )
+    .map((arrangement) => ({ arrangement, recipient: namesById.get(arrangement.creditorMemberId) }))
+    .sort((left, right) =>
+      (left.recipient?.displayName ?? left.recipient?.name ?? '').localeCompare(
+        right.recipient?.displayName ?? right.recipient?.name ?? '',
+        i18n.resolvedLanguage,
+      ),
+    );
+
   const amountsByCurrency = new Map<
     string,
     Map<string, SettlementView['balances'][number]['netAmount']>
@@ -102,39 +172,124 @@ function LedgerBalances({
           [...amounts.values()].every((amount) => BigInt(amount.numerator) === 0n) &&
           !settlement.arrangements.some((row) => row.currencyCode === currency);
 
+        const arrangementsByPayer = new Map<string, SettlementArrangement[]>();
+        for (const arrangement of payable) {
+          if (arrangement.currencyCode !== currency) continue;
+          const entries = arrangementsByPayer.get(arrangement.debtorMemberId) ?? [];
+          entries.push(arrangement);
+          arrangementsByPayer.set(arrangement.debtorMemberId, entries);
+        }
+        const orderedMembers = [...members].sort(
+          (left, right) =>
+            Number(arrangementsByPayer.has(right.id)) - Number(arrangementsByPayer.has(left.id)),
+        );
+
         return settled ? (
           <p key={currency} className="muted ledger-balanced-currency">
             {tripText('balancedCurrency', { currency })}
           </p>
         ) : (
           <div key={currency} className="ledger-balance-currency">
-            {members.map((member) => {
+            {orderedMembers.map((member) => {
               const amount = amounts.get(member.id);
               const sign = BigInt(amount?.numerator ?? 0);
               const display = amount
                 ? displayAmount(formatBalanceAmount(amount, i18n.resolvedLanguage))
                 : '0';
 
-              return (
-                <div
-                  className="ledger-balance-row"
-                  key={member.id}
-                  role="group"
-                  aria-label={`${member.displayName ?? member.name} ${currency}`}
-                >
-                  <span>{member.displayName ?? member.name}</span>
+              const name = member.displayName ?? member.name;
+              const arrangements = arrangementsByPayer.get(member.id) ?? [];
+              const contents = (
+                <>
+                  <LedgerMemberName key={member.avatarUrl} member={member} />
                   <span className="muted">
                     {t(balanceStatus(sign, member.id, currency, settlement.arrangements))}
                   </span>
                   <strong className={sign > 0n ? 'receivable' : undefined}>
                     {currency} {display}
                   </strong>
+                  {arrangements.length > 0 && <Icon name="arrow" />}
+                </>
+              );
+              const label = tripText('openPayment', { name, currency });
+
+              return (
+                <div key={member.id} role="group" aria-label={`${name} ${currency}`}>
+                  {arrangements.length === 0 ? (
+                    <div className="ledger-balance-row">{contents}</div>
+                  ) : arrangements.length === 1 ? (
+                    <Link
+                      {...paymentTouchFeedback}
+                      className="ledger-balance-row ledger-payment-entry"
+                      to={arrangementPaymentPath(trip.id, arrangements[0]!.key)}
+                      aria-label={label}
+                    >
+                      {contents}
+                    </Link>
+                  ) : (
+                    <button
+                      {...paymentTouchFeedback}
+                      type="button"
+                      className="ledger-balance-row ledger-payment-entry"
+                      aria-label={label}
+                      aria-haspopup="dialog"
+                      onClick={(event) => {
+                        event.currentTarget.focus({ preventScroll: true });
+                        setRecipientGroup({ payerId: member.id, currency });
+                      }}
+                    >
+                      {contents}
+                    </button>
+                  )}
                 </div>
               );
             })}
           </div>
         );
       })}
+      {payer && recipientGroup && choices.length > 0 && (
+        <FormDialog
+          title={tripText('chooseRecipient')}
+          description={tripText('paymentRecipientDescription', {
+            name: payer.displayName ?? payer.name,
+            currency: recipientGroup.currency,
+          })}
+          showClose
+          className="payment-recipient-dialog"
+          onClose={() => setRecipientGroup(undefined)}
+        >
+          <ul className="payment-recipient-list">
+            {choices.map(({ arrangement: choice, recipient }) => {
+              return (
+                <li key={choice.key}>
+                  <Link
+                    to={arrangementPaymentPath(trip.id, choice.key)}
+                    onClick={() => setRecipientGroup(undefined)}
+                  >
+                    {recipient ? (
+                      <LedgerMemberName key={recipient.avatarUrl} member={recipient} />
+                    ) : (
+                      <span>{choice.creditorMemberId}</span>
+                    )}
+                    <strong>
+                      {choice.currencyCode} {displayAmount(formatShareAmount(choice.amount))}
+                    </strong>
+                    <Icon name="arrow" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Button
+            type="button"
+            variant="ghost"
+            className="payment-recipient-cancel"
+            onClick={() => setRecipientGroup(undefined)}
+          >
+            {t('common.cancel')}
+          </Button>
+        </FormDialog>
+      )}
     </section>
   );
 }
@@ -300,7 +455,11 @@ export function TripLedger() {
           {unlinked ? (
             <p className="muted">{t('sharing.unlinkedBalance')}</p>
           ) : members.data && settlement.data ? (
-            <LedgerBalances members={members.data.items} settlement={settlement.data} />
+            <LedgerBalances
+              members={members.data.items}
+              settlement={settlement.data}
+              trip={trip.data}
+            />
           ) : (
             <QueryState
               label={tripText('balancesDue')}

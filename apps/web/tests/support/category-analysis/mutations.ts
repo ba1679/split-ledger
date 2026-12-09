@@ -24,7 +24,7 @@ export async function appendBrowserAnalysis(
       ).rows;
       if (existing.length) c.categories.set(row.分類!, existing[0].id);
       else {
-        await page.locator('a[href="/categories"]:visible').click();
+        await page.goto('/categories');
         await page.getByRole('button', { name: '新增分類', exact: true }).click();
         const dialog = page.getByRole('dialog', { name: '新增分類', exact: true });
         await dialog.getByLabel('分類名稱', { exact: true }).fill(row.分類!);
@@ -179,7 +179,7 @@ export async function renameBrowserAnalysisCategory(
   const c = analysisContext(world),
     id = c.categories.get(oldName),
     before = await analysisSnapshot(world);
-  await page.locator('a[href="/categories"]:visible').click();
+  await page.goto('/categories');
   await page.getByRole('button', { name: `改名：${oldName}`, exact: true }).click();
   await page.getByLabel('分類名稱', { exact: true }).fill(newName);
   await page

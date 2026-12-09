@@ -119,6 +119,7 @@ export async function assertPartialSaved(
   await expect(status).toContainText(`實付 JPY ${paid.toLocaleString('en-US')}`);
   await expect(status).toContainText(`尚欠 JPY ${remaining.toLocaleString('en-US')}`);
   await expect(status).toContainText('尚未結清');
+  await expect(page.locator('.settle-draft-preview')).toHaveCount(0);
   await expect(page.getByText(/結清成功/)).toHaveCount(0);
 }
 
@@ -136,6 +137,7 @@ export async function assertPartialUnknown(page: Page, world: LedgerWorld) {
     command.repaymentId,
   );
   await expect(page.getByText(/已記錄部分還款|結清成功/)).toHaveCount(0);
+  await expect(page.locator('.settle-draft-preview')).toHaveCount(0);
   await page.unroute(`**/api/trips/${splittingTripId(world)}/repayments/${command.repaymentId}`);
   await page.getByRole('button', { name: '查證結果', exact: true }).click();
   await assertPartialSaved(page, world, 2000, 13000);
