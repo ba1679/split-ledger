@@ -523,6 +523,16 @@ Table expenses {
   修改/刪除後直接從目前紀錄計算 count/總額；GROUP BY currency_code,minor_unit 的 SUM(bigint)
   回 NUMERIC 整數字串，後端用 BigInt 升到同幣別最大位數再加總。總額可超過單筆 BIGINT 範圍。
   (owner_id,trip_id,spent_on,id) 支援列表及游標；(owner_id,category_id) 支援使用筆數與刪除 FK 檢查。
+  近期品項與幣別為新增支出的衍生投影，不另保存推薦資料或改寫歷史支出；
+  每次從有權讀取的 active 旅行內全部現存 expenses 重建，包含所有建立者，
+  不受支出日期或清單分頁限制。以 created_at 降序，時間相同以 id 降序穩定決勝；
+  依 (item, category_id) 去重（NULL 為未分類），取每組最近記錄，最多五組；
+  幣別按 currency_code 去重並取最近記錄，最多三個仍可選幣別。
+  修改或刪除支出後重新投影當前內容；刪除列不再作為來源；不可用分類不得
+  帶入新增草稿，依現有分類可用性規則處理。舊支出保留既有 created_at、分類、
+  原金額與關聯，無需新增近期資料表或資料回填；每個查詢仍須驗旅行及存取權限。
+  是否增建 (owner_id, trip_id, created_at, id) 索引依查詢計畫與負載量測決定，
+  此處不宣稱既有程式已完成新投影或索引。
   共享成員可選分類由目前同旅行 (owner_id,trip_id) 的支出 category_id 去重取得，
   以同 owner 分類列投影目前名稱。建立或更新時持旅行鎖再次驗證分類關聯；null 維持未分類。
   帳號分類管理及使用筆數維持原帳號隔離。沒有額外分類表或回填。

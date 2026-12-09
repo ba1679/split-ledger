@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { parseMoney, formatMoney, rescaleMoney, combineMoney } from '../src/index.js';
+import {
+  parseMoney,
+  formatMoney,
+  rescaleMoney,
+  combineMoney,
+  addExpenseAmounts,
+} from '../src/index.js';
 
 describe('exact monetary values', () => {
   test('parses ISO precision and TWD integer input without floating point', () => {
@@ -49,5 +55,24 @@ describe('exact monetary values', () => {
       { currencyCode: 'JPY', minorUnit: 0, amount: '18446744073709551614' },
       { currencyCode: 'USD', minorUnit: 2, amount: '13.53' },
     ]);
+  });
+});
+
+describe('expense addition', () => {
+  test('sums exact decimal amounts and preserves the selected currency input scale', () => {
+    expect(addExpenseAmounts('0.10 + 0.20 + 1', 2, 'USD')).toBe('1.30');
+    expect(addExpenseAmounts('820 + 580', 0, 'JPY')).toBe('1400');
+    expect(addExpenseAmounts('820 + 580', 2, 'TWD')).toBe('1400');
+    expect(addExpenseAmounts('9007199254740993 + 2', 0, 'JPY')).toBe('9007199254740995');
+  });
+
+  test.each([
+    ['820+', 0, 'JPY'],
+    ['820+580.5', 0, 'JPY'],
+    ['1+2.0', 2, 'TWD'],
+    ['1-2', 2, 'USD'],
+    ['9223372036854775807+1', 0, 'JPY'],
+  ] as const)('rejects invalid expressions: %s (%s, %s)', (expression, precision, currency) => {
+    expect(() => addExpenseAmounts(expression, precision, currency)).toThrow(RangeError);
   });
 });

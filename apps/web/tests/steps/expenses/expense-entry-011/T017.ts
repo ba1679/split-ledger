@@ -1,16 +1,17 @@
 import {
   memberTrigger,
+  readEntryAmount,
   selectedMembers,
   shareGroup,
 } from '../../../support/expense-entry-011/form.js';
-import { amountInput, dateInput } from '../../../support/expense-helpers.js';
+import { dateInput } from '../../../support/expense-helpers.js';
 import { When } from '../../../support/fixtures.js';
 
 When('使用者儲存新增支出', async ({ page, world }) => {
   const mobile = world.get('expense-entry:device') === 'mobile';
   const fields = {
     item: await page.getByLabel('支出項目', { exact: true }).inputValue(),
-    amount: await amountInput(page).inputValue(),
+    amount: await readEntryAmount(page),
     currency: await page.getByRole('combobox', { name: '幣別', exact: true }).inputValue(),
     date: await dateInput(page).inputValue(),
     category: await page.getByRole('combobox', { name: /^分類/ }).inputValue(),

@@ -202,6 +202,61 @@ function expenseTripScope(trip: { id: string; ownerId: string }) {
   return and(eq(expenses.ownerId, trip.ownerId), eq(expenses.tripId, trip.id));
 }
 
+async function readRecentExpenseOptions(
+  tx: Pick<Database, 'select' | 'selectDistinctOn'>,
+  trip: { id: string; ownerId: string },
+) {
+  const byItem = tx
+    .selectDistinctOn([expenses.item, expenses.categoryId], {
+      id: expenses.id,
+      createdAt: expenses.createdAt,
+      item: expenses.item,
+      categoryId: sql<string | null>`${categories.id}`.as('category_id'),
+      categoryName: sql<string | null>`${categories.name}`.as('category_name'),
+    })
+    .from(expenses)
+    .leftJoin(categories, categoryJoin)
+    .where(expenseTripScope(trip))
+    .orderBy(expenses.item, expenses.categoryId, desc(expenses.createdAt), desc(expenses.id))
+    .as('recent_items');
+  const byCurrency = tx
+    .selectDistinctOn([expenses.currencyCode], {
+      id: expenses.id,
+      createdAt: expenses.createdAt,
+      code: expenses.currencyCode,
+    })
+    .from(expenses)
+    .innerJoin(
+      currencies,
+      and(eq(expenses.currencyCode, currencies.code), eq(currencies.isSelectable, true)),
+    )
+    .where(expenseTripScope(trip))
+    .orderBy(expenses.currencyCode, desc(expenses.createdAt), desc(expenses.id))
+    .as('recent_currencies');
+  const items = await tx
+    .select({
+      item: byItem.item,
+      categoryId: byItem.categoryId,
+      categoryName: byItem.categoryName,
+    })
+    .from(byItem)
+    .orderBy(desc(byItem.createdAt), desc(byItem.id))
+    .limit(5);
+  const codes = await tx
+    .select({ code: byCurrency.code })
+    .from(byCurrency)
+    .orderBy(desc(byCurrency.createdAt), desc(byCurrency.id))
+    .limit(3);
+
+  return {
+    items: items.map(({ item, categoryId, categoryName }) => ({
+      item,
+      category: categoryId && categoryName !== null ? { id: categoryId, name: categoryName } : null,
+    })),
+    currencies: codes.map(({ code }) => code),
+  };
+}
+
 async function requireCategory(
   db: Pick<Database, 'select'>,
   trip: Awaited<ReturnType<typeof requireReadableTrip>>,
@@ -276,6 +331,44 @@ export function registerExpenseRoutes(
 ) {
   registerAnalysisRoutes(app, db, auth);
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
+
+  api.get(
+    '/api/trips/:tripId/recent-expense-options',
+    {
+      schema: {
+        params: TripParams,
+        response: {
+          200: Type.Object({
+            items: Type.Array(
+              Type.Object({
+                item: Type.String({ minLength: 1 }),
+                category: Type.Union([Type.Object({ id: Uuid, name: Type.String() }), Type.Null()]),
+              }),
+              { maxItems: 5 },
+            ),
+            currencies: Type.Array(CurrencyCode, { maxItems: 3, uniqueItems: true }),
+          }),
+          400: ErrorResponse,
+          401: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      const actor = await requireUser(auth, request, reply);
+      reply.header('Cache-Control', 'private, no-store');
+
+      return db.transaction(
+        async (tx) => {
+          const trip = await requireReadableTrip(tx, actor.id, request.params.tripId);
+
+          return readRecentExpenseOptions(tx, trip);
+        },
+        { isolationLevel: 'repeatable read', accessMode: 'read only' },
+      );
+    },
+  );
 
   api.get(
     '/api/trips/:tripId/expense-category-options',

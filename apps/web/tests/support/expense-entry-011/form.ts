@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { type LedgerWorld, expect } from '../fixtures.js';
-import { amountInput, chooseCurrency, dateInput } from '../expense-helpers.js';
+import { chooseCurrency, dateInput, fillEntryAmount } from '../expense-helpers.js';
+
+export { fillEntryAmount, readEntryAmount } from '../expense-helpers.js';
 import { openExpenseForm } from '../browser.js';
 
 export const memberTrigger = (page: Page, kind: string) =>
@@ -26,7 +28,7 @@ export async function fillExpenseEntry(
   const itemInput = page.getByLabel('支出項目', { exact: true });
   await itemInput.fill(item);
   await chooseCurrency(page, currency);
-  await amountInput(page).fill(amount === '空白' ? '' : amount);
+  if (amount !== '空白') await fillEntryAmount(page, amount);
   await dateInput(page).fill('2027/03/11');
   await dateInput(page).press('Tab');
 

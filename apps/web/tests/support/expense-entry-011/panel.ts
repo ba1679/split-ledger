@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, type LedgerWorld } from '../fixtures.js';
-import { amountInput, dateInput } from '../expense-helpers.js';
-import { memberSheet, memberTrigger } from './form.js';
+import { dateInput } from '../expense-helpers.js';
+import { memberSheet, memberTrigger, readEntryAmount } from './form.js';
 
 export async function readMobileDraft(page: Page) {
   return {
     item: await page.getByLabel('支出項目', { exact: true }).inputValue(),
-    amount: await amountInput(page).inputValue(),
+    amount: await readEntryAmount(page),
     date: await dateInput(page).inputValue(),
     currency: await page.getByRole('combobox', { name: '幣別', exact: true }).inputValue(),
     category: await page.getByRole('combobox', { name: /^分類/ }).inputValue(),

@@ -4,14 +4,15 @@
 
 現行旅行清單、帳本總覽、卡片選單與首頁設定見 [旅行帳本總覽 v0.5](trip-ledger-overview-baseline.md)。
 共享旅行、邀請與同行者身分、共享支出及付款見 [共享旅行與結算 v0.6](shared-trip-ledger-baseline.md)。
+新增支出的近期品項、幣別及金額加總見 [快速輸入支出 v0.8](expense-create-baseline.md#快速輸入支出baseline-v08)。
 
 同一份 `.pen` 已依 `/ui-plan`「基準畫布區隔」整理為三個具名頂層容器，各自有可見標題與留白邊界。2026-11-14 純整理畫布組織與索引，保留原畫面／元件 ID、元件引用與有效確認。
 
 | 區域 | 內容與參考入口 | 容器 ID／總覽預覽 |
 | --- | --- | --- |
-| `00 / 版本與索引` | v0.1／v0.2 的來源與確認；說明節點 `Y3DFbp`、`s98ddy`。新增支出 `q6E9p`、語言切換 `t3WCVr`、旅行帳本總覽 `ieSpu` 的版本與確認索引。v0.6 新增共享旅行與結算索引 | `QBbzP` · [原區域預覽](previews/baseline-index.png) · [v0.6 索引](previews/shared-trip-ledger/index.png) |
+| `00 / 版本與索引` | v0.1／v0.2 的來源與確認；說明節點 `Y3DFbp`、`s98ddy`。新增支出 `q6E9p`、語言切換 `t3WCVr`、旅行帳本總覽 `ieSpu` 的版本與確認索引。v0.6 新增共享旅行與結算索引 | `QBbzP` · [原區域預覽](previews/baseline-index.png) · [v0.6 索引](previews/shared-trip-ledger/index.png) · [v0.8 索引](previews/quick-expense-entry/index.png) |
 | `01 / 共用元件庫` | 原有各批元件 ID 見對應版本文件。v0.6 新增邀請卡、共享確認視窗、身分連結及付款安排的可編輯元件 | `OKWYQ` · [原區域預覽](previews/baseline-components.png) · [v0.6 元件](previews/shared-trip-ledger/components.png) |
-| `02 / 既有產品畫面` | 我的旅行／新增旅行分組 `d0FIv`；旅行帳本分組 `Bf22k`；新增支出分組 `shRbo`；語言切換分組 `qkUqv`；旅行卡片編輯 `gXr36`；首頁全站設定 `QwZ9Y`。v0.6 為共享旅行、共享支出及結算 | `nObqJ` · [原區域預覽](previews/baseline-screens.png) · [v0.6 畫面索引](shared-trip-ledger-baseline.md#畫面索引) |
+| `02 / 既有產品畫面` | 我的旅行／新增旅行分組 `d0FIv`；旅行帳本分組 `Bf22k`；新增支出分組 `shRbo`；語言切換分組 `qkUqv`；旅行卡片編輯 `gXr36`；首頁全站設定 `QwZ9Y`。v0.6 為共享旅行、共享支出及結算 | `nObqJ` · [原區域預覽](previews/baseline-screens.png) · [v0.6 畫面索引](shared-trip-ledger-baseline.md#畫面索引) · [v0.8 畫面索引](expense-create-baseline.md#快速輸入支出baseline-v08) |
 
 - 已確認三區整理版本（`f9698f9`）SHA256：`2f3f89c639551e354e04fe765b57f6ece6dab7372aee15bb47406382edac7085`。新增支出已確認檔案 SHA256：`144a81b3086885bf57f5a694a78ed75f089f032730f91767088598ed1572a3d3`；有效確認仍依各版本記錄的範圍。同版總覽為 0.5× 匯出，單張產品預覽維持原尺寸。
 - 8 張產品畫面重新匯出 PNG 與原預覽的 SHA256 全數相同；16 個元件與 8 張畫面移動前後的節點資料，排除畫布位置及 context 後全數相同。三區、兩個功能分組及其直接子節點無重疊，元件引用無失效。見 [整理核對證據](evidence/canvas-organization-checks.json)。
@@ -174,3 +175,4 @@
 | 2026-11-24 | baseline-v0.4 語言切換 | 依 008 T091 回填三張已確認實作畫面、六個語言選單狀態與三區索引。新舊預覽及檔案雜湊見語言切換基準文件 | approved |
 | 2026-12-05 | baseline-v0.6 共享旅行與結算 | 依 010 T225 實機驗收版本補入 92 個畫面與 6 個元件，保留既有三區與各版索引 | 已驗收產品 |
 | 2026-12-09 | baseline-v0.7 手機結算 | 回填單筆、多筆總覽與實付草稿及收款人面板。[畫面與證據](mobile-settlement-baseline.md) | 已驗收產品 |
+| 2026-12-09 | baseline-v0.8 快速輸入支出 | 依 013 T062 驗收版回填四個畫面，與 v0.7 手機結算一併保留 | 已驗收產品 |

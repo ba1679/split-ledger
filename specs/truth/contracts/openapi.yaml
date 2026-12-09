@@ -94,6 +94,8 @@ paths:
     $ref: ./groups/expenses.yaml#/expense
   /api/trips/{tripId}/totals:
     $ref: ./groups/expenses.yaml#/totals
+  /api/trips/{tripId}/recent-expense-options:
+    $ref: ./groups/expenses.yaml#/recentExpenseOptions
   /api/trips/{tripId}/expense-category-options:
     $ref: ./groups/expenses.yaml#/expenseCategoryOptions
   /api/trips/{tripId}/expense-analysis:

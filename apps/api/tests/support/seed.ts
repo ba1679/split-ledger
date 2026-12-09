@@ -183,6 +183,9 @@ export interface ExpenseSeed {
   spentOn?: string;
   categoryName?: string | null;
   minorUnit?: number;
+  id?: string;
+  createdAt?: string;
+  creator?: string;
 }
 
 export interface SeedExpense {
@@ -208,9 +211,11 @@ interface ExpenseFixtureInsert {
   minorUnit: number;
   spentOn: string;
   payerMemberId?: string | undefined;
+  createdAt?: string | undefined;
+  creatorAccountId?: string | undefined;
 }
 
-/** Save an owner-created test expense against either the current or a legacy schema. */
+/** Save a test expense against either the current or a legacy schema. */
 export async function insertExpenseFixture(client: pg.PoolClient, data: ExpenseFixtureInsert) {
   const columns = [
     'id',
@@ -238,9 +243,13 @@ export async function insertExpenseFixture(client: pg.PoolClient, data: ExpenseF
     columns.push('payer_member_id');
     values.push(data.payerMemberId);
   }
+  if (data.createdAt !== undefined) {
+    columns.push('created_at');
+    values.push(data.createdAt);
+  }
   if (await hasProductColumn(client, 'expenses', 'creator_account_id')) {
     columns.push('creator_account_id');
-    values.push(data.ownerId);
+    values.push(data.creatorAccountId ?? data.ownerId);
   }
   const placeholders = values.map((_, index) => `$${index + 1}`);
   const { rows } = await client.query<SeedExpense>(
@@ -255,6 +264,8 @@ export async function seedExpense(world: LedgerWorld, input: ExpenseSeed): Promi
   const owner = input.owner ?? '甲',
     user = await seedIdentity(world, owner),
     trip = await seedTrip(world, input.tripName ?? '日本旅行', owner);
+
+  const creator = input.creator === undefined ? user : await seedIdentity(world, input.creator);
 
   await requireProductTable(world, 'expenses');
   const code = input.currencyCode ?? 'JPY';
@@ -293,7 +304,7 @@ export async function seedExpense(world: LedgerWorld, input: ExpenseSeed): Promi
       payerMemberId = members.rows[0]!.id;
     }
     const row = await insertExpenseFixture(client, {
-      id: randomUUID(),
+      id: input.id ?? randomUUID(),
       ownerId: user.id,
       tripId: trip.id,
       categoryId: category?.id ?? null,
@@ -303,6 +314,8 @@ export async function seedExpense(world: LedgerWorld, input: ExpenseSeed): Promi
       minorUnit: minor,
       spentOn: input.spentOn ?? '2027-03-11',
       payerMemberId,
+      createdAt: input.createdAt,
+      creatorAccountId: creator.id,
     });
 
     if (splitting) {
