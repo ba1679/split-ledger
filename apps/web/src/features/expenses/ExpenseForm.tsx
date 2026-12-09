@@ -1030,6 +1030,7 @@ function ExpenseEditor({
                     variant="outline"
                     type="button"
                     value={index}
+                    disabled={categories.isPending}
                     onClick={selectRecentItem}
                   >
                     {option.item}

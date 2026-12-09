@@ -1,5 +1,7 @@
 # 新增支出現況基準
 
+快速輸入支出的現行畫面見 [baseline-v0.7](#快速輸入支出baseline-v07)。下方保留 v0.3 的歷史記錄。
+
 ## 版本與確認
 
 - 已確認版本：`baseline-v0.3`，2026-11-14（Asia/Taipei），`approved`。
@@ -73,3 +75,24 @@
 - 設計、同版預覽、證據與確認文件隨本次提交固定；已同步畫布批准標記，6 張畫面重新匯出與確認前預覽完全相同。
 - 基準 Git 版本：可用 `git log -1 --format=%H -- specs/ui-baseline/expense-create-baseline.md` 取得本次實際 commit；後續引用保存該 commit＋路徑＋畫面 ID＋同版預覽。
 - 下一入口：後續 plan 可引用本次已確認的新增支出範圍；未收錄狀態仍依其需求補充設計與驗證，不擴大本次確認。
+
+## 快速輸入支出（baseline-v0.7）
+
+2026-12-09 依 013 T062 驗收回填。使用者確認手機、桌機及 VoiceOver。產品以 Git 提交 `2182b1d940aeb50f292021e491d078ce9fcd8809` 為起點，套用與本紀錄同一提交的分類載入修正。驗收版的 `ExpenseForm.tsx` Git blob 為 `f64a0f9a5cb8b402d23554808ca59d3a0eda98ca`，前端建置入口 SHA-256 為 `673acdc3bed66d06bf96b40d048dc255b1d28fcaf55bcc358ea38d0489b01557`。[驗收與審查](../plans/013-quick-expense-entry/validation.md#t062-人工驗收) · [已確認設計](../plans/013-quick-expense-entry/ui/ui-plan.md#設計交付與確認)
+
+基準由本輪的固定起點 `8fc9f94` 核對至最新基準提交 `c03d313`。v0.7 在版本區 `QBbzP` 新增索引 `p139d253b0ed56fa`，在產品區 `nObqJ` 追加產品群組 `p138b5dc71f50f3d`。既有三區、原有節點和元件庫全部保留。更新後 `split-ledger.pen` SHA-256 為 `a5a94ed42607c63c10976647ad3a4e5c7b133da19b91b29134b109c46a176220`。[畫布索引](previews/quick-expense-entry/index.png)
+
+路由為 `/trips/:tripId/expenses/new`。產品截圖來自隔離 HTTPS 預覽，其文字與控制位置轉為可編輯圖層，再以 Pen CLI 匯出基準預覽。圖層預覽與瀏覽器原圖在字型、陰影及焦點外框有繪製差異。實際操作與焦點以瀏覽器證據及驗收紀錄為準。
+
+| 產品畫面 | 已確認設計 ID | 基準 frame ID | CSS viewport／角色 | 基準預覽 | 同版產品截圖 |
+| --- | --- | --- | --- | --- | --- |
+| 手機新增支出 | `jWv7h` | `p13b7b25883b3f7a` | 390×664／共享旅伴 | [畫布](previews/quick-expense-entry/mobile-entry.png) | [產品](../plans/013-quick-expense-entry/ui/evidence/t062-mobile-entry.png) |
+| 手機計算鍵盤 | `rcIvy` | `p13766feedc61030` | 390×664／共享旅伴 | [畫布](previews/quick-expense-entry/mobile-calculator.png) | [產品](../plans/013-quick-expense-entry/ui/evidence/t062-mobile-calculator.png) |
+| 近期幣別選單 | `g6yzFV` | `p1391a3593b478d7` | 1440×900／擁有者 | [畫布](previews/quick-expense-entry/currency-menu.png) | [產品](../plans/013-quick-expense-entry/ui/evidence/t062-currency-menu.png) |
+| 桌機新增支出 | `OkF81` | `p13515e19eb48dcc` | 1440×900／擁有者 | [畫布](previews/quick-expense-entry/desktop-entry.png) | [產品](../plans/013-quick-expense-entry/ui/evidence/t062-desktop-entry.png) |
+
+手機產品截圖使用 iPhone 13 模擬與 DPR 3，核准設計高 844 CSS px。品項自然換行。手機鍵盤可同時看到總額和每人預覽。桌機可直接輸入算式，在欄下確認總額，並保留幣別精度提示。幣別控制展開後依序顯示近期三種與全目錄中的其他選項，沿用搜尋及捲動。回填範圍為上述四個繁體中文畫面；其他語系與各表單狀態沿用各版範圍。
+
+| 日期 | 版本 | 更新 |
+| --- | --- | --- |
+| 2026-12-09 | baseline-v0.7 | 依 013 T062 驗收與 T063 審查回填四個快速輸入畫面及索引。 |

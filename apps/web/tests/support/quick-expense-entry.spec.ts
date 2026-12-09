@@ -129,9 +129,24 @@ test.describe('013 quick-entry acceptance journey', () => {
       await seedExpense(world, { owner, item: '車票', currencyCode: 'TWD', amount: 100 });
       const identity = await login(page, world, actor);
       await page.goto(`/trips/${trip.id}`);
+      const categoriesReady = Promise.withResolvers<void>();
+      if (role === 'collaborator') {
+        await page.route('**/expense-category-options', async (route) => {
+          await categoriesReady.promise;
+          await route.continue();
+        });
+      }
       await page.getByRole('link', { name: '記一筆', exact: true }).click();
       const form = page.getByRole('form');
-      await form.getByRole('button', { name: /^早餐.*餐飲$/ }).click();
+      const recentBreakfast = form.getByRole('button', { name: /^早餐.*餐飲$/ });
+      if (role === 'collaborator') {
+        try {
+          await expect(recentBreakfast).toBeDisabled();
+        } finally {
+          categoriesReady.resolve();
+        }
+      }
+      await recentBreakfast.click();
       await chooseCurrency(page, 'TWD');
       const currency = form.getByRole('combobox', { name: '幣別', exact: true });
       await currency.click();

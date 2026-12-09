@@ -143,13 +143,13 @@
 ## Phase 5: 整合回歸與人工驗收
 
 - [X] T061 執行風險分層整合回歸並準備 `validation.md` 驗收包。Dependencies: T057、T059、T060。在可取回的同一正式建置或待驗收版本，以擁有者及共享旅伴走「選早餐→切幣→820+580→確認分攤→保存」；核對 DB／API 與畫面。記版本、環境、入口、角色、步驟、預期／實測、截圖、差異、測試命令、資源回收及未驗項；跑既有 011、金額、搜尋、共享權限 focused 回歸、typecheck／lint 與必要完整回歸，逐一記實際範圍。
-- [ ] T062 [USER-CONFIRM] 使用者集中驗收手機及桌機，含桌機完整排版、長內容、真機觸控與 VoiceOver。前置 T061；依 `validation.md` 指定產品版本、入口、角色和可重現步驟展示，記使用者原回覆與具體範圍。未確認或要求修改維持未完成；只阻擋依賴人工結果的 T063 與後續回填。
+- [X] T062 [USER-CONFIRM] 使用者集中驗收手機及桌機，含桌機完整排版、長內容、真機觸控與 VoiceOver。前置 T061；依 `validation.md` 指定產品版本、入口、角色和可重現步驟展示，記使用者原回覆與具體範圍。未確認或要求修改維持未完成；只阻擋依賴人工結果的 T063 與後續回填。
 
 ## Phase 6: UI quality gate
 
-- [ ] T063 subagent review (UI quality gate)。Dependencies: T060、T061、T062；由未參與受審實作的 reviewer 核對 `ui/ui-plan.md`、四個 frame 與同版預覽、固定基準、產品版本、手機代表畫面及桌機差異、觸控／鍵盤證據與使用者集中驗收。記錄 findings、逐項修正及重新審查；不得以功能綠燈或無溢出代替視覺核對，不改 truth 或增加 feature。
+- [X] T063 subagent review (UI quality gate)。Dependencies: T060、T061、T062；由未參與受審實作的 reviewer 核對 `ui/ui-plan.md`、四個 frame 與同版預覽、固定基準、產品版本、手機代表畫面及桌機差異、觸控／鍵盤證據與使用者集中驗收。記錄 findings、逐項修正及重新審查；不得以功能綠燈或無溢出代替視覺核對，不改 truth 或增加 feature。
 
 ## Phase 7: 驗收後基準回填
 
-- [ ] T064 回填已驗收的新增支出畫面至 `specs/ui-baseline/split-ledger.pen`、相關 `previews/` 與 `expense-create-baseline.md`／README。Dependencies: T061、T062、T063；讀取固定起點及最新基準，核對其他 plan 的成果，整合不重疊改動，同畫面衝突回交 owner。記產品 commit、範圍、差異、預覽及更新紀錄；未驗收提案不得升為基準。
-- [ ] T065 subagent review (baseline backfill)。Dependencies: T064；由未參與回填者核對基準 diff、產品版本、已確認設計、預覽與索引並記證據；通過後才可宣稱 plan 完成。
+- [X] T064 回填已驗收的新增支出畫面至 `specs/ui-baseline/split-ledger.pen`、相關 `previews/` 與 `expense-create-baseline.md`／README。Dependencies: T061、T062、T063；讀取固定起點及最新基準，核對其他 plan 的成果，整合不重疊改動，同畫面衝突回交 owner。記產品 commit、範圍、差異、預覽及更新紀錄；未驗收提案不得升為基準。
+- [X] T065 subagent review (baseline backfill)。Dependencies: T064；由未參與回填者核對基準 diff、產品版本、已確認設計、預覽與索引並記證據；通過後才可宣稱 plan 完成。
