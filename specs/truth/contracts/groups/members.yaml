@@ -7,7 +7,7 @@ members:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 列出旅行的 owner 與同行者
-    description: 旅行 owner 與有效共享成員可查看，包含停用同行者以辨識歷史紀錄；帳務成員本身沒有帳號權限。
+    description: 使用中旅行的 owner 與有效共享成員皆可查看所有成員及其可選 avatarUrl，包含已認領及未認領的讀取者。清單包含停用同行者以辨識歷史紀錄。讀取時重驗旅行存取權；只有帳務身分或待接受邀請不授予讀取權。
     responses:
       '200':
         description: 完整旅行成員清單。
@@ -15,12 +15,12 @@ members:
           application/json:
             schema: {$ref: ../components/schemas/members.yaml#/MemberList}
       '401':
-        description: 尚未登入。
+        description: 尚未登入，回 UNAUTHENTICATED。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行不存在或目前帳號無權存取。
+        description: 旅行不存在、共享已退出或撤銷、或帳號無旅行存取權，統一回 NOT_FOUND。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
@@ -83,6 +83,7 @@ member:
     x-session-required: true
     security: [{BetterAuthSession: []}]
     summary: 查看單筆旅行成員
+    description: 使用中旅行的 owner 與有效共享成員（含未認領者）可查看此旅行內指定成員及其可選 avatarUrl。每次讀取重驗旅行存取權。
     responses:
       '200':
         description: 成員資料。
@@ -90,12 +91,12 @@ member:
           application/json:
             schema: {$ref: ../components/schemas/members.yaml#/TripMember}
       '401':
-        description: 尚未登入。
+        description: 尚未登入，回 UNAUTHENTICATED。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}
       '404':
-        description: 旅行或成員不存在、目前帳號無權存取或成員不屬於此旅行。
+        description: 旅行或成員不存在、成員不屬於此旅行、共享已退出或撤銷、或帳號無旅行存取權，統一回 NOT_FOUND。
         content:
           application/json:
             schema: {$ref: ../components/schemas/shared.yaml#/ApiError}

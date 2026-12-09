@@ -1,6 +1,6 @@
 # 新增支出現況基準
 
-快速輸入支出的現行畫面見 [baseline-v0.7](#快速輸入支出baseline-v07)。下方保留 v0.3 的歷史記錄。
+快速輸入支出的現行畫面見 [baseline-v0.8](#快速輸入支出baseline-v08)。下方保留 v0.3 的歷史記錄。
 
 ## 版本與確認
 
@@ -76,11 +76,11 @@
 - 基準 Git 版本：可用 `git log -1 --format=%H -- specs/ui-baseline/expense-create-baseline.md` 取得本次實際 commit；後續引用保存該 commit＋路徑＋畫面 ID＋同版預覽。
 - 下一入口：後續 plan 可引用本次已確認的新增支出範圍；未收錄狀態仍依其需求補充設計與驗證，不擴大本次確認。
 
-## 快速輸入支出（baseline-v0.7）
+## 快速輸入支出（baseline-v0.8）
 
-2026-12-09 依 013 T062 驗收回填。使用者確認手機、桌機及 VoiceOver。產品以 Git 提交 `2182b1d940aeb50f292021e491d078ce9fcd8809` 為起點，套用與本紀錄同一提交的分類載入修正。驗收版的 `ExpenseForm.tsx` Git blob 為 `f64a0f9a5cb8b402d23554808ca59d3a0eda98ca`，前端建置入口 SHA-256 為 `673acdc3bed66d06bf96b40d048dc255b1d28fcaf55bcc358ea38d0489b01557`。[驗收與審查](../plans/013-quick-expense-entry/validation.md#t062-人工驗收) · [已確認設計](../plans/013-quick-expense-entry/ui/ui-plan.md#設計交付與確認)
+2026-12-09 依 013 T062 驗收回填。使用者確認手機、桌機及 VoiceOver。產品以 Git 提交 `2182b1d940aeb50f292021e491d078ce9fcd8809` 為起點，套用產品提交 `c98abba0f650b94d3117cd58b57f3d01024cd963` 的分類載入修正。驗收版的 `ExpenseForm.tsx` Git blob 為 `f64a0f9a5cb8b402d23554808ca59d3a0eda98ca`，前端建置入口 SHA-256 為 `673acdc3bed66d06bf96b40d048dc255b1d28fcaf55bcc358ea38d0489b01557`。[驗收與審查](../plans/013-quick-expense-entry/validation.md#t062-人工驗收) · [已確認設計](../plans/013-quick-expense-entry/ui/ui-plan.md#設計交付與確認)
 
-基準由本輪的固定起點 `8fc9f94` 核對至最新基準提交 `c03d313`。v0.7 在版本區 `QBbzP` 新增索引 `p139d253b0ed56fa`，在產品區 `nObqJ` 追加產品群組 `p138b5dc71f50f3d`。既有三區、原有節點和元件庫全部保留。更新後 `split-ledger.pen` SHA-256 為 `a5a94ed42607c63c10976647ad3a4e5c7b133da19b91b29134b109c46a176220`。[畫布索引](previews/quick-expense-entry/index.png)
+基準由本輪的固定起點 `8fc9f94` 核對至既有基準提交 `c03d313`。v0.8 在版本區 `QBbzP` 新增索引 `p139d253b0ed56fa`，在產品區 `nObqJ` 追加產品群組 `p138b5dc71f50f3d`。整合時以已合併 #9 的 `6095479` 為基底，保留 v0.7 手機結算的五個畫面。013 索引移至區內 (3780, 790)，產品分組移至 (40, 35318)，沿用原四個 frame ID 與內容。更新後 `split-ledger.pen` SHA-256 為 `eaaf9777c5ffc9db5b946d58577a20441df820fd1f4e14612f13e9976fb46218`。[畫布索引](previews/quick-expense-entry/index.png)
 
 路由為 `/trips/:tripId/expenses/new`。產品截圖來自隔離 HTTPS 預覽，其文字與控制位置轉為可編輯圖層，再以 Pen CLI 匯出基準預覽。圖層預覽與瀏覽器原圖在字型、陰影及焦點外框有繪製差異。實際操作與焦點以瀏覽器證據及驗收紀錄為準。
 
@@ -95,4 +95,4 @@
 
 | 日期 | 版本 | 更新 |
 | --- | --- | --- |
-| 2026-12-09 | baseline-v0.7 | 依 013 T062 驗收與 T063 審查回填四個快速輸入畫面及索引。 |
+| 2026-12-09 | baseline-v0.8 | 依 013 T062 驗收與 T063 審查回填四個快速輸入畫面及索引。 |

@@ -1,0 +1,103 @@
+{
+  "sourceCommit": "35660a310a7cf9b424189f586a5d40423f28ec04",
+  "originMain": "f37c10ec4c2961063f618a1de9e0467d7f5d3ace",
+  "priorCanvasSha256": "35bb0e66545820708eeb82b5422c225c3b1201e668063bcd230dad7c1dac8cce",
+  "canvasSha256": "adceed92de1383196c1236fa466ac0b899607c44da4e4ee1bb4aeafc14a18844",
+  "preservedExistingCanvasNodes": 12091,
+  "expandedProductRegion": "nObqJ",
+  "index": "v7pl12index",
+  "group": "v7pl12group",
+  "frames": [
+    {
+      "id": "v7pl12single",
+      "approvedProposalFrame": "w3E9ZH",
+      "editableLayerCount": 86,
+      "design": {
+        "path": "previews/mobile-settlement/v7pl12single.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "0764594b2e10e8b1ab6ffad94dfc470821dfd7a41508954037ee9e62464f5958"
+      },
+      "product": {
+        "path": "evidence/mobile-settlement/v7pl12single.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "57283e6cc625f05f084c6b50b71fe6372655af0afb096bdeb63ef36d6bad1327"
+      }
+    },
+    {
+      "id": "v7pl12multi",
+      "approvedProposalFrame": "dScfH",
+      "editableLayerCount": 106,
+      "design": {
+        "path": "previews/mobile-settlement/v7pl12multi.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "372612625e49a7f0ae02d9328e9e63993217c05eb8492b582526320d3f6d77f3"
+      },
+      "product": {
+        "path": "evidence/mobile-settlement/v7pl12multi.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "f246fd84f8bd06992b8575cba43d1a39c63dbd95eb0fda43f5335d44c6662d40"
+      }
+    },
+    {
+      "id": "v7pl12picker",
+      "approvedProposalFrame": "YUvjU",
+      "editableLayerCount": 130,
+      "design": {
+        "path": "previews/mobile-settlement/v7pl12picker.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "bc6b5919054ed44b76c4e932c3addc707716615f3f8c7aca70e48c2660b8d3a8"
+      },
+      "product": {
+        "path": "evidence/mobile-settlement/v7pl12picker.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "a2652c773dda3cb6f93ccfd466e2c1b50c85c41980ed057bdb6ca0c4ed1f1984"
+      }
+    },
+    {
+      "id": "v7pl12draft1",
+      "approvedProposalFrame": "j0qHi",
+      "editableLayerCount": 62,
+      "design": {
+        "path": "previews/mobile-settlement/v7pl12draft1.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "6c641c039f02e0130d9c74296ba08cbddaa1aedaa4cad8b157c4bbc6deee9bb6"
+      },
+      "product": {
+        "path": "evidence/mobile-settlement/v7pl12draft1.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "8182a3fa93369923740c3acda845330e97eed7dd0c65c03138ef8f55401072da"
+      }
+    },
+    {
+      "id": "v7pl12draft2",
+      "approvedProposalFrame": "Pgf5H",
+      "editableLayerCount": 62,
+      "design": {
+        "path": "previews/mobile-settlement/v7pl12draft2.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "98943d5eac9d78f96abc93cacb8e7fb5276533697d60e9f4f61f5efbb0787d2d"
+      },
+      "product": {
+        "path": "evidence/mobile-settlement/v7pl12draft2.png",
+        "width": 390,
+        "height": 844,
+        "sha256": "e933ae85ca8d2e5042324c46abed17f8dbe8a6fc79625bf8b16fa102fd633a36"
+      }
+    }
+  ],
+  "desktopLongNameSmoke": {
+    "path": "evidence/mobile-settlement/desktop-long-name.png",
+    "width": 1100,
+    "height": 390,
+    "sha256": "12fc351b3447ef476c610a491eeb308cabb6c19b4b5428ae65d1a0164821d08e"
+  }
+}

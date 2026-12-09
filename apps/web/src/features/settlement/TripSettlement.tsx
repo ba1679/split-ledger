@@ -1,3 +1,4 @@
+import { arrangementPaymentPath, canRecordArrangementPayment } from './arrangement-entry.js';
 import { useTranslation } from 'react-i18next';
 import React, { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -375,11 +376,9 @@ export function TripSettlement() {
                     {arrangement.currencyCode} {formatShareAmount(arrangement.amount)}
                   </strong>
                 </div>
-                {editable || access?.linkedMemberId === arrangement.debtorMemberId ? (
+                {canRecordArrangementPayment(access, arrangement.debtorMemberId) ? (
                   <Button asChild variant="outline">
-                    <Link
-                      to={`/trips/${tripId}/settlements/new?arrangementKey=${encodeURIComponent(arrangement.key)}`}
-                    >
+                    <Link to={arrangementPaymentPath(tripId!, arrangement.key)}>
                       {t(editable ? 'settlementPage.settle' : 'settlementPage.pay')}
                     </Link>
                   </Button>

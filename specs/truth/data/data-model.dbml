@@ -281,6 +281,17 @@ Table trip_members {
   引用在認領、退出、移除、重新加入後不變。仍被有效認領連結的同行者不可實體
   刪除；停用不自動撤銷共享存取，也不清除既有連結及歷史個人投影，
   但新支出不可新增停用者引用。停用後的未決認領在核准時拒絕。
+
+  成員頭像是唯讀投影。清單與單筆讀取皆先確認旅行 active，以及讀取者為 owner 或有效共享成員，
+  含尚未連結同行者的讀取者。依同一讀取快照中的成員角色解析照片：
+  owner 使用 trips.owner_id = auth.user.id；companion 在同一 (owner_id, trip_id) 內，
+  以 trip_members.id = trip_shares.linked_member_id 且 ended_at IS NULL 找出目前連結，
+  再以 trip_shares.account_id = auth.user.id 取 auth.user.image。無連結時仍保留成員列。
+  既有部分唯一索引保證一個成員最多對應一個有效帳號。同名者各循自己的成員 ID 解析；
+  姓名及部分電郵供畫面辨識。解除連結後，歷史 former_linked_member_id 僅供重新加入流程；
+  新連結生效後才依當時帳號重建照片。停用且仍有效連結的歷史成員沿用相同讀取規則。
+  僅有效 HTTPS 網址投影為 avatarUrl；未連結、無照片或網址無效時省略欄位，由畫面顯示姓名首字。
+  既有成員逐次從目前帳號資料重建，無需回填或保存圖片副本；讀取不寫入帳務。
   '''
 }
 

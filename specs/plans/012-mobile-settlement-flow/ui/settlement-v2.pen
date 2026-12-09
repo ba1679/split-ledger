@@ -1,0 +1,2613 @@
+{
+  "version": "2.21",
+  "children": [
+    {
+      "type": "frame",
+      "id": "w3E9ZH",
+      "x": 0,
+      "y": 0,
+      "name": "single-overview",
+      "clip": true,
+      "width": 390,
+      "height": 844,
+      "fill": "#F6F5EF",
+      "layout": "none",
+      "children": [
+        {
+          "type": "frame",
+          "id": "wWgjc",
+          "x": 20,
+          "y": 24,
+          "name": "品牌",
+          "width": 36,
+          "height": 36,
+          "fill": "#FFFFFF",
+          "cornerRadius": 18,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "ZLzip",
+              "x": 10,
+              "y": 2,
+              "name": "t.",
+              "fill": "#245B49",
+              "content": "t.",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 22,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "v7iCH3",
+          "x": 68,
+          "y": 29,
+          "name": "旅帳",
+          "fill": "#192E29",
+          "content": "旅帳",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 16,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "id": "wOpEP",
+          "x": 20,
+          "y": 88,
+          "name": "東京五日",
+          "fill": "#192E29",
+          "content": "東京五日",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 32,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "id": "H1od1V",
+          "x": 20,
+          "y": 140,
+          "name": "2026-12-03 — 2026-12-07",
+          "fill": "#53685F",
+          "content": "2026-12-03 — 2026-12-07",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 14,
+          "fontWeight": "normal"
+        },
+        {
+          "type": "frame",
+          "id": "sGnAD",
+          "x": 20,
+          "y": 186,
+          "name": "個人花費",
+          "width": 350,
+          "height": 112,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "N2ZNmT",
+              "x": 16,
+              "y": 16,
+              "name": "個人花費",
+              "fill": "#192E29",
+              "content": "個人花費",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 18,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "x7tqAo",
+              "x": 264,
+              "y": 18,
+              "name": "看分析  ›",
+              "fill": "#245B49",
+              "content": "看分析  ›",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "so8Mk",
+              "x": 16,
+              "y": 73,
+              "name": "JPY",
+              "fill": "#53685F",
+              "content": "JPY",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "x2Q9W",
+              "x": 240,
+              "y": 57,
+              "name": "23,820",
+              "fill": "#192E29",
+              "content": "23,820",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 26,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "C5vmq",
+          "x": 20,
+          "y": 316,
+          "name": "應收應付",
+          "width": 350,
+          "height": 212,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "O861s",
+              "x": 16,
+              "y": 15,
+              "name": "應收應付",
+              "fill": "#192E29",
+              "content": "應收應付",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 19,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "frame",
+              "id": "f2APkq",
+              "x": 10,
+              "y": 57,
+              "name": "Bob 的日圓待付款",
+              "width": 330,
+              "height": 55,
+              "fill": "#E8EFE7",
+              "cornerRadius": 8,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "X72Qk",
+                  "x": 43,
+                  "y": 15,
+                  "name": "Bob",
+                  "fill": "#192E29",
+                  "content": "Bob",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 17,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "text",
+                  "id": "n0oO3P",
+                  "x": 90,
+                  "y": 17,
+                  "name": "應付",
+                  "fill": "#53685F",
+                  "content": "應付",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 14,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "J13lM",
+                  "x": 193,
+                  "y": 16,
+                  "name": "JPY 12,000",
+                  "fill": "#245B49",
+                  "content": "JPY 12,000",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 16,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "icon",
+                  "id": "zLuWu",
+                  "x": 302,
+                  "y": 17,
+                  "name": "chevron-right",
+                  "width": 19,
+                  "height": 19,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "#245B49"
+                },
+                {
+                  "type": "frame",
+                  "id": "V2cWQ",
+                  "x": 7,
+                  "y": 13,
+                  "name": "B 頭像",
+                  "width": 30,
+                  "height": 30,
+                  "fill": "#D5E2D5",
+                  "cornerRadius": 15,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "gOIts",
+                      "x": 9,
+                      "y": 4,
+                      "name": "B",
+                      "fill": "#245B49",
+                      "content": "B",
+                      "fontFamily": "Noto Sans TC",
+                      "fontSize": 15,
+                      "fontWeight": "bold"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "fzYrb",
+              "x": 56,
+              "y": 133,
+              "name": "Amy    應收",
+              "fill": "#192E29",
+              "content": "Amy    應收",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "GF36z",
+              "x": 234,
+              "y": 133,
+              "name": "JPY 12,000",
+              "fill": "#245B49",
+              "content": "JPY 12,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "frame",
+              "id": "LW4Wk",
+              "x": 16,
+              "y": 129,
+              "name": "Amy · Google 頭像示意",
+              "width": 30,
+              "height": 30,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "https://images.unsplash.com/photo-1706824261799-55343861e08e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4NDM0ODN8MHwxfHJhbmRvbXx8fHx8fHx8fDE3OTY2NTQ2OTF8&ixlib=rb-4.1.0&q=80&w=1080",
+                "mode": "cover"
+              },
+              "cornerRadius": 15,
+              "layout": "none"
+            },
+            {
+              "type": "text",
+              "id": "qdtoA",
+              "x": 22,
+              "y": 180,
+              "name": "已平衡幣別摘要",
+              "fill": "#53685F",
+              "content": "TWD 目前無待付款",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "TTRMB",
+          "x": 20,
+          "y": 542,
+          "name": "沿途的花費",
+          "fill": "#192E29",
+          "content": "沿途的花費",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 19,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "G078s",
+          "x": 20,
+          "y": 586,
+          "name": "支出",
+          "width": 350,
+          "height": 72,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "sL6Te",
+              "x": 16,
+              "y": 24,
+              "name": "receipt",
+              "width": 20,
+              "height": 20,
+              "icon": "receipt",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "UJTIR",
+              "x": 50,
+              "y": 12,
+              "name": "共同晚餐",
+              "fill": "#192E29",
+              "content": "共同晚餐",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "hIPhY",
+              "x": 50,
+              "y": 39,
+              "name": "12 月 6 日 · 餐飲",
+              "fill": "#53685F",
+              "content": "12 月 6 日 · 餐飲",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "sfAdF",
+              "x": 245,
+              "y": 24,
+              "name": "JPY 8,400",
+              "fill": "#192E29",
+              "content": "JPY 8,400",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "vLoJ9",
+          "x": 16,
+          "y": 766,
+          "name": "旅行導覽",
+          "width": 290,
+          "height": 58,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "i9fTWg",
+              "x": 36,
+              "y": 7,
+              "name": "briefcase",
+              "width": 18,
+              "height": 18,
+              "icon": "briefcase",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "AuVGi",
+              "x": 24,
+              "y": 30,
+              "name": "我的旅行",
+              "fill": "#192E29",
+              "content": "我的旅行",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "INOL7",
+              "x": 131,
+              "y": 7,
+              "name": "users",
+              "width": 18,
+              "height": 18,
+              "icon": "users",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "YYJ3C",
+              "x": 119,
+              "y": 30,
+              "name": "同行者",
+              "fill": "#192E29",
+              "content": "同行者",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "gZX4p",
+              "x": 226,
+              "y": 7,
+              "name": "arrow-left-right",
+              "width": 18,
+              "height": 18,
+              "icon": "arrow-left-right",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "iFs7B",
+              "x": 214,
+              "y": 30,
+              "name": "分帳結算",
+              "fill": "#192E29",
+              "content": "分帳結算",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "b85gC",
+          "x": 318,
+          "y": 766,
+          "name": "記一筆",
+          "width": 56,
+          "height": 56,
+          "fill": "#245B49",
+          "cornerRadius": 28,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "tOEA7",
+              "x": 16,
+              "y": 16,
+              "name": "plus",
+              "width": 24,
+              "height": 24,
+              "icon": "plus",
+              "library": "lucide",
+              "fill": "#FFFFFF"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "dScfH",
+      "x": 880,
+      "y": 0,
+      "name": "multi-overview",
+      "clip": true,
+      "width": 390,
+      "height": 844,
+      "fill": "#F6F5EF",
+      "layout": "none",
+      "children": [
+        {
+          "type": "frame",
+          "id": "I9R124",
+          "x": 20,
+          "y": 24,
+          "name": "品牌",
+          "width": 36,
+          "height": 36,
+          "fill": "#FFFFFF",
+          "cornerRadius": 18,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "Mx3oi",
+              "x": 10,
+              "y": 2,
+              "name": "t.",
+              "fill": "#245B49",
+              "content": "t.",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 22,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "eRaLL",
+          "x": 68,
+          "y": 29,
+          "name": "旅帳",
+          "fill": "#192E29",
+          "content": "旅帳",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 16,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "id": "FzKfe",
+          "x": 20,
+          "y": 88,
+          "name": "東京五日",
+          "fill": "#192E29",
+          "content": "東京五日",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 32,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "id": "ySaAw",
+          "x": 20,
+          "y": 140,
+          "name": "2026-12-03 — 2026-12-07",
+          "fill": "#53685F",
+          "content": "2026-12-03 — 2026-12-07",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 14,
+          "fontWeight": "normal"
+        },
+        {
+          "type": "frame",
+          "id": "Jyk3F",
+          "x": 20,
+          "y": 186,
+          "name": "個人花費",
+          "width": 350,
+          "height": 112,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "r3qh4u",
+              "x": 16,
+              "y": 16,
+              "name": "個人花費",
+              "fill": "#192E29",
+              "content": "個人花費",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 18,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "lhd3H",
+              "x": 264,
+              "y": 18,
+              "name": "看分析  ›",
+              "fill": "#245B49",
+              "content": "看分析  ›",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "vX2yd",
+              "x": 16,
+              "y": 73,
+              "name": "JPY",
+              "fill": "#53685F",
+              "content": "JPY",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "O9nDUL",
+              "x": 240,
+              "y": 57,
+              "name": "23,820",
+              "fill": "#192E29",
+              "content": "23,820",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 26,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "l1TC7",
+          "x": 20,
+          "y": 316,
+          "name": "應收應付",
+          "width": 350,
+          "height": 254,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "BQpuW",
+              "x": 16,
+              "y": 15,
+              "name": "應收應付",
+              "fill": "#192E29",
+              "content": "應收應付",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 19,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "frame",
+              "id": "QcoSW",
+              "x": 10,
+              "y": 57,
+              "name": "Bob 的日圓待付款",
+              "width": 330,
+              "height": 55,
+              "fill": "#E8EFE7",
+              "cornerRadius": 8,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Z0Kp02",
+                  "x": 43,
+                  "y": 15,
+                  "name": "Bob",
+                  "fill": "#192E29",
+                  "content": "Bob",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 17,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "text",
+                  "id": "gNUaY",
+                  "x": 90,
+                  "y": 17,
+                  "name": "應付",
+                  "fill": "#53685F",
+                  "content": "應付",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 14,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Nw46H",
+                  "x": 193,
+                  "y": 16,
+                  "name": "JPY 12,000",
+                  "fill": "#245B49",
+                  "content": "JPY 12,000",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 16,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "icon",
+                  "id": "rXlS5",
+                  "x": 302,
+                  "y": 17,
+                  "name": "chevron-right",
+                  "width": 19,
+                  "height": 19,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "#245B49"
+                },
+                {
+                  "type": "frame",
+                  "id": "kIBml",
+                  "x": 7,
+                  "y": 13,
+                  "name": "B 頭像",
+                  "width": 30,
+                  "height": 30,
+                  "fill": "#D5E2D5",
+                  "cornerRadius": 15,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "iocQn",
+                      "x": 9,
+                      "y": 4,
+                      "name": "B",
+                      "fill": "#245B49",
+                      "content": "B",
+                      "fontFamily": "Noto Sans TC",
+                      "fontSize": 15,
+                      "fontWeight": "bold"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "hakCD",
+              "x": 56,
+              "y": 133,
+              "name": "Amy    應收",
+              "fill": "#192E29",
+              "content": "Amy    應收",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "Zzv4C",
+              "x": 234,
+              "y": 133,
+              "name": "JPY 8,000",
+              "fill": "#245B49",
+              "content": "JPY 8,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "pXTme",
+              "x": 56,
+              "y": 178,
+              "name": "Dana   應收",
+              "fill": "#192E29",
+              "content": "Dana   應收",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "geAFu",
+              "x": 234,
+              "y": 178,
+              "name": "JPY 4,000",
+              "fill": "#245B49",
+              "content": "JPY 4,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "frame",
+              "id": "S48qy",
+              "x": 16,
+              "y": 129,
+              "name": "Amy · Google 頭像示意",
+              "width": 30,
+              "height": 30,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "https://images.unsplash.com/photo-1706824261799-55343861e08e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4NDM0ODN8MHwxfHJhbmRvbXx8fHx8fHx8fDE3OTY2NTQ2OTF8&ixlib=rb-4.1.0&q=80&w=1080",
+                "mode": "cover"
+              },
+              "cornerRadius": 15,
+              "layout": "none"
+            },
+            {
+              "type": "frame",
+              "id": "i3ZSr0",
+              "x": 16,
+              "y": 174,
+              "name": "D 頭像",
+              "width": 30,
+              "height": 30,
+              "fill": "#D5E2D5",
+              "cornerRadius": 15,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "dql3p",
+                  "x": 9,
+                  "y": 4,
+                  "name": "D",
+                  "fill": "#245B49",
+                  "content": "D",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 15,
+                  "fontWeight": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "BLK28",
+              "x": 22,
+              "y": 222,
+              "name": "已平衡幣別摘要",
+              "fill": "#53685F",
+              "content": "TWD 目前無待付款",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "NMcFr",
+          "x": 20,
+          "y": 581,
+          "name": "沿途的花費",
+          "fill": "#192E29",
+          "content": "沿途的花費",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 19,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "bN6QV",
+          "x": 20,
+          "y": 625,
+          "name": "支出",
+          "width": 350,
+          "height": 72,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "jz73j",
+              "x": 16,
+              "y": 24,
+              "name": "receipt",
+              "width": 20,
+              "height": 20,
+              "icon": "receipt",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "uEvkI",
+              "x": 50,
+              "y": 12,
+              "name": "共同晚餐",
+              "fill": "#192E29",
+              "content": "共同晚餐",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "g3UE8",
+              "x": 50,
+              "y": 39,
+              "name": "12 月 6 日 · 餐飲",
+              "fill": "#53685F",
+              "content": "12 月 6 日 · 餐飲",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "mY0Mh",
+              "x": 245,
+              "y": 24,
+              "name": "JPY 8,400",
+              "fill": "#192E29",
+              "content": "JPY 8,400",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Hayaz",
+          "x": 16,
+          "y": 766,
+          "name": "旅行導覽",
+          "width": 290,
+          "height": 58,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "egFcU",
+              "x": 36,
+              "y": 7,
+              "name": "briefcase",
+              "width": 18,
+              "height": 18,
+              "icon": "briefcase",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "lUd54",
+              "x": 24,
+              "y": 30,
+              "name": "我的旅行",
+              "fill": "#192E29",
+              "content": "我的旅行",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "Y9YXHl",
+              "x": 131,
+              "y": 7,
+              "name": "users",
+              "width": 18,
+              "height": 18,
+              "icon": "users",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "t7AtM",
+              "x": 119,
+              "y": 30,
+              "name": "同行者",
+              "fill": "#192E29",
+              "content": "同行者",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "N55RND",
+              "x": 226,
+              "y": 7,
+              "name": "arrow-left-right",
+              "width": 18,
+              "height": 18,
+              "icon": "arrow-left-right",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "yrOxm",
+              "x": 214,
+              "y": 30,
+              "name": "分帳結算",
+              "fill": "#192E29",
+              "content": "分帳結算",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "oea71",
+          "x": 318,
+          "y": 766,
+          "name": "記一筆",
+          "width": 56,
+          "height": 56,
+          "fill": "#245B49",
+          "cornerRadius": 28,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "t8UkS",
+              "x": 16,
+              "y": 16,
+              "name": "plus",
+              "width": 24,
+              "height": 24,
+              "icon": "plus",
+              "library": "lucide",
+              "fill": "#FFFFFF"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "j0qHi",
+      "x": 440,
+      "y": 0,
+      "name": "single-payment",
+      "clip": true,
+      "width": 390,
+      "height": 844,
+      "fill": "#F6F5EF",
+      "layout": "none",
+      "children": [
+        {
+          "type": "frame",
+          "id": "erRBy",
+          "x": 20,
+          "y": 24,
+          "name": "品牌",
+          "width": 36,
+          "height": 36,
+          "fill": "#FFFFFF",
+          "cornerRadius": 18,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "M9zp0",
+              "x": 10,
+              "y": 2,
+              "name": "t.",
+              "fill": "#245B49",
+              "content": "t.",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 22,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "X3zrg",
+          "x": 68,
+          "y": 29,
+          "name": "旅帳",
+          "fill": "#192E29",
+          "content": "旅帳",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 16,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "id": "rg2lr",
+          "x": 20,
+          "y": 86,
+          "name": "‹  返回安排",
+          "fill": "#53685F",
+          "content": "‹  返回安排",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 14,
+          "fontWeight": "normal"
+        },
+        {
+          "type": "text",
+          "id": "CUbE7",
+          "x": 20,
+          "y": 130,
+          "name": "記錄實付",
+          "fill": "#192E29",
+          "content": "記錄實付",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 30,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "Teu01",
+          "x": 20,
+          "y": 192,
+          "name": "所選安排",
+          "width": 350,
+          "height": 132,
+          "fill": "#E8EFE7",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "h7IwH",
+              "x": 20,
+              "y": 16,
+              "name": "Bob  付款給  Amy",
+              "fill": "#192E29",
+              "content": "Bob  付款給  Amy",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 19,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "pEgIX",
+              "x": 20,
+              "y": 53,
+              "name": "這筆安排的應付金額",
+              "fill": "#53685F",
+              "content": "這筆安排的應付金額",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "dYBeu",
+              "x": 20,
+              "y": 74,
+              "name": "JPY 12,000",
+              "fill": "#245B49",
+              "content": "JPY 12,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 30,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "Shdqz",
+          "x": 20,
+          "y": 349,
+          "name": "實付金額",
+          "fill": "#192E29",
+          "content": "實付金額",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 15,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "t3WGt",
+          "x": 20,
+          "y": 378,
+          "name": "實付金額輸入",
+          "width": 350,
+          "height": 52,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "m713eT",
+              "x": 16,
+              "y": 15,
+              "name": "JPY",
+              "fill": "#53685F",
+              "content": "JPY",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "szHqo",
+              "x": 72,
+              "y": 10,
+              "name": "5,000",
+              "fill": "#192E29",
+              "content": "5,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 22,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "IhnR1",
+          "x": 20,
+          "y": 445,
+          "name": "送出前預覽",
+          "width": 350,
+          "height": 98,
+          "fill": "#E8EFE7",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "f6CNhj",
+              "x": 16,
+              "y": 14,
+              "name": "本次實付",
+              "fill": "#53685F",
+              "content": "本次實付",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "GmB1L",
+              "x": 232,
+              "y": 12,
+              "name": "JPY 5,000",
+              "fill": "#192E29",
+              "content": "JPY 5,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "Q9aSSH",
+              "x": 16,
+              "y": 54,
+              "name": "預計尚欠 Amy",
+              "fill": "#192E29",
+              "content": "預計尚欠 Amy",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "tmR2M",
+              "x": 192,
+              "y": 42,
+              "name": "JPY 7,000",
+              "fill": "#245B49",
+              "content": "JPY 7,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 25,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "v16QS",
+          "x": 20,
+          "y": 570,
+          "name": "結清日期",
+          "fill": "#192E29",
+          "content": "結清日期",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 15,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "r5AVQ",
+          "x": 20,
+          "y": 600,
+          "name": "結清日期",
+          "width": 350,
+          "height": 47,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "UiHY9",
+              "x": 16,
+              "y": 12,
+              "name": "2026/12/07",
+              "fill": "#192E29",
+              "content": "2026/12/07",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "QsT7Y",
+              "x": 310,
+              "y": 14,
+              "name": "calendar",
+              "width": 18,
+              "height": 18,
+              "icon": "calendar",
+              "library": "lucide",
+              "fill": "#245B49"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "LQkDG",
+          "x": 20,
+          "y": 671,
+          "name": "登記",
+          "width": 350,
+          "height": 50,
+          "fill": "#245B49",
+          "cornerRadius": 9,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "YcfbI",
+              "x": 122,
+              "y": 13,
+              "name": "記錄部分還款",
+              "fill": "#FFFFFF",
+              "content": "記錄部分還款",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 17,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "LYRzP",
+          "x": 16,
+          "y": 766,
+          "name": "旅行導覽",
+          "width": 358,
+          "height": 58,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "KROhp",
+              "x": 36,
+              "y": 7,
+              "name": "briefcase",
+              "width": 18,
+              "height": 18,
+              "icon": "briefcase",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "tKKL8",
+              "x": 24,
+              "y": 30,
+              "name": "我的旅行",
+              "fill": "#192E29",
+              "content": "我的旅行",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "n0E7lP",
+              "x": 156,
+              "y": 7,
+              "name": "users",
+              "width": 18,
+              "height": 18,
+              "icon": "users",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "qxxXg",
+              "x": 144,
+              "y": 30,
+              "name": "同行者",
+              "fill": "#192E29",
+              "content": "同行者",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "msEWS",
+              "x": 276,
+              "y": 7,
+              "name": "arrow-left-right",
+              "width": 18,
+              "height": 18,
+              "icon": "arrow-left-right",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "W7lnL",
+              "x": 264,
+              "y": 30,
+              "name": "分帳結算",
+              "fill": "#192E29",
+              "content": "分帳結算",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "Pgf5H",
+      "x": 1760,
+      "y": 0,
+      "name": "multi-payment",
+      "clip": true,
+      "width": 390,
+      "height": 844,
+      "fill": "#F6F5EF",
+      "layout": "none",
+      "children": [
+        {
+          "type": "frame",
+          "id": "y1kxD0",
+          "x": 20,
+          "y": 24,
+          "name": "品牌",
+          "width": 36,
+          "height": 36,
+          "fill": "#FFFFFF",
+          "cornerRadius": 18,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "AHvnh",
+              "x": 10,
+              "y": 2,
+              "name": "t.",
+              "fill": "#245B49",
+              "content": "t.",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 22,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "tpJX6",
+          "x": 68,
+          "y": 29,
+          "name": "旅帳",
+          "fill": "#192E29",
+          "content": "旅帳",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 16,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "id": "vQGiw",
+          "x": 20,
+          "y": 86,
+          "name": "‹  返回安排",
+          "fill": "#53685F",
+          "content": "‹  返回安排",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 14,
+          "fontWeight": "normal"
+        },
+        {
+          "type": "text",
+          "id": "Vvji6",
+          "x": 20,
+          "y": 130,
+          "name": "記錄實付",
+          "fill": "#192E29",
+          "content": "記錄實付",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 30,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "nB8VA",
+          "x": 20,
+          "y": 192,
+          "name": "所選安排",
+          "width": 350,
+          "height": 132,
+          "fill": "#E8EFE7",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "WchYI",
+              "x": 20,
+              "y": 16,
+              "name": "Bob  付款給  Amy",
+              "fill": "#192E29",
+              "content": "Bob  付款給  Amy",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 19,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "cCAVe",
+              "x": 20,
+              "y": 53,
+              "name": "這筆安排的應付金額",
+              "fill": "#53685F",
+              "content": "這筆安排的應付金額",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "S0WEn",
+              "x": 20,
+              "y": 74,
+              "name": "JPY 8,000",
+              "fill": "#245B49",
+              "content": "JPY 8,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 30,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "sgcPL",
+          "x": 20,
+          "y": 349,
+          "name": "實付金額",
+          "fill": "#192E29",
+          "content": "實付金額",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 15,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "R6eZfm",
+          "x": 20,
+          "y": 378,
+          "name": "實付金額輸入",
+          "width": 350,
+          "height": 52,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "o5gLG",
+              "x": 16,
+              "y": 15,
+              "name": "JPY",
+              "fill": "#53685F",
+              "content": "JPY",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "w7dbh",
+              "x": 72,
+              "y": 10,
+              "name": "5,000",
+              "fill": "#192E29",
+              "content": "5,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 22,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "OzkDR",
+          "x": 20,
+          "y": 445,
+          "name": "送出前預覽",
+          "width": 350,
+          "height": 98,
+          "fill": "#E8EFE7",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "CDGM8",
+              "x": 16,
+              "y": 14,
+              "name": "本次實付",
+              "fill": "#53685F",
+              "content": "本次實付",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "lCWk0",
+              "x": 232,
+              "y": 12,
+              "name": "JPY 5,000",
+              "fill": "#192E29",
+              "content": "JPY 5,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "oD2wQ",
+              "x": 16,
+              "y": 54,
+              "name": "預計尚欠 Amy",
+              "fill": "#192E29",
+              "content": "預計尚欠 Amy",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "OW9pZ",
+              "x": 192,
+              "y": 42,
+              "name": "JPY 3,000",
+              "fill": "#245B49",
+              "content": "JPY 3,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 25,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "bgyv8",
+          "x": 20,
+          "y": 570,
+          "name": "結清日期",
+          "fill": "#192E29",
+          "content": "結清日期",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 15,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "OD0sq",
+          "x": 20,
+          "y": 600,
+          "name": "結清日期",
+          "width": 350,
+          "height": 47,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "zbAt6",
+              "x": 16,
+              "y": 12,
+              "name": "2026/12/07",
+              "fill": "#192E29",
+              "content": "2026/12/07",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "IGY6Q",
+              "x": 310,
+              "y": 14,
+              "name": "calendar",
+              "width": 18,
+              "height": 18,
+              "icon": "calendar",
+              "library": "lucide",
+              "fill": "#245B49"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "YncRS",
+          "x": 20,
+          "y": 671,
+          "name": "登記",
+          "width": 350,
+          "height": 50,
+          "fill": "#245B49",
+          "cornerRadius": 9,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "tYYGE",
+              "x": 122,
+              "y": 13,
+              "name": "記錄部分還款",
+              "fill": "#FFFFFF",
+              "content": "記錄部分還款",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 17,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "sMwNK",
+          "x": 16,
+          "y": 766,
+          "name": "旅行導覽",
+          "width": 358,
+          "height": 58,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "FbQMZ",
+              "x": 36,
+              "y": 7,
+              "name": "briefcase",
+              "width": 18,
+              "height": 18,
+              "icon": "briefcase",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "hwh71",
+              "x": 24,
+              "y": 30,
+              "name": "我的旅行",
+              "fill": "#192E29",
+              "content": "我的旅行",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "aPJcW",
+              "x": 156,
+              "y": 7,
+              "name": "users",
+              "width": 18,
+              "height": 18,
+              "icon": "users",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "NY73J",
+              "x": 144,
+              "y": 30,
+              "name": "同行者",
+              "fill": "#192E29",
+              "content": "同行者",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "ca9KH",
+              "x": 276,
+              "y": 7,
+              "name": "arrow-left-right",
+              "width": 18,
+              "height": 18,
+              "icon": "arrow-left-right",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "Z4C67",
+              "x": 264,
+              "y": 30,
+              "name": "分帳結算",
+              "fill": "#192E29",
+              "content": "分帳結算",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "YUvjU",
+      "x": 1320,
+      "y": 0,
+      "name": "choose-recipient",
+      "clip": true,
+      "width": 390,
+      "height": 844,
+      "fill": "#F6F5EF",
+      "layout": "none",
+      "children": [
+        {
+          "type": "frame",
+          "id": "BfZJq",
+          "x": 20,
+          "y": 24,
+          "name": "品牌",
+          "width": 36,
+          "height": 36,
+          "fill": "#FFFFFF",
+          "cornerRadius": 18,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "JFL4A",
+              "x": 10,
+              "y": 2,
+              "name": "t.",
+              "fill": "#245B49",
+              "content": "t.",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 22,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "W3M950",
+          "x": 68,
+          "y": 29,
+          "name": "旅帳",
+          "fill": "#192E29",
+          "content": "旅帳",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 16,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "id": "jklFY",
+          "x": 20,
+          "y": 88,
+          "name": "東京五日",
+          "fill": "#192E29",
+          "content": "東京五日",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 32,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "id": "TflRX",
+          "x": 20,
+          "y": 140,
+          "name": "2026-12-03 — 2026-12-07",
+          "fill": "#53685F",
+          "content": "2026-12-03 — 2026-12-07",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 14,
+          "fontWeight": "normal"
+        },
+        {
+          "type": "frame",
+          "id": "oc4Tf",
+          "x": 20,
+          "y": 186,
+          "name": "個人花費",
+          "width": 350,
+          "height": 112,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "aFt78",
+              "x": 16,
+              "y": 16,
+              "name": "個人花費",
+              "fill": "#192E29",
+              "content": "個人花費",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 18,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "H5zho",
+              "x": 264,
+              "y": 18,
+              "name": "看分析  ›",
+              "fill": "#245B49",
+              "content": "看分析  ›",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "vuSM2",
+              "x": 16,
+              "y": 73,
+              "name": "JPY",
+              "fill": "#53685F",
+              "content": "JPY",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "rkuuo",
+              "x": 240,
+              "y": 57,
+              "name": "23,820",
+              "fill": "#192E29",
+              "content": "23,820",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 26,
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "mC9Ej",
+          "x": 20,
+          "y": 316,
+          "name": "應收應付",
+          "width": 350,
+          "height": 254,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "K9ems",
+              "x": 16,
+              "y": 15,
+              "name": "應收應付",
+              "fill": "#192E29",
+              "content": "應收應付",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 19,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "frame",
+              "id": "HNCfJ",
+              "x": 10,
+              "y": 57,
+              "name": "Bob 的日圓待付款",
+              "width": 330,
+              "height": 55,
+              "fill": "#E8EFE7",
+              "cornerRadius": 8,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "DA47o",
+                  "x": 43,
+                  "y": 15,
+                  "name": "Bob",
+                  "fill": "#192E29",
+                  "content": "Bob",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 17,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "text",
+                  "id": "iGlME",
+                  "x": 90,
+                  "y": 17,
+                  "name": "應付",
+                  "fill": "#53685F",
+                  "content": "應付",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 14,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "ZSjEc",
+                  "x": 193,
+                  "y": 16,
+                  "name": "JPY 12,000",
+                  "fill": "#245B49",
+                  "content": "JPY 12,000",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 16,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "icon",
+                  "id": "WnPes",
+                  "x": 302,
+                  "y": 17,
+                  "name": "chevron-right",
+                  "width": 19,
+                  "height": 19,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "#245B49"
+                },
+                {
+                  "type": "frame",
+                  "id": "cI58n",
+                  "x": 7,
+                  "y": 13,
+                  "name": "B 頭像",
+                  "width": 30,
+                  "height": 30,
+                  "fill": "#D5E2D5",
+                  "cornerRadius": 15,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "iRkrN",
+                      "x": 9,
+                      "y": 4,
+                      "name": "B",
+                      "fill": "#245B49",
+                      "content": "B",
+                      "fontFamily": "Noto Sans TC",
+                      "fontSize": 15,
+                      "fontWeight": "bold"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "Z0CYzw",
+              "x": 56,
+              "y": 133,
+              "name": "Amy    應收",
+              "fill": "#192E29",
+              "content": "Amy    應收",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "y6MGx",
+              "x": 234,
+              "y": 133,
+              "name": "JPY 8,000",
+              "fill": "#245B49",
+              "content": "JPY 8,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "T7Z9A",
+              "x": 56,
+              "y": 178,
+              "name": "Dana   應收",
+              "fill": "#192E29",
+              "content": "Dana   應收",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "oR55D",
+              "x": 234,
+              "y": 178,
+              "name": "JPY 4,000",
+              "fill": "#245B49",
+              "content": "JPY 4,000",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "frame",
+              "id": "m9PaMq",
+              "x": 16,
+              "y": 129,
+              "name": "Amy · Google 頭像示意",
+              "width": 30,
+              "height": 30,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "https://images.unsplash.com/photo-1706824261799-55343861e08e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4NDM0ODN8MHwxfHJhbmRvbXx8fHx8fHx8fDE3OTY2NTQ2OTF8&ixlib=rb-4.1.0&q=80&w=1080",
+                "mode": "cover"
+              },
+              "cornerRadius": 15,
+              "layout": "none"
+            },
+            {
+              "type": "frame",
+              "id": "CIVQU",
+              "x": 16,
+              "y": 174,
+              "name": "D 頭像",
+              "width": 30,
+              "height": 30,
+              "fill": "#D5E2D5",
+              "cornerRadius": 15,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "g6bNP8",
+                  "x": 9,
+                  "y": 4,
+                  "name": "D",
+                  "fill": "#245B49",
+                  "content": "D",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 15,
+                  "fontWeight": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "S5vNnX",
+              "x": 22,
+              "y": 222,
+              "name": "已平衡幣別摘要",
+              "fill": "#53685F",
+              "content": "TWD 目前無待付款",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "Jdnii",
+          "x": 20,
+          "y": 581,
+          "name": "沿途的花費",
+          "fill": "#192E29",
+          "content": "沿途的花費",
+          "fontFamily": "Noto Sans TC",
+          "fontSize": 19,
+          "fontWeight": "bold"
+        },
+        {
+          "type": "frame",
+          "id": "j43yiz",
+          "x": 20,
+          "y": 625,
+          "name": "支出",
+          "width": 350,
+          "height": 72,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "tAxNp",
+              "x": 16,
+              "y": 24,
+              "name": "receipt",
+              "width": 20,
+              "height": 20,
+              "icon": "receipt",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "DHBh3",
+              "x": 50,
+              "y": 12,
+              "name": "共同晚餐",
+              "fill": "#192E29",
+              "content": "共同晚餐",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "text",
+              "id": "Q2ZkwO",
+              "x": 50,
+              "y": 39,
+              "name": "12 月 6 日 · 餐飲",
+              "fill": "#53685F",
+              "content": "12 月 6 日 · 餐飲",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "tbWNi",
+              "x": 245,
+              "y": 24,
+              "name": "JPY 8,400",
+              "fill": "#192E29",
+              "content": "JPY 8,400",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "ykwnm",
+          "x": 16,
+          "y": 766,
+          "name": "旅行導覽",
+          "width": 290,
+          "height": 58,
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "Y351D",
+              "x": 36,
+              "y": 7,
+              "name": "briefcase",
+              "width": 18,
+              "height": 18,
+              "icon": "briefcase",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "bo0DG",
+              "x": 24,
+              "y": 30,
+              "name": "我的旅行",
+              "fill": "#192E29",
+              "content": "我的旅行",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "Om7PF",
+              "x": 131,
+              "y": 7,
+              "name": "users",
+              "width": 18,
+              "height": 18,
+              "icon": "users",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "EJpm4",
+              "x": 119,
+              "y": 30,
+              "name": "同行者",
+              "fill": "#192E29",
+              "content": "同行者",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "icon",
+              "id": "OPaTb",
+              "x": 226,
+              "y": 7,
+              "name": "arrow-left-right",
+              "width": 18,
+              "height": 18,
+              "icon": "arrow-left-right",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "dVJ6H",
+              "x": 214,
+              "y": 30,
+              "name": "分帳結算",
+              "fill": "#192E29",
+              "content": "分帳結算",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "u2JRH",
+          "x": 318,
+          "y": 766,
+          "name": "記一筆",
+          "width": 56,
+          "height": 56,
+          "fill": "#245B49",
+          "cornerRadius": 28,
+          "layout": "none",
+          "children": [
+            {
+              "type": "icon",
+              "id": "irLgl",
+              "x": 16,
+              "y": 16,
+              "name": "plus",
+              "width": 24,
+              "height": 24,
+              "icon": "plus",
+              "library": "lucide",
+              "fill": "#FFFFFF"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "lO1nv",
+          "x": 0,
+          "y": 0,
+          "name": "遮罩",
+          "width": 390,
+          "height": 844,
+          "fill": "#192E2966",
+          "layout": "none"
+        },
+        {
+          "type": "frame",
+          "id": "QWTbw",
+          "x": 0,
+          "y": 463,
+          "name": "收款人選擇",
+          "width": 390,
+          "height": 381,
+          "fill": "#FFFFFF",
+          "cornerRadius": 20,
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "RpDw5",
+              "x": 174,
+              "y": 10,
+              "name": "握柄",
+              "width": 42,
+              "height": 4,
+              "fill": "#D8E2D9",
+              "cornerRadius": 2,
+              "layout": "none"
+            },
+            {
+              "type": "text",
+              "id": "an2sQ",
+              "x": 20,
+              "y": 39,
+              "name": "選擇收款人",
+              "fill": "#192E29",
+              "content": "選擇收款人",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 24,
+              "fontWeight": "bold"
+            },
+            {
+              "type": "icon",
+              "id": "T2H7g",
+              "x": 342,
+              "y": 44,
+              "name": "x",
+              "width": 22,
+              "height": 22,
+              "icon": "x",
+              "library": "lucide",
+              "fill": "#245B49"
+            },
+            {
+              "type": "text",
+              "id": "Sker5",
+              "x": 20,
+              "y": 84,
+              "name": "Bob 的日圓待付款",
+              "fill": "#53685F",
+              "content": "Bob 的日圓待付款",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 15,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "w2nav",
+              "x": 16,
+              "y": 125,
+              "name": "Amy",
+              "width": 358,
+              "height": 69,
+              "fill": "#E8EFE7",
+              "cornerRadius": 12,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "FCMEd",
+                  "x": 65,
+                  "y": 19,
+                  "name": "Amy",
+                  "fill": "#192E29",
+                  "content": "Amy",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 20,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "text",
+                  "id": "HwQ5I",
+                  "x": 216,
+                  "y": 21,
+                  "name": "JPY 8,000",
+                  "fill": "#245B49",
+                  "content": "JPY 8,000",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 17,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "icon",
+                  "id": "HccEG",
+                  "x": 324,
+                  "y": 24,
+                  "name": "chevron-right",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "#245B49"
+                },
+                {
+                  "type": "frame",
+                  "id": "nmC5D",
+                  "x": 12,
+                  "y": 13,
+                  "name": "Amy · Google 頭像示意",
+                  "metadata": {
+                    "type": "unsplash",
+                    "username": "virginiaberbece",
+                    "link": "https://unsplash.com/@virginiaberbece",
+                    "author": "Virginia Berbece"
+                  },
+                  "width": 42,
+                  "height": 42,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "https://images.unsplash.com/photo-1706824261799-55343861e08e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4NDM0ODN8MHwxfHJhbmRvbXx8fHx8fHx8fDE3OTY2NTQ2OTF8&ixlib=rb-4.1.0&q=80&w=1080",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 21,
+                  "layout": "none"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "dTJ4z",
+              "x": 16,
+              "y": 206,
+              "name": "Dana",
+              "width": 358,
+              "height": 69,
+              "fill": "#E8EFE7",
+              "cornerRadius": 12,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "OpdLn",
+                  "x": 65,
+                  "y": 19,
+                  "name": "Dana",
+                  "fill": "#192E29",
+                  "content": "Dana",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 20,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "text",
+                  "id": "ew0QL",
+                  "x": 216,
+                  "y": 21,
+                  "name": "JPY 4,000",
+                  "fill": "#245B49",
+                  "content": "JPY 4,000",
+                  "fontFamily": "Noto Sans TC",
+                  "fontSize": 17,
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "icon",
+                  "id": "MpMFQ",
+                  "x": 324,
+                  "y": 24,
+                  "name": "chevron-right",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "#245B49"
+                },
+                {
+                  "type": "frame",
+                  "id": "L5hO4U",
+                  "x": 12,
+                  "y": 13,
+                  "name": "姓名頭像",
+                  "width": 42,
+                  "height": 42,
+                  "fill": "#D5E2D5",
+                  "cornerRadius": 21,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "J7iUFs",
+                      "x": 15,
+                      "y": 8,
+                      "name": "D",
+                      "fill": "#245B49",
+                      "content": "D",
+                      "fontFamily": "Noto Sans TC",
+                      "fontSize": 18,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "U9kQrk",
+              "x": 174,
+              "y": 315,
+              "name": "取消",
+              "fill": "#245B49",
+              "content": "取消",
+              "fontFamily": "Noto Sans TC",
+              "fontSize": 16,
+              "fontWeight": "bold"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fileToken": "cf3ef33d-a163-4dca-a460-051ae86c42ca"
+}

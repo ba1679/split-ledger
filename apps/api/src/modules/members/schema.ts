@@ -3,6 +3,7 @@ export interface TripMember {
   readonly tripId: string;
   readonly role: 'owner' | 'companion';
   readonly name: string;
+  readonly avatarUrl?: string;
   readonly isActive: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;

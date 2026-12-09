@@ -16,7 +16,7 @@ export async function assertSettlementDraft(world: LedgerWorld): Promise<void> {
     state.date,
   );
   const due = page.getByRole('region', { name: '這筆安排的應付金額', exact: true });
-  await expect(due.getByRole('heading', { name: 'Amy → Alice', exact: true })).toBeVisible();
+  await expect(due.getByRole('heading', { name: 'Amy 付款給 Alice', exact: true })).toBeVisible();
   await expect(due).toContainText('JPY 100');
   const form = page.locator('form[data-command-id]');
   await expect(form).toHaveAttribute('data-command-id', command.id);

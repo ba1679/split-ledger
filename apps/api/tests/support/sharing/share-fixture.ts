@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
-import { requireProductTable, type SeedTrip } from '../seed.js';
+import { requireProductTable, seedIdentity, seedTrip, type SeedTrip } from '../seed.js';
 import type { Identity, LedgerWorld } from '../world.js';
 
 export async function seedShare(
@@ -107,4 +107,53 @@ export async function seedUnlinkedClaim(
   ]);
 
   return id;
+}
+
+export async function seedSharedMemberPhotos(world: LedgerWorld) {
+  const owner = await seedIdentity(world, '房主');
+  const collaborator = await seedIdentity(world, '協作者');
+  const outsider = await seedIdentity(world, '外旅行房主');
+  const trip = await seedTrip(world, '頭像測試旅行', owner.name);
+  const otherTrip = await seedTrip(world, '外旅行', outsider.name);
+  const photos = {
+    owner: 'https://images.example.test/owner.png',
+    collaborator: 'https://images.example.test/collaborator.png',
+    outsider: 'https://images.example.test/outsider.png',
+  };
+  await world.db.query(
+    `UPDATE auth."user" AS account SET image=photo.url
+     FROM (VALUES ($1::text,$2::text),($3,$4),($5,$6)) AS photo(id,url)
+     WHERE account.id=photo.id`,
+    [owner.id, photos.owner, collaborator.id, photos.collaborator, outsider.id, photos.outsider],
+  );
+
+  const ownerMembers = await world.db.query<{ id: string; trip_id: string }>(
+    "SELECT id, trip_id FROM trip_members WHERE trip_id IN ($1,$2) AND role='owner'",
+    [trip.id, otherTrip.id],
+  );
+  const ownerMemberId = ownerMembers.rows.find(({ trip_id }) => trip_id === trip.id)!.id;
+  const otherMemberId = ownerMembers.rows.find(({ trip_id }) => trip_id === otherTrip.id)!.id;
+  const linkedMemberId = randomUUID();
+  const unlinkedMemberId = randomUUID();
+  await world.db.query(
+    `INSERT INTO trip_members (id, owner_id, trip_id, role, name, is_active, google_email_hint)
+     VALUES ($1,$2,$3,'companion',$4,true,$5),($6,$2,$3,'companion',$4,true,NULL)`,
+    [linkedMemberId, owner.id, trip.id, '同名旅伴', collaborator.email, unlinkedMemberId],
+  );
+  const { shareId } = await seedShare(world, trip, collaborator);
+  await seedApprovedClaim(world, trip, shareId, linkedMemberId);
+
+  return {
+    trip,
+    otherTrip,
+    shareId,
+    owner,
+    collaborator,
+    outsider,
+    photos,
+    ownerMemberId,
+    otherMemberId,
+    linkedMemberId,
+    unlinkedMemberId,
+  };
 }

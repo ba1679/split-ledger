@@ -9,9 +9,9 @@ export type { RegisterSplittingModule as RegisterMemberRoutes } from '../splitti
 import { Type } from '@sinclair/typebox';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { Database } from '../../db/index.js';
-import { tripMembers } from '../../db/schema.js';
+import { tripMembers, tripShares, user } from '../../db/schema.js';
 import { memberDisplayNames } from './email-hint.js';
 import {
   Uuid,
@@ -36,6 +36,7 @@ const Member = Type.Object(
     role: Type.Union([Type.Literal('owner'), Type.Literal('companion')]),
     name: Type.String({ minLength: 1 }),
     displayName: Type.Optional(Type.String({ minLength: 1 })),
+    avatarUrl: Type.Optional(Type.String({ format: 'uri', pattern: '^https://' })),
     isActive: Type.Boolean(),
     createdAt: Timestamp,
     updatedAt: Timestamp,
@@ -111,6 +112,50 @@ function memberScope(ownerId: string, tripId: string, memberId: string) {
   );
 }
 
+function selectMembersWithPhotos(
+  db: Pick<Database, 'select'>,
+  trip: { id: string; ownerId: string },
+  memberId?: string,
+) {
+  return db
+    .select({ member: tripMembers, image: user.image })
+    .from(tripMembers)
+    .leftJoin(
+      tripShares,
+      and(
+        eq(tripMembers.role, 'companion'),
+        eq(tripShares.ownerId, tripMembers.ownerId),
+        eq(tripShares.tripId, tripMembers.tripId),
+        eq(tripShares.linkedMemberId, tripMembers.id),
+        isNull(tripShares.endedAt),
+      ),
+    )
+    .leftJoin(
+      user,
+      eq(
+        user.id,
+        sql`CASE WHEN ${tripMembers.role} = 'owner' THEN ${tripMembers.ownerId} ELSE ${tripShares.accountId} END`,
+      ),
+    )
+    .where(
+      and(
+        eq(tripMembers.ownerId, trip.ownerId),
+        eq(tripMembers.tripId, trip.id),
+        memberId === undefined ? undefined : eq(tripMembers.id, memberId),
+      ),
+    );
+}
+
+function photoView(member: MemberRow, image: string | null) {
+  // Require an explicit HTTPS authority before the URL parser can repair malformed input.
+  const avatarUrl =
+    image && /^https:\/\/[^/?#\s\\][^\s\\]*$/u.test(image) && URL.canParse(image)
+      ? image
+      : undefined;
+
+  return { ...view(member), ...(avatarUrl === undefined ? {} : { avatarUrl }) };
+}
+
 async function readMember(
   db: Pick<Database, 'select'>,
   ownerId: string,
@@ -177,22 +222,21 @@ export function registerMemberRoutes(app: FastifyInstance, db: Database, auth: A
       return db.transaction(
         async (tx) => {
           const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
-          const rows = await tx
-            .select()
-            .from(tripMembers)
-            .where(and(eq(tripMembers.tripId, trip.id), eq(tripMembers.ownerId, trip.ownerId)))
-            .orderBy(
-              sql`CASE WHEN ${tripMembers.role}='owner' THEN 0 ELSE 1 END`,
-              asc(tripMembers.nameKey),
-              asc(tripMembers.id),
-            );
+          const rows = await selectMembersWithPhotos(tx, trip).orderBy(
+            sql`CASE WHEN ${tripMembers.role}='owner' THEN 0 ELSE 1 END`,
+            asc(tripMembers.nameKey),
+            asc(tripMembers.id),
+          );
 
-          const labels = await memberDisplayNames(tx, rows);
+          const labels = await memberDisplayNames(
+            tx,
+            rows.map(({ member }) => member),
+          );
 
           return {
-            items: rows.map((row) => ({
-              ...view(row),
-              ...(labels.has(row.id) ? { displayName: labels.get(row.id)! } : {}),
+            items: rows.map(({ member, image }) => ({
+              ...photoView(member, image),
+              ...(labels.has(member.id) ? { displayName: labels.get(member.id)! } : {}),
             })),
           };
         },
@@ -216,9 +260,10 @@ export function registerMemberRoutes(app: FastifyInstance, db: Database, auth: A
         async (tx) => {
           const trip = await requireReadableTrip(tx, user.id, request.params.tripId);
 
-          return view(
-            await readMember(tx, trip.ownerId, request.params.tripId, request.params.memberId),
-          );
+          const [row] = await selectMembersWithPhotos(tx, trip, request.params.memberId);
+          if (!row) throw notFound();
+
+          return photoView(row.member, row.image);
         },
         { isolationLevel: 'repeatable read', accessMode: 'read only' },
       );
