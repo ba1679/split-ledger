@@ -1,8 +1,25 @@
 # 旅帳 UI 現況基準
 
+## Claude 連線 v0.9
+
+**現行全站設定入口請使用 MpPoS 與 vw1zs**。v0.5 的 yBZx4、w1GD3L 保留為新增連線前的歷史畫面。語系展開狀態未在本次更新。
+
+2026-12-18 · [共用畫布](split-ledger.pen) · 版本索引 `v9pl14index` · 產品分組 `v9pl14group` · [核准設計 014-ui-v2](../plans/014-claude-trip-ledger/ui/ui-plan.md) · [產品截圖及驗收](../plans/014-claude-trip-ledger/acceptance-review.md) · [驗證紀錄](../plans/014-claude-trip-ledger/validation.md)
+
+| 畫面 | 手機 390 × 844 | 桌機 1440 × 900 |
+| --- | --- | --- |
+| 全站設定（英文） | [MpPoS](previews/claude-connections/MpPoS.png) | [vw1zs](previews/claude-connections/vw1zs.png) |
+| 授權同意 | [mHUn9](previews/claude-connections/mHUn9.png) | [V4EiIA](previews/claude-connections/V4EiIA.png) |
+| 連線管理 | [pNAr2](previews/claude-connections/pNAr2.png) | [vRcnB](previews/claude-connections/vRcnB.png) |
+| 撤銷確認 | [D5SJH](previews/claude-connections/D5SJH.png) | [yE7aC](previews/claude-connections/yE7aC.png) |
+
+- 驗收產品 commit `3138bc9d1a1c415c9f7a88a0b274723a969cb674`。實際核准版本為 Railway staging `286b5bd8-9aa4-45a9-b520-b892922656f8`，234 檔 SHA-256 `cde21a5231f4d42548ebb8fd79fea878baff3b572dbe526b003f7cb9c8234e49`。整合 main 後保留 013 的快速輸入支出 v0.8。
+- 本版 Pen SHA-256 `bf0e57ed943c47ab4d28bb87ca10ae3eff526b05351e44948cf35fe9e9c26706`。沿用核准稿 2× PNG，八個可編輯畫面僅移動畫布座標。Pen CLI 用量已滿，合併後未重新渲染。
+- 產品沿用實際帳本資料、導覽及共用按鈕。驗收後依使用者截圖於 `ddd24ba` 調整程式聚焦的標題與按鈕內進度，僅本機補測。手機管理說明多換一行，確認視窗較窄，保留連線為初始焦點。錯誤、處理中與撤銷結果見產品驗收紀錄。
+
 ## 畫布區域與開發參考索引
 
-現行旅行清單、帳本總覽、卡片選單與首頁設定見 [旅行帳本總覽 v0.5](trip-ledger-overview-baseline.md)。
+旅行清單、帳本總覽、卡片選單與歷史首頁設定見 [旅行帳本總覽 v0.5](trip-ledger-overview-baseline.md)。
 共享旅行、邀請與同行者身分、共享支出及付款見 [共享旅行與結算 v0.6](shared-trip-ledger-baseline.md)。
 新增支出的近期品項、幣別及金額加總見 [快速輸入支出 v0.8](expense-create-baseline.md#快速輸入支出baseline-v08)。
 
@@ -176,3 +193,4 @@
 | 2026-12-05 | baseline-v0.6 共享旅行與結算 | 依 010 T225 實機驗收版本補入 92 個畫面與 6 個元件，保留既有三區與各版索引 | 已驗收產品 |
 | 2026-12-09 | baseline-v0.7 手機結算 | 回填單筆、多筆總覽與實付草稿及收款人面板。[畫面與證據](mobile-settlement-baseline.md) | 已驗收產品 |
 | 2026-12-09 | baseline-v0.8 快速輸入支出 | 依 013 T062 驗收版回填四個畫面，與 v0.7 手機結算一併保留 | 已驗收產品 |
+| 2026-12-18 | baseline-v0.9 Claude 連線 | 014 授權與連線管理八個畫面，保留既有分組及元件。[索引](#claude-連線-v09) | 已驗收產品 |
