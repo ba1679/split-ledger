@@ -7,7 +7,8 @@ import { ApiError, apiRequest } from '../../api/index.js';
 import { Button } from '../../components/ui/button.js';
 import { FormDialog } from '../../components/FormDialog.js';
 import { useSession } from '../auth/session.js';
-import { focusAfterInteraction } from '../../components/focus.js';
+import { ActionButton } from '../../components/waiting/ActionButton.js';
+import { focusAfterInteraction, focusPageHeading } from '../../components/focus.js';
 import type { ActiveConnection, ConnectionStatus } from './types.js';
 import './messages.js';
 import './connections.css';
@@ -23,7 +24,7 @@ export function Connections() {
   const { account } = useSession();
   const navigate = useNavigate();
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => title.current?.focus(), []);
+  useEffect(() => focusPageHeading(title.current), []);
   const query = useQuery({
     queryKey: ['account', account?.id, 'connections'],
     queryFn: () => apiRequest<{ connections: ActiveConnection[] }>(endpoint, requestOptions()),
@@ -82,7 +83,7 @@ function Connection({ connection }: { connection: ActiveConnection }) {
   const path = endpoint + '/' + encodeURIComponent(connection.id);
   useEffect(() => {
     if (dialog === 'failed') focusAfterInteraction(keep.current);
-    if (result && !dialog) title.current?.focus();
+    if (result && !dialog) focusPageHeading(title.current);
   }, [result, dialog]);
 
   async function request(method: 'GET' | 'DELETE') {
@@ -173,7 +174,6 @@ function Connection({ connection }: { connection: ActiveConnection }) {
           busy={busy}
           onClose={() => setDialog(null)}
         >
-          {busy && <p role="status">{t('connections.busy')}</p>}
           {dialog === 'failed' && (
             <p role="alert" className="error">
               {t('connections.failed')}
@@ -183,9 +183,13 @@ function Connection({ connection }: { connection: ActiveConnection }) {
             <Button variant="outline" ref={keep} disabled={busy} onClick={() => setDialog(null)}>
               {t('connections.keep')}
             </Button>
-            <Button variant="destructive" disabled={busy} onClick={() => void revoke()}>
-              {t('connections.revoke')}
-            </Button>
+            <ActionButton
+              variant="destructive"
+              busy={busy}
+              busyLabel={t('connections.busy')}
+              label={t('connections.revoke')}
+              onClick={() => void revoke()}
+            />
           </div>
         </FormDialog>
       )}

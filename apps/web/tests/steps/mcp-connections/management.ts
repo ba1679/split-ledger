@@ -88,7 +88,9 @@ async function loaded(world: LedgerWorld) {
 
 async function active(page: Page, world: LedgerWorld) {
   await loaded(world);
-  await expect(page.getByRole('heading', { name: '已連接的服務' })).toBeFocused();
+  const title = page.getByRole('heading', { name: '已連接的服務' });
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS('outline-style', 'none');
   const current = await list(world);
   expect(current).toHaveLength(1);
   expect({ ...current[0], scopes: current[0]!.scopes.sort() }).toEqual({
@@ -223,8 +225,10 @@ async function submit(page: Page, world: LedgerWorld) {
   try {
     await expect.poll(() => writes(world).length).toBe(1);
     onlyOriginal(world);
-    if (!world.state.has('lost') && !world.state.has('reject'))
+    if (!world.state.has('lost') && !world.state.has('reject')) {
       await expect(confirm(page)).toBeDisabled();
+      await expect(confirm(page).getByRole('status')).toBeVisible();
+    }
   } finally {
     gate.resolve('forward');
   }

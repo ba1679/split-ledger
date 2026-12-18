@@ -4,6 +4,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, apiRequest } from '../../api/index.js';
 import { Button } from '../../components/ui/button.js';
+import { focusPageHeading } from '../../components/focus.js';
+import { ActionButton } from '../../components/waiting/ActionButton.js';
 import { BusyIndicator } from '../../components/waiting/BusyIndicator.js';
 import { Login } from '../auth/Login.js';
 import { useSession } from '../auth/session.js';
@@ -27,7 +29,8 @@ function Preview({ id, accountId }: { id: string; accountId: string | undefined 
   const { t } = useTranslation();
   const path = '/api/mcp/consent/' + id;
   const title = useRef<HTMLHeadingElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [submitting, setSubmitting] = useState<string | null>(null);
+  const busy = submitting !== null;
   const decision = useRef<HTMLInputElement>(null);
   const query = useQuery({
     queryKey: ['account', accountId, 'consent', id],
@@ -55,7 +58,7 @@ function Preview({ id, accountId }: { id: string; accountId: string | undefined 
           ? 'ready'
           : 'expired';
   useEffect(() => {
-    title.current?.focus({ preventScroll: true });
+    focusPageHeading(title.current);
   }, [state]);
   useEffect(() => {
     function restore(event: PageTransitionEvent) {
@@ -132,17 +135,27 @@ function Preview({ id, accountId }: { id: string; accountId: string | undefined 
                 policy.content = 'strict-origin';
                 document.head.append(policy);
                 decision.current.value = button.value;
-                setBusy(true);
+                setSubmitting(button.value);
               }}
             >
               <input type="hidden" name="decision" ref={decision} />
-              <Button type="submit" value="approve" disabled={busy}>
-                {t('consent.approve')}
-              </Button>
-              <Button type="submit" value="deny" variant="outline" disabled={busy}>
-                {t('consent.deny')}
-              </Button>
-              {busy && <BusyIndicator accessibleLabel={t('consent.submitting')} />}
+              <ActionButton
+                type="submit"
+                value="approve"
+                label={t('consent.approve')}
+                busyLabel={t('consent.submitting')}
+                busy={submitting === 'approve'}
+                disabled={busy}
+              />
+              <ActionButton
+                type="submit"
+                value="deny"
+                variant="outline"
+                label={t('consent.deny')}
+                busyLabel={t('consent.submitting')}
+                busy={submitting === 'deny'}
+                disabled={busy}
+              />
             </form>
           </>
         ) : (

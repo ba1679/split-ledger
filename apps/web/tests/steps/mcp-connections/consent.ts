@@ -75,6 +75,7 @@ async function ready(page: Page, world: LedgerWorld) {
   await expect(page).toHaveURL(view(world).url);
   const title = page.getByRole('heading', { name: '確認連接 Claude' });
   await expect(title).toBeFocused();
+  await expect(title).toHaveCSS('outline-style', 'none');
   const response = view(world).reads.at(-1)!;
   expect(response.status()).toBe(200);
   const { id, name } = world.users.get('Alice')!;
@@ -130,19 +131,33 @@ When('旅伴選擇 {string}', async ({ page, world }, name: string) => {
   await page.exposeFunction('recordDisabledDecisions', () => {
     disabled = true;
   });
+  const chosen = await page.getByRole('button', { name, exact: true }).elementHandle();
   const controls = await Promise.all([approve(page).elementHandle(), deny(page).elementHandle()]);
-  await page.evaluate((buttons) => {
-    const observer = new MutationObserver(() => {
-      if (buttons.every((button) => button.isConnected && button.matches(':disabled'))) {
-        observer.disconnect();
-        void (
-          window as Window & typeof globalThis & { recordDisabledDecisions: () => Promise<void> }
-        ).recordDisabledDecisions();
-      }
-    });
-    for (const button of buttons)
-      observer.observe(button, { attributes: true, attributeFilter: ['disabled'] });
-  }, controls);
+  await page.evaluate(
+    ({ buttons, chosen }) => {
+      const observer = new MutationObserver(() => {
+        if (
+          buttons.every(
+            (button) => button.isConnected && button.matches(':disabled, [aria-disabled="true"]'),
+          ) &&
+          chosen.querySelector('[role="status"]') &&
+          document.querySelectorAll('form [role="status"]').length === 1
+        ) {
+          observer.disconnect();
+          void (
+            window as Window & typeof globalThis & { recordDisabledDecisions: () => Promise<void> }
+          ).recordDisabledDecisions();
+        }
+      });
+      for (const button of buttons)
+        observer.observe(button, {
+          attributes: true,
+          attributeFilter: ['disabled', 'aria-disabled'],
+          childList: true,
+        });
+    },
+    { buttons: controls, chosen },
+  );
   const action = page.getByRole('button', { name, exact: true }).click({ noWaitAfter: true });
   try {
     await expect.poll(() => writes.length).toBe(1);
