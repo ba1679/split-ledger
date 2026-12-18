@@ -88,7 +88,21 @@ async function ready(page: Page, world: LedgerWorld) {
   await expect(page.getByText(/Alice/).first()).toBeVisible();
   await expect(page.getByText(/旅行.*同行者.*本人應付/)).toBeVisible();
   await expect(page.getByText(/新增單筆支出/)).toBeVisible();
-  for (const button of [approve(page), deny(page)]) await expect(button).toBeEnabled();
+  for (const button of [approve(page), deny(page)]) {
+    await expect(button).toBeEnabled();
+    await expect(button).toHaveCSS('justify-content', 'center');
+  }
+  const allow = await approve(page).boundingBox();
+  const reject = await deny(page).boundingBox();
+  if (!allow || !reject) throw new Error('Missing consent buttons');
+  expect(allow.width).toBeCloseTo(reject.width);
+  if (process.env.MCP_TEST_DESKTOP === '1') {
+    expect(allow.y).toBe(reject.y);
+    expect(allow.x + allow.width).toBeLessThan(reject.x);
+  } else {
+    expect(allow.x).toBe(reject.x);
+    expect(allow.y + allow.height).toBeLessThan(reject.y);
+  }
   expect(view(world).writes).toHaveLength(0);
   expect(await list(world)).toEqual([]);
 }

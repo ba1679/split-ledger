@@ -292,3 +292,7 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.tests.json --pretty fa
 - 使用者回報標題橘框及送出進度位置。原本使用 :focus-visible，瀏覽器會在首次程式聚焦時套用。Chromium 先重現預期 none 得到 solid。ddd24ba 沿用共用高對比例外，標題仍取得焦點，保留鍵盤提示。改用 ActionButton 在所選按鈕內顯示等待狀態。確認原生 POST 仍只送一次、同意與拒絕不共用進度、撤銷處理中不能重送。[進頁](ui/evidence/allow-ready.png) · [同意](ui/evidence/allow-busy.png) · [拒絕](ui/evidence/deny-busy.png)
 - 以隔離 test-db 補測 Chromium 連線與快速輸入 34/34，桌機同意及拒絕 2/2。macOS WebKit 在 newPage 回報 PushAPIEnabled 協定不相容，改由 Linux Playwright 1.64.1 WebKit 跑連線 18/18。涵蓋鍵盤 Tab／Shift+Tab、Escape 回焦及觸控取消。未重跑實體 iPhone、VoiceOver、高對比模式或線上 Google 授權。
 - 整合 main 後 pnpm test:unit 52/52、API MCP 51/51、快速輸入 API 6/6、MCP support 6/6。修正兩處測試型別後 tsc -p tsconfig.tests.json、pnpm typecheck、pnpm build、pnpm lint 與 git diff --check 通過。此輪採受影響範圍回歸，完整套件結果見 T136。
+
+### 授權按鈕排列補驗
+
+移除授權卡片覆蓋共用按鈕置中的 flex-start 設定。桌機沿用 850px 斷點，兩個動作等寬並排，窄版維持直排。Chromium 繁中 390×844、1440×900 各 6/6，含 Tab、Shift+Tab、可見焦點及送出防重。另以英文桌機點擊與手機模擬觸控各 2/2，量測 320、390、850、1440px 無水平溢出，文字水平中心與按鈕中心差小於 1px。[進度及排版截圖](ui/ui-plan.md)。測試型別、變更檔 ESLint 與 git diff --check 通過。此次未另驗 WebKit、實體手機、VoiceOver 或 staging。

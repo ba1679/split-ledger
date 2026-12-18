@@ -58,3 +58,4 @@
 - 2026-12-18，T134–135 完成 [設定、管理與確認視窗實作自查](../validation.md#2026-12-18-連線管理畫面與操作)。管理路由採 `/settings/connections`。八個 frame 均有實作截圖，當時產品與共用基準待驗收。
 - 2026-12-18，使用者對 [產品驗收包](../acceptance-review.md) 回覆「我全部審查通過了，請你繼續 T141 ~ 143」。T141 獨立審查通過，八個 frame 沿用設計 ID 回填 [v0.9](../../../ui-baseline/README.md)。產品版本為 staging 286b5bd8，差異與驗證界線見 [紀錄](../validation.md)。
 - 2026-12-18，依使用者回報更新進頁標題焦點與送出進度。原 staging 截圖保留供追溯。[桌機進頁](evidence/allow-ready.png)、[同意送出](evidence/allow-busy.png)、[拒絕送出](evidence/deny-busy.png) 為整合 main 後的本機產品截圖，使用測試帳號。鍵盤操作仍顯示焦點，觸控及滑鼠依共用規則處理。
+- 2026-12-18，依使用者最新要求，授權頁的同意與拒絕文字置中。850px 起左右等寬，較窄時由上而下，閱讀及 Tab 順序均為同意、拒絕。上述三張桌機截圖已更新，另附[手機進頁](evidence/mobile-allow-ready.png)、[同意送出](evidence/mobile-allow-busy.png)、[拒絕送出](evidence/mobile-deny-busy.png)。原先核准的 Pen 與 staging 畫面保留供追溯。

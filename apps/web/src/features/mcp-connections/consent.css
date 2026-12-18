@@ -84,7 +84,7 @@
   padding: 10px 17px;
   white-space: normal;
   font-size: 16px;
-  justify-content: flex-start;
+  text-align: center;
 }
 .consent-panel .ds-button-outline {
   background: var(--panel);
@@ -127,11 +127,14 @@
     width: min(460px, calc(100% - 48px));
     background: var(--panel);
     border-radius: 20px;
-    min-height: 610px;
+    min-height: 550px;
     padding: 36px 32px;
     display: flex;
     flex-direction: column;
-    margin-block: max(32px, calc((100dvh - 630px) / 2)) auto;
+    margin-block: max(32px, calc((100dvh - 570px) / 2)) auto;
+  }
+  .consent form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .consent h1 {
     margin: 0;
