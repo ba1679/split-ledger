@@ -1,3 +1,7 @@
+import { registerConnections } from './modules/mcp-connections/index.js';
+import type { Client } from './modules/mcp-connections/provider.js';
+import { registerMcp } from './modules/mcp/index.js';
+import type { GrantLookup } from './modules/mcp/dependencies.js';
 import Fastify from 'fastify';
 import statics from '@fastify/static';
 import multipart from '@fastify/multipart';
@@ -23,6 +27,9 @@ import { checkOrigin, HttpError, invalid, postgresError } from './http.js';
 import type { SplittingHooks } from './modules/splitting/dependencies.js';
 
 export interface AppOptions {
+  mcpTestClient?: Client;
+  mcpNow?: () => number;
+  lookupMcpGrant?: GrantLookup;
   tripManagementHooks?: TripManagementHooks;
   splittingHooks?: SplittingHooks;
   staticRoot?: string;
@@ -69,7 +76,7 @@ export function buildApp(options: AppOptions = {}) {
       serializers: {
         req: (request) => ({
           method: request.method,
-          url: request.url?.split('?')[0],
+          url: request.url?.split('?')[0]?.replace(/^(\/api\/mcp\/consent\/).*/, '$1[redacted]'),
           remoteAddress: request.ip,
         }),
       },
@@ -77,6 +84,18 @@ export function buildApp(options: AppOptions = {}) {
   });
 
   app.setErrorHandler((error, request, reply) => {
+    if (
+      error instanceof HttpError &&
+      request.url.startsWith('/api/mcp/consent/') &&
+      request.headers['sec-fetch-mode'] === 'navigate'
+    ) {
+      return reply
+        .code(error.statusCode)
+        .type('text/html; charset=utf-8')
+        .send(
+          '<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>授權未完成</title><h1>授權未完成</h1><p>請確認登入帳號並回 Claude 重新開始。</p><a href="/">回旅帳</a></html>',
+        );
+    }
     if (error instanceof HttpError)
       return reply.code(error.statusCode).send({
         code: error.code,
@@ -107,6 +126,8 @@ export function buildApp(options: AppOptions = {}) {
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0]!;
 
+    if (path.startsWith('/api/mcp/consent/') || path.startsWith('/api/auth/oauth2/'))
+      reply.header('Referrer-Policy', 'no-referrer');
     if (path.startsWith('/api/') && path !== '/api/currencies')
       reply.header('Cache-Control', 'private, no-store');
 
@@ -118,6 +139,12 @@ export function buildApp(options: AppOptions = {}) {
       return;
     // This runs before parsing/schema validation, including malformed JSON requests.
     checkOrigin(request, appOrigin);
+    if (path.startsWith('/api/mcp/consent/') && request.method === 'POST') {
+      if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded')
+        throw invalid();
+
+      return;
+    }
     const thumbnailUpload =
       request.method === 'POST' &&
       /^\/api\/trips\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/thumbnail$/i.test(path) &&
@@ -166,7 +193,10 @@ export function buildApp(options: AppOptions = {}) {
       } catch {
         return reply.code(404).send({ message: 'Not Found' });
       }
+      const consent = path === '/connections/consent';
       const page =
+        consent ||
+        path === '/settings/connections' ||
         /^(?:\/|\/(?:categories|invite)\/?|\/trips(?:\/[^/.]+(?:\/(?:expenses\/[^/.]+|members|sharing|settlement|settlements\/new|repayments\/new))?)?\/?)$/.test(
           path,
         );
@@ -176,7 +206,11 @@ export function buildApp(options: AppOptions = {}) {
         page &&
         request.headers.accept?.includes('text/html')
       ) {
-        return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+        if (consent) reply.header('Referrer-Policy', 'no-referrer');
+
+        return reply
+          .header('Cache-Control', consent ? 'no-store' : 'no-cache')
+          .sendFile('index.html', consent ? { cacheControl: false } : {});
       }
 
       return reply.code(404).send({ message: 'Not Found' });
@@ -186,6 +220,19 @@ export function buildApp(options: AppOptions = {}) {
   app.get('/healthz', async (_request, reply) => reply.code(204).send());
 
   registerCurrencyRoutes(app, db);
+  const client =
+    options.mcpTestClient ??
+    (process.env.CLAUDE_CLIENT_ID && process.env.CLAUDE_REDIRECT_URI
+      ? { clientId: process.env.CLAUDE_CLIENT_ID, redirectUri: process.env.CLAUDE_REDIRECT_URI }
+      : undefined);
+  const lookup = registerConnections(app, pool, auth, authConfig, client, options.mcpNow);
+  registerMcp({
+    secret,
+    app,
+    db,
+    origin: appOrigin,
+    lookup: async (token) => (await options.lookupMcpGrant?.(token)) ?? lookup(token),
+  });
   registerAuthRoutes(app, auth, authConfig);
   registerTripRoutes(app, db, auth, authConfig, options.tripManagementHooks);
   registerMemberRoutes(app, db, auth);

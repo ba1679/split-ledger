@@ -1,4 +1,4 @@
-import { Type } from '@sinclair/typebox';
+import { Type, type Static } from '@sinclair/typebox';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
 import { and, asc, desc, eq, exists, inArray, sql } from 'drizzle-orm';
@@ -179,7 +179,7 @@ function view(row: ExpenseRow) {
 
 export { formatMoney as formatAmount } from '@split-ledger/shared';
 
-async function readExpense(
+export async function readExpense(
   db: Pick<Database, 'select'>,
   ownerId: string,
   tripId: string,
@@ -476,93 +476,12 @@ export function registerExpenseRoutes(
     },
     async (request, reply) => {
       const user = await requireUser(auth, request, reply);
-      const input = request.body;
-      if ((input.payerMemberId === undefined) !== (input.shareMemberIds === undefined))
-        throw invalid('請同時選擇付款人與分攤成員。');
-      const outcome = await expenseCommand(
+      const outcome = await createExpense(
         db,
         user.id,
         request.params,
         request.headers,
-        'create_expense',
-        input,
-        async (tx, trip, shared) => {
-          if (shared && !request.headers['x-operation-id']) throw invalid('請提供操作識別碼。');
-          if (
-            trip.share &&
-            (input.payerMemberId === undefined || input.shareMemberIds === undefined)
-          )
-            throw invalid('請同時選擇付款人與分攤成員。');
-          const [owner] = await tx
-            .select({ id: tripMembers.id })
-            .from(tripMembers)
-            .where(
-              and(
-                eq(tripMembers.ownerId, trip.ownerId),
-                eq(tripMembers.tripId, request.params.tripId),
-                eq(tripMembers.role, 'owner'),
-              ),
-            );
-          if (!owner) throw notFound();
-          const payerMemberId = input.payerMemberId ?? owner.id;
-          const shareMemberIds = input.shareMemberIds ?? [owner.id];
-          const memberIds = [...new Set([payerMemberId, ...shareMemberIds])];
-          const members = await tx
-            .select()
-            .from(tripMembers)
-            .where(
-              and(
-                eq(tripMembers.ownerId, trip.ownerId),
-                eq(tripMembers.tripId, request.params.tripId),
-                inArray(tripMembers.id, memberIds),
-              ),
-            );
-          if (members.length !== memberIds.length) throw notFound();
-          if (members.some((member) => !member.isActive)) throw invalid('請選擇啟用的成員。');
-          const categoryId = input.categoryId ?? null;
-
-          await requireCategory(tx, trip, categoryId);
-          const minorUnit = await currencyPrecision(tx, input.currencyCode);
-          const amountMinor = monetary(() =>
-            parseMoney(input.amount, minorUnit, input.currencyCode),
-          );
-          const [created] = await tx
-            .insert(expenses)
-            .values({
-              id: input.id,
-              ownerId: trip.ownerId,
-              creatorAccountId: user.id,
-              tripId: request.params.tripId,
-              categoryId,
-              payerMemberId,
-              item: validItem(input.item),
-              amountMinor,
-              minorUnit,
-              currencyCode: input.currencyCode,
-              spentOn: input.spentOn,
-            })
-            .onConflictDoNothing()
-            .returning({ id: expenses.id });
-
-          if (!created)
-            throw new HttpError(409, 'ID_CONFLICT', '這次建立的識別碼已被使用，請重新確認。');
-
-          await tx.insert(expenseShares).values(
-            shareMemberIds.map((memberId) => ({
-              ownerId: trip.ownerId,
-              tripId: request.params.tripId,
-              expenseId: created.id,
-              memberId,
-            })),
-          );
-          await advanceAccountingRevision(tx, trip.ownerId, request.params.tripId);
-
-          return {
-            status: 201,
-            payload: await readExpense(tx, trip.ownerId, request.params.tripId, created.id),
-            resourceId: created.id,
-          } as const;
-        },
+        request.body,
       );
 
       return reply.code(outcome.status).send(outcome.payload);
@@ -763,5 +682,110 @@ export function registerExpenseRoutes(
 
       return reply.code(outcome.status).send(outcome.payload);
     },
+  );
+}
+
+export async function validateExpense(
+  tx: Pick<Database, 'select'>,
+  trip: Awaited<ReturnType<typeof requireReadableTrip>>,
+  input: Omit<Static<typeof Create>, 'id'>,
+) {
+  if (trip.share && (input.payerMemberId === undefined || input.shareMemberIds === undefined))
+    throw invalid('請同時選擇付款人與分攤成員。');
+  const [owner] = await tx
+    .select({ id: tripMembers.id })
+    .from(tripMembers)
+    .where(
+      and(
+        eq(tripMembers.ownerId, trip.ownerId),
+        eq(tripMembers.tripId, trip.id),
+        eq(tripMembers.role, 'owner'),
+      ),
+    );
+  if (!owner) throw notFound();
+  const payerMemberId = input.payerMemberId ?? owner.id;
+  const shareMemberIds = input.shareMemberIds ?? [owner.id];
+  const memberIds = [...new Set([payerMemberId, ...shareMemberIds])];
+  const members = await tx
+    .select()
+    .from(tripMembers)
+    .where(
+      and(
+        eq(tripMembers.ownerId, trip.ownerId),
+        eq(tripMembers.tripId, trip.id),
+        inArray(tripMembers.id, memberIds),
+      ),
+    );
+  if (members.length !== memberIds.length) throw notFound();
+  if (members.some((member) => !member.isActive)) throw invalid('請選擇啟用的成員。');
+  const categoryId = input.categoryId ?? null;
+
+  await requireCategory(tx, trip, categoryId);
+  const minorUnit = await currencyPrecision(tx, input.currencyCode);
+  const amountMinor = monetary(() => parseMoney(input.amount, minorUnit, input.currencyCode));
+
+  return { payerMemberId, shareMemberIds, categoryId, amountMinor, minorUnit };
+}
+
+export function createExpense(
+  db: Database,
+  actorId: string,
+  params: { tripId: string },
+  headers: Static<typeof ExpenseWriteHeaders>,
+  input: Static<typeof Create>,
+  replayPolicy: 'receipt' | 'require-current-access' = 'receipt',
+) {
+  if ((input.payerMemberId === undefined) !== (input.shareMemberIds === undefined))
+    throw invalid('請同時選擇付款人與分攤成員。');
+
+  return expenseCommand(
+    db,
+    actorId,
+    params,
+    headers,
+    'create_expense',
+    input,
+    async (tx, trip, shared) => {
+      if (shared && !headers['x-operation-id']) throw invalid('請提供操作識別碼。');
+      const { payerMemberId, shareMemberIds, categoryId, amountMinor, minorUnit } =
+        await validateExpense(tx, trip, input);
+      const [created] = await tx
+        .insert(expenses)
+        .values({
+          id: input.id,
+          ownerId: trip.ownerId,
+          creatorAccountId: actorId,
+          tripId: params.tripId,
+          categoryId,
+          payerMemberId,
+          item: validItem(input.item),
+          amountMinor,
+          minorUnit,
+          currencyCode: input.currencyCode,
+          spentOn: input.spentOn,
+        })
+        .onConflictDoNothing()
+        .returning({ id: expenses.id });
+
+      if (!created)
+        throw new HttpError(409, 'ID_CONFLICT', '這次建立的識別碼已被使用，請重新確認。');
+
+      await tx.insert(expenseShares).values(
+        shareMemberIds.map((memberId) => ({
+          ownerId: trip.ownerId,
+          tripId: params.tripId,
+          expenseId: created.id,
+          memberId,
+        })),
+      );
+      await advanceAccountingRevision(tx, trip.ownerId, params.tripId);
+
+      return {
+        status: 201,
+        payload: await readExpense(tx, trip.ownerId, params.tripId, created.id),
+        resourceId: created.id,
+      } as const;
+    },
+    replayPolicy,
   );
 }
