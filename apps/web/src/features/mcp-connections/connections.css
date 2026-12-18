@@ -1,0 +1,53 @@
+.connections {
+  max-width: 648px;
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+.connections > .ds-button-ghost {
+  padding-inline: 0;
+  color: var(--green);
+}
+.connections h1 {
+  font-size: 30px;
+  margin: 24px 0 10px;
+}
+.connections > p {
+  color: var(--muted);
+  text-wrap: pretty;
+  margin-bottom: 34px;
+  font-size: 15px;
+}
+.connections article {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 20px 24px 12px;
+  margin-bottom: 34px;
+}
+.connections h2 {
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+.connections strong {
+  color: var(--green);
+  font-size: 14px;
+}
+.connections article p {
+  margin: 18px 0;
+  font-size: 15px;
+}
+.connections article button {
+  white-space: normal;
+  height: auto;
+  min-height: 46px;
+}
+@media (max-width: 700px) {
+  .connections {
+    padding-top: 0;
+  }
+  .connections h1 {
+    font-size: 28px;
+  }
+  .connections article {
+    padding: 20px;
+  }
+}

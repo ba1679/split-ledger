@@ -1,3 +1,4 @@
+import { consentPath } from '../mcp-connections/types.js';
 import { useTranslation } from 'react-i18next';
 import '../../i18n/shared-messages.js';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
@@ -9,14 +10,23 @@ import { apiRequest, ApiError, type Account } from '../../api/index.js';
 export const authClient = createAuthClient({ baseURL: window.location.origin });
 const sessionKey = ['session'] as const;
 
-export function startGoogleSignIn(destination: '/trips' | '/invite') {
+export function startGoogleSignIn(destination: '/trips' | '/invite' | { consentId: string }) {
   const origin = window.location.origin;
+  const callbackPath =
+    typeof destination === 'object'
+      ? consentPath + '?requestId=' + encodeURIComponent(destination.consentId)
+      : destination;
 
   return authClient.signIn.social({
     provider: 'google',
-    callbackURL: origin + destination,
+    callbackURL: origin + callbackPath,
     errorCallbackURL:
-      origin + (destination === '/invite' ? '/invite?error=login' : '/?error=login'),
+      origin +
+      (typeof destination === 'object'
+        ? callbackPath + '&error=login'
+        : destination === '/invite'
+          ? '/invite?error=login'
+          : '/?error=login'),
     ...(destination === '/invite' ? { additionalParams: { prompt: 'select_account' } } : {}),
   });
 }
