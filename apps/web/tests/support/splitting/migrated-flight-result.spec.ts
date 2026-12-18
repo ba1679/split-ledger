@@ -61,7 +61,7 @@ test('T179: legacy flight rejects changed identity, content, shares, totals or d
       value.expenses.items[0]!.spentOn = '2027-03-11';
     },
     (value: BrowserSplittingSnapshot) => {
-      value.expenses.items[0]!.category = { id: 'category' };
+      value.expenses.items[0]!.category = { id: 'category', name: '交通' };
     },
     (value: BrowserSplittingSnapshot) => {
       value.expenses.items[0]!.payerMemberId = 'amy';
