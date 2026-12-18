@@ -2,6 +2,9 @@ import { test as base, createBdd } from 'playwright-bdd';
 import { request, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { createWorkerDatabase } from './database.js';
+import { clientId } from './claude.js';
+import { testCallback } from './mcp.js';
+import { lookupTestGrant } from './mcp-grants.js';
 import { LedgerWorld } from './world.js';
 import { installGoogleMock } from './google.js';
 import { TEST_AUTH_SECRET } from './seed.js';
@@ -31,6 +34,16 @@ export const test = base.extend<{ world: LedgerWorld }, { runtime: Runtime }>({
 
       try {
         app = buildApp({
+          mcpTestClient: { clientId, redirectUri: testCallback },
+          mcpNow: () => Date.now() + Number([...worlds][0]?.state.get('claude:offset') ?? 0),
+          lookupMcpGrant: async (token: string) => {
+            for (const world of worlds) {
+              const grant = await lookupTestGrant(world, token);
+              if (grant) return grant;
+            }
+
+            return undefined;
+          },
           tripManagementHooks: createScenarioTripManagementHooks(worlds),
           pool: database.pool,
           splittingHooks: createScenarioSplittingHooks(worlds),
@@ -68,6 +81,7 @@ export const test = base.extend<{ world: LedgerWorld }, { runtime: Runtime }>({
       try {
         await disposeTripManagementContext(world.tripManagement);
       } finally {
+        await (world.state.get('claude:api') as typeof api | undefined)?.dispose();
         await api.dispose();
       }
     }
