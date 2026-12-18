@@ -134,7 +134,7 @@ test('inactive payment parties stay in balances and do not count as settlement c
   for (const [name, balance] of [
     ['Bob USD', 'USD -50'],
     ['Dana EUR', 'EUR -10'],
-  ]) {
+  ] as const) {
     const row = page.getByRole('group', { name, exact: true });
     await expect(row).toContainText(balance);
     await expect(row.getByRole('link').or(row.getByRole('button'))).toHaveCount(0);

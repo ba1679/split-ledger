@@ -1,11 +1,13 @@
+import '../features/mcp-connections/messages.js';
+import { connectionsPath } from '../features/mcp-connections/types.js';
 import '../i18n/shared-messages.js';
 import '../features/trips/messages.js';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/button.js';
 import React, { useState } from 'react';
-import { ChevronRight, LayoutDashboard, LogOut, Settings } from 'lucide-react';
+import { ChevronRight, Plug, LayoutDashboard, LogOut, Settings } from 'lucide-react';
 import { FormDialog } from './FormDialog.js';
-import { Link, NavLink, useLocation, useMatch } from 'react-router-dom';
+import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { useSession } from '../features/auth/session.js';
 import { Icon } from './Icon.js';
 import { LanguageMenu } from './LanguageMenu.js';
@@ -85,7 +87,9 @@ function TripNavigation({
   );
 }
 
-function GlobalSettings({ onClose }: { onClose: () => void }) {
+function GlobalSettings({ onClose, returning }: { onClose: () => void; returning: boolean }) {
+  const navigate = useNavigate();
+  const entry = React.useRef<HTMLButtonElement>(null);
   const { t } = useTranslation();
   const { error } = useSession();
 
@@ -94,6 +98,7 @@ function GlobalSettings({ onClose }: { onClose: () => void }) {
       title={t('common.globalSettings')}
       className="global-settings-dialog"
       onClose={onClose}
+      initialFocus={returning ? entry : undefined}
       showClose
     >
       <Link className="sheet-item" to="/categories" onClick={onClose}>
@@ -102,6 +107,19 @@ function GlobalSettings({ onClose }: { onClose: () => void }) {
         <ChevronRight className="settings-arrow" aria-hidden="true" />
       </Link>
       <LanguageMenu className="settings-language-menu" inline />
+      <Button
+        ref={entry}
+        variant="ghost"
+        className="sheet-item settings-connections"
+        onClick={() => {
+          onClose();
+          void navigate(connectionsPath);
+        }}
+      >
+        <Plug className="icon" size={19} aria-hidden="true" />
+        <span>{t('connections.title')}</span>
+        <ChevronRight className="settings-arrow" aria-hidden="true" />
+      </Button>
       <SignOutButton className="sheet-item sheet-sign-out" />
       {error ? (
         <p className="error" role="alert">
@@ -208,7 +226,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const availableTrip = useAvailableTrip(matchedId === 'trash' ? undefined : matchedId);
   const sharedTrip = availableTrip?.access?.role === 'collaborator';
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const showSettings = home && settingsOpen;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const returning = home && location.state?.focusConnections === true;
+  const showSettings = home && (settingsOpen || returning);
+
+  function closeSettings() {
+    setSettingsOpen(false);
+    if (returning) void navigate('/trips', { replace: true, state: null });
+  }
+
   const openSettings = () => setSettingsOpen(true);
 
   return (
@@ -235,7 +262,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <Navigation mobile home={home} openSettings={openSettings} availableTrip={availableTrip} />
-      {showSettings ? <GlobalSettings onClose={() => setSettingsOpen(false)} /> : null}
+      {showSettings ? <GlobalSettings returning={returning} onClose={closeSettings} /> : null}
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import type { LedgerWorld } from '../../../../api/tests/support/world.js';
 import type { OperationWait } from './operation-wait.js';
+import { expenseMemberTrigger, useExpenseSheet } from '../expense-members.js';
 import { renderedImage } from '../thumbnail/rendered-image.js';
 
 export async function assertOperationView(
@@ -143,6 +144,10 @@ export async function assertOperationView(
       }
       if (['停用同行者', '啟用同行者'].includes(op)) {
         await navigate(`/trips/${tripId}/expenses/new`);
+        if (useExpenseSheet(fresh)) {
+          await expenseMemberTrigger(fresh, '分攤者').click();
+          await expect(fresh.getByRole('dialog', { name: '選擇分攤者' })).toBeVisible();
+        }
         const selectable = fresh.getByRole('checkbox', { name: 'Amy', exact: true });
         if (op === '停用同行者') await expect(selectable).toHaveCount(0);
         else await expect(selectable).toBeEnabled();

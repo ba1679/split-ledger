@@ -18,6 +18,8 @@ export async function launch(databaseUrl: string) {
     BETTER_AUTH_SECRET: 'deployment-fixture-secret-at-least-32-characters',
     GOOGLE_CLIENT_ID: 'deployment-test-client',
     GOOGLE_CLIENT_SECRET: 'deployment-test-secret',
+    CLAUDE_CLIENT_ID: 'https://claude.ai/oauth/mcp-oauth-client-metadata',
+    CLAUDE_REDIRECT_URI: 'https://claude.ai/api/mcp/auth_callback',
     PORT: String(port),
   });
 
@@ -229,10 +231,16 @@ test('production serves assets and SPA pages without swallowing API or asset err
       '/trips/test-trip/settlements/new?arrangementKey=opaque%2Fkey',
       '/trips/test-trip/repayments/new',
       '/categories',
+      '/settings/connections',
+      '/connections/consent?requestId=opaque',
     ]) {
       const page = await fetch(`${runtime.origin}${path}`, { headers: { accept: 'text/html' } });
 
       expect(page.status).toBe(200);
+      if (path.startsWith('/connections/consent')) {
+        expect(page.headers.get('cache-control')).toContain('no-store');
+        expect(page.headers.get('referrer-policy')).toBe('no-referrer');
+      }
       expect(page.headers.get('content-type')).toContain('text/html');
       expect(await page.text()).toContain('<div id="root">');
 
@@ -242,6 +250,30 @@ test('production serves assets and SPA pages without swallowing API or asset err
 
       expect(refreshed.status).toBe(200);
       expect(await refreshed.text()).toContain('<div id="root">');
+    }
+    const discovery = await fetch(
+      runtime.origin + '/.well-known/oauth-authorization-server/api/auth',
+      { headers: { accept: 'text/html' } },
+    );
+    expect(discovery.status).toBe(200);
+    expect(await discovery.json()).toMatchObject({
+      client_id_metadata_document_supported: true,
+      token_endpoint_auth_methods_supported: ['none'],
+    });
+    for (const [path, status] of [
+      ['/api/auth/oauth2/authorize', 400],
+      ['/api/mcp/connections', 401],
+      ['/mcp', 401],
+    ] as const) {
+      const result = await fetch(runtime.origin + path, { headers: { accept: 'text/html' } });
+      expect(result.status).toBe(status);
+      expect(result.headers.get('content-type') ?? '').not.toContain('text/html');
+      if (path === '/mcp') {
+        expect(result.headers.get('www-authenticate')).toContain(
+          'https://trial.example.test/.well-known/oauth-protected-resource/mcp',
+        );
+        expect(await result.text()).toBe('');
+      } else expect(result.headers.get('content-type')).toContain('application/json');
     }
     const html = await (await fetch(runtime.origin)).text();
     const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(

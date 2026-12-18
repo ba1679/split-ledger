@@ -5,6 +5,9 @@ import { Button } from '../components/ui/button.js';
 import React from 'react';
 import { Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
 import { useSession } from '../features/auth/session.js';
+import { Connections } from '../features/mcp-connections/Connections.js';
+import { Consent } from '../features/mcp-connections/Consent.js';
+import { consentPath, connectionsPath } from '../features/mcp-connections/types.js';
 import { Login } from '../features/auth/Login.js';
 import { Trips } from '../features/trips/Trips.js';
 import { TripLedger } from '../features/trips/TripLedger.js';
@@ -63,6 +66,15 @@ export function App() {
 
   return (
     <Routes>
+      <Route
+        path={connectionsPath}
+        element={
+          <PrivatePage>
+            <Connections />
+          </PrivatePage>
+        }
+      />
+      <Route path={consentPath} element={<Consent key={location.search} />} />
       <Route path="/" element={<Login />} />
       <Route
         path="/invite"

@@ -1,4 +1,4 @@
-let pointerInteraction = false;
+let interaction: 'pointer' | 'keyboard' | undefined;
 let pointerFocus: HTMLElement | SVGElement | undefined;
 const higherContrast = '(forced-colors: active), (prefers-contrast: more)';
 
@@ -20,7 +20,7 @@ export function trackFocusInteractions() {
     'pointerdown',
     (event) => {
       if (!event.isTrusted) return;
-      pointerInteraction = true;
+      interaction = 'pointer';
       const select = event.target instanceof Element ? event.target.closest('select') : null;
       if (select) markPointerFocus(select);
     },
@@ -28,7 +28,7 @@ export function trackFocusInteractions() {
   );
   document.addEventListener('keydown', reset, true);
   window.addEventListener('blur', () => {
-    pointerInteraction = false;
+    interaction = undefined;
     // A native picker can take window focus while leaving the select focused in the document.
     if (!(pointerFocus instanceof HTMLSelectElement && pointerFocus === document.activeElement))
       clearPointerFocus();
@@ -49,7 +49,7 @@ export function trackFocusInteractions() {
   );
 
   function reset() {
-    pointerInteraction = false;
+    interaction = 'keyboard';
     clearPointerFocus();
   }
 }
@@ -58,7 +58,18 @@ export function focusAfterInteraction(element: HTMLElement | SVGElement | null |
   if (!element) return;
 
   // WebKit can inherit a visible outline across showModal() or scripted focus from a text field.
-  if (pointerInteraction && element.matches('button, a[href], select, summary, [role="button"]'))
+  if (
+    interaction === 'pointer' &&
+    element.matches('button, a[href], select, summary, [role="button"]')
+  )
     markPointerFocus(element);
   element.focus({ preventScroll: true });
+}
+
+// On a fresh OAuth redirect, browsers may match :focus-visible before any input.
+// Keep the heading focused for navigation and reuse the high-contrast exception.
+export function focusPageHeading(heading: HTMLHeadingElement | null) {
+  if (!heading) return;
+  if (interaction !== 'keyboard') markPointerFocus(heading);
+  heading.focus({ preventScroll: true });
 }

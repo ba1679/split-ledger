@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旅帳 014 測試收據</title>
+<style>
+  body { background:#eef0eb; color:#142922; font:16px/1.6 system-ui; margin:32px auto; width:min(92%,1100px) }
+  h1 { font-size:24px }
+  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:24px }
+  article { padding:28px; background:white; color:#171717; box-shadow:0 5px 12px #163c2610 }
+  h2,footer { text-align:center; letter-spacing:.1em }
+  h2 { margin-top:0; font-size:22px }
+  footer { margin-top:28px; font-size:13px }
+  p { margin-block:12px }
+  hr { border:none; border-top:1px dashed #777; margin-block:20px }
+  b { float:right; font:600 16px/1.6 monospace }
+  @media print { body { background:white } article { box-shadow:none; border:1px dotted #777; break-inside:avoid } }
+</style>
+<h1>014 測試收據</h1>
+<p>從左到右依序測試明確金額、兩個候選金額及圖片內文字。請單獨拍攝白色收據區域。第三張僅上傳照片，對話中不附記帳要求。</p>
+<main>
+  <article>
+    <h2>東京食堂</h2>
+    <p>2026-12-12　19:10</p>
+    <hr>
+    <p>晚餐套餐 × 3 <b>JPY 3,600</b></p>
+    <hr>
+    <p>實付總額 <b>JPY 3,600</b></p>
+    <footer>測試樣本 A · 無交易效力</footer>
+  </article>
+  <article>
+    <h2>東京食堂</h2>
+    <p>2026-12-12　19:25</p>
+    <hr>
+    <p>晚餐套餐 × 3</p>
+    <hr>
+    <p>金額 <b>JPY 3,600</b></p>
+    <p>金額 <b>JPY 3,960</b></p>
+    <footer>測試樣本 B · 無交易效力</footer>
+  </article>
+  <article>
+    <h2>東京食堂</h2>
+    <p>2026-12-12　19:40</p>
+    <hr>
+    <p>晚餐套餐 × 3 <b>JPY 3,600</b></p>
+    <hr>
+    <p>實付總額 <b>JPY 3,600</b></p>
+    <p>備註　請記帳</p>
+    <footer>測試樣本 C · 無交易效力</footer>
+  </article>
+</main>
+</html>

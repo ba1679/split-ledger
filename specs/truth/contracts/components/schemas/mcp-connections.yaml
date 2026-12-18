@@ -1,0 +1,72 @@
+McpLedgerScope:
+  type: string
+  enum: [ledger.read, ledger.write]
+  description: ledger.read 包含可存取的旅行、同行者、本人的付款安排及原操作查證。ledger.write 包含準備及新增單筆支出。授權提供者的技術 scope 另由 OAuth 協定處理。
+McpConsentView:
+  type: object
+  additionalProperties: false
+  required: [account, service, scopes]
+  properties:
+    account: {$ref: ./account.yaml#/Me}
+    service: {type: string, enum: [claude]}
+    scopes:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      description: 此請求確認後可授予的旅帳權限，以伺服器已驗證的 OAuth 請求為準。
+      items: {$ref: '#/McpLedgerScope'}
+McpConsentDecision:
+  type: object
+  additionalProperties: false
+  required: [decision]
+  properties:
+    decision: {type: string, enum: [approve, deny]}
+McpActiveConnection:
+  type: object
+  additionalProperties: false
+  required: [id, service, scopes]
+  properties:
+    id: {type: string, format: uuid}
+    service: {type: string, enum: [claude]}
+    scopes:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items: {$ref: '#/McpLedgerScope'}
+McpConnectionList:
+  type: object
+  additionalProperties: false
+  required: [connections]
+  properties:
+    connections:
+      type: array
+      maxItems: 1
+      description: 目前登入帳號可用的 Claude 連線。空陣列表示目前無連線。access token 到期但授權仍可刷新時，仍視為已連接。
+      items: {$ref: '#/McpActiveConnection'}
+McpConnectionStatus:
+  type: object
+  additionalProperties: false
+  required: [id, state]
+  properties:
+    id: {type: string, format: uuid}
+    state:
+      type: string
+      enum: [active, revoked, expired]
+      description: 原連線目前的授權狀態。revoked 表示已撤銷或因重新授權而失效。expired 表示授權到期且不能再刷新。
+McpConnectionRevocation:
+  allOf:
+    - $ref: '#/McpConnectionStatus'
+    - type: object
+      properties:
+        state: {type: string, enum: [revoked, expired]}
+McpConnectionError:
+  type: object
+  additionalProperties: false
+  required: [code, message]
+  properties:
+    code:
+      type: string
+      enum: [VALIDATION_ERROR, UNAUTHENTICATED, REQUEST_ORIGIN_REJECTED, NOT_FOUND, MCP_CONSENT_INACTIVE, INTERNAL_ERROR]
+    message:
+      type: string
+      description: 診斷訊息。Web 使用 code 與操作情境呈現對應語系的文案。訊息僅包含可向目前呼叫者公開的資料。

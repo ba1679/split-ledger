@@ -3,6 +3,7 @@ import type { AnalysisTestOptions } from './category-analysis/options.js';
 import { expenseEntryDevice, expenseEntryViewport } from './expense-entry-011/device.js';
 import { quickExpenseDevice } from './quick-expense-entry/device.js';
 import { createBdd } from 'playwright-bdd';
+import { connectionDevice } from './mcp-connections.js';
 import { createServer, type ViteDevServer } from 'vite';
 import { registerResponseProxy, forwardProxyResponse } from './loading/response-proxy.js';
 import { fileURLToPath } from 'node:url';
@@ -10,11 +11,11 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export const test = apiTest.extend<AnalysisTestOptions, { webServer: string }>({
-  locale: ['zh-TW', { option: true }],
+  locale: 'zh-TW',
   analysisViewport: ['desktop', { option: true }],
   analysisVariant: ['default', { option: true }],
   viewport: async ({ viewport }, use, testInfo) => {
-    const device = expenseEntryDevice(testInfo);
+    const device = connectionDevice(testInfo.file) ?? expenseEntryDevice(testInfo);
 
     await use(
       quickExpenseDevice(testInfo)?.viewport ?? (device ? expenseEntryViewport[device] : viewport),
@@ -27,7 +28,7 @@ export const test = apiTest.extend<AnalysisTestOptions, { webServer: string }>({
 
       return;
     }
-    const device = expenseEntryDevice(testInfo);
+    const device = connectionDevice(testInfo.file) ?? expenseEntryDevice(testInfo);
 
     if (device) {
       await use(device === 'mobile');

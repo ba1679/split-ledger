@@ -68,6 +68,7 @@ export function expenseCommand<Payload, Status extends 200 | 201 | 204>(
   kind: ExpenseKind,
   payload: Record<string, unknown>,
   mutate: Mutation<Payload, Status>,
+  replayPolicy: 'receipt' | 'require-current-access' = 'receipt',
 ) {
   const tripId = params.tripId.toLowerCase();
   const operationId = headers['x-operation-id'];
@@ -83,12 +84,16 @@ export function expenseCommand<Payload, Status extends 200 | 201 | 204>(
 
   return db.transaction(async (tx) => {
     await tx.select({ id: trips.id }).from(trips).where(eq(trips.id, tripId)).for('update');
+    const current =
+      replayPolicy === 'require-current-access'
+        ? await requireReadableTrip(tx, actorId, tripId)
+        : undefined;
     if (operationId) {
       const replay = await replayOperation(tx, actorId, operationId, fingerprint);
       if (replay) return { status: 200, payload: replay } as const;
     }
 
-    const trip = await requireReadableTrip(tx, actorId, tripId);
+    const trip = current ?? (await requireReadableTrip(tx, actorId, tripId));
     const shared =
       trip.share !== null ||
       (

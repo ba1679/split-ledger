@@ -5,7 +5,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { startGoogleSignIn, useSession } from './session.js';
 import { LanguageMenu } from '../../components/LanguageMenu.js';
 
-export function Login() {
+export function Login({ consentId }: { consentId?: string } = {}) {
   const { t } = useTranslation();
   const { account } = useSession();
   const [params] = useSearchParams();
@@ -22,7 +22,7 @@ export function Login() {
     setError('');
 
     try {
-      const result = await startGoogleSignIn('/trips');
+      const result = await startGoogleSignIn(consentId ? { consentId } : '/trips');
 
       if (result.error) {
         setError('login.retry');

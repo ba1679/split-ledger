@@ -123,6 +123,14 @@
 | 共享修改一致性 | 既有旅行資料列鎖序、支出並行寫入前置條件、持久操作識別與一致快照 | 序列化撤權、協作寫入及旅行生命週期；拒絕舊支出操作，去重與查證並保留歷史 |
 | Web 帳號與旅行狀態 | React Router、TanStack Query、既有雙語及等待元件 | 同源登入後返回邀請，依目前帳號／旅行查詢及清理快取，顯示權限與結果待確認 |
 
+### 遠端聊天連接器（staging 已驗收）
+
+| 類別 | 採用技術 | 用途 |
+| --- | --- | --- |
+| 遠端 MCP 入口 | 既有 Node.js／Fastify，官方 TypeScript MCP SDK v2 與 Fastify adapter，HTTPS Streamable HTTP | 以 Claude 自訂連接器接入。保留 SDK 舊版交握相容性，實際協商版本待驗證。 |
+| 使用者授權 | 現有 Google／Better Auth 帳號、OAuth Provider、Authorization Code＋PKCE、資源綁定與可撤銷授權 | 以專供 MCP 的授權識別本人並限制工具範圍。每次呼叫查授權與目前旅行權限，Web 繼續使用既有 session 與 Origin 邊界。 |
+| 聊天輸入與帳務操作 | Claude 辨識照片並傳送結構化欄位；共用既有旅帳應用服務、精確金額、交易與操作收據 | 原圖留在聊天上傳流程。新增支出用原操作識別查證及重試，本人付款安排從同一帳務快照取得。 |
+
 ### 快速輸入支出（已選定，尚未實作）
 
 | 類別 | 採用技術 | 用途 |
@@ -151,6 +159,7 @@
 | 分類花費分析驗證（已選定，待執行） | 既有兩端 Playwright Test＋playwright-bdd E2E、APIRequestContext、測試 PostgreSQL；Vitest 補純函式 | 驗個人份額、共同支出一次計入、跨頁／幣別／分類與權限隔離、同快照、更新失效及手機／桌面可及狀態；補循環份額、歷史尺度、巨大字串及圖表全圓／零值／極小權重、hover tooltip、手機／鍵盤互動與 reduced-motion；尚未通過新增產品驗收 |
 | 雙語介面驗證 | 既有兩端 BDD runner、測試 PostgreSQL、Vitest 與集中人工驗收 | 手機 viewport Chromium 驗主要旅程，桌機及 WebKit 依風險驗語言與跨引擎行為。單元驗資源和語言決定，API 驗投影相容與同快照。人工確認文案及排版。008 當輪延後的完整無障礙驗收見[當輪驗收範圍](../plans/008-bilingual-interface/spec.md)。後續涉及 UI 的改動依[測試交付契約](../../.agents/skills/shared/testing-delivery.md#rule-5---ui-焦點的觸控與鍵盤自查)自查觸控與鍵盤焦點。 |
 | 多帳號共享驗證 | 既有分端 Playwright Test＋playwright-bdd、真 API／隔離 PostgreSQL、Vitest | API 驗隔離、撤權競爭、結果查證、回填與帳務精度；手機 Chromium 驗主要共享旅程，桌機及 WebKit 依鍵盤、焦點、登入返回與觸控風險選 smoke；實際 Google 登入及輔助工具另做人工驗收 |
+| 遠端 MCP 驗證 | 既有後端 Playwright Test＋playwright-bdd、MCP 測試 client、真 HTTP／隔離 PostgreSQL、Vitest；Claude Free＋iPhone 人工驗收 | 自動驗授權、本人結算、撤權與冪等寫入。涉及旅帳網頁時沿用前端 BDD，依同意介面或導航風險選手機與桌機 smoke。實機驗連線、拍照、追問、原生核准及帳本結果。 |
 | 快速輸入支出驗證（已選定，待執行） | 既有兩端 Playwright BDD、Vitest、真 API 與隔離 PostgreSQL | 單元驗精確加總；API 驗近期來源與隔離；手機 Chromium 驗核心旅程，桌機與 WebKit 依焦點、觸控及切幣風險 smoke；人工驗收另記。 |
 
 ### 本地環境
