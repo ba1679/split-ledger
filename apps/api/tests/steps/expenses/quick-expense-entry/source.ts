@@ -145,7 +145,7 @@ Then('近期幣別依序為：', async ({ world }, table) => {
     [trip.id],
   );
   const expected = [...new Set(rows.map(({ currency_code }) => currency_code))].slice(0, 3);
-  expect(expected).toEqual(table.rows().map(([code]) => code));
+  expect(expected).toEqual(table.rows().map(([code]: string[]) => code));
   expect(payload.currencies).toEqual(expected);
 });
 
