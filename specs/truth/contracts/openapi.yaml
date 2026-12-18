@@ -37,6 +37,7 @@ info:
     金額與日期的格式見各 schema；既有帳務 API 有程式實作，006 新增契約仍待實作與驗收。
     007 分類花費分析為新增唯讀契約，尚未實作與驗收；它不改既有 totals 回應語意。
     008 雙語介面的結算說明採既有 GET 的明確 include 查詢擴充，同快照回結構化說明；既有預設回應形狀保持，擴充尚待實作與驗收。
+    014 遠端 MCP 使用獨立 OAuth bearer 授權，與既有 cookie/Origin 業務 API 分界；協定 metadata 與 token 端點遵循上游 OAuth/MCP 規格，實際 provider 路由及 Claude 註冊方式待互通驗證。/mcp 工具的業務契約見 mcp group，尚未實作與驗收。
 servers:
   - url: /
     description: 同 origin 提供網頁與 /api，開發與正式環境共用相對路徑。
@@ -61,7 +62,19 @@ tags:
     description: 固定版本的幣別目錄
   - name: health
     description: 部署切流使用的應用就緒檢查
+  - name: mcp
+    description: 遠端 Claude 帳務工具與 Streamable HTTP 邊界
+  - name: mcp-connections
+    description: 旅帳 Web 的 Claude 授權同意與帳號連線管理
 paths:
+  /mcp:
+    $ref: ./groups/mcp.yaml#/mcp
+  /api/mcp/consent/{requestId}:
+    $ref: ./groups/mcp-connections.yaml#/mcpConsent
+  /api/mcp/connections:
+    $ref: ./groups/mcp-connections.yaml#/mcpConnections
+  /api/mcp/connections/{connectionId}:
+    $ref: ./groups/mcp-connections.yaml#/mcpConnection
   /healthz:
     $ref: ./groups/health.yaml#/healthz
   /api/me:
@@ -148,7 +161,13 @@ components:
   securitySchemes:
     BetterAuthSession:
       $ref: ./components/security.yaml#/BetterAuthSession
+    McpOAuth:
+      $ref: ./components/security.yaml#/McpOAuth
   parameters:
+    McpConsentRequestId:
+      $ref: ./components/parameters.yaml#/McpConsentRequestId
+    McpConnectionId:
+      $ref: ./components/parameters.yaml#/McpConnectionId
     TripId:
       $ref: ./components/parameters.yaml#/TripId
     OperationId:
@@ -234,3 +253,19 @@ components:
       $ref: ./components/schemas/sharing.yaml#/SharingOperationResult
     Currency:
       $ref: ./components/schemas/currencies.yaml#/Currency
+    McpToolCall:
+      $ref: ./components/schemas/mcp.yaml#/McpToolCall
+    McpToolResult:
+      $ref: ./components/schemas/mcp.yaml#/McpToolResult
+    McpConsentView:
+      $ref: ./components/schemas/mcp-connections.yaml#/McpConsentView
+    McpConsentDecision:
+      $ref: ./components/schemas/mcp-connections.yaml#/McpConsentDecision
+    McpConnectionList:
+      $ref: ./components/schemas/mcp-connections.yaml#/McpConnectionList
+    McpConnectionStatus:
+      $ref: ./components/schemas/mcp-connections.yaml#/McpConnectionStatus
+    McpConnectionRevocation:
+      $ref: ./components/schemas/mcp-connections.yaml#/McpConnectionRevocation
+    McpConnectionError:
+      $ref: ./components/schemas/mcp-connections.yaml#/McpConnectionError

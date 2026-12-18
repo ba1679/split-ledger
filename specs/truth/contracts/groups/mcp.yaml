@@ -1,0 +1,60 @@
+mcp:
+  x-mcp-oauth-boundary:
+    discovery: 受保護資源與授權伺服器 metadata 依上游 OAuth/MCP 規格公布；401 challenge 指向正確資源 metadata。實際 endpoint 路徑、欄位與協商能力須由 provider 與 Claude 互通驗證，不在此宣稱未實測值。
+    authorization: 現有 Google／Better Auth session 認定旅帳帳號；授權碼加 PKCE，登入後明確同意本連接器的讀寫 scope；拒絕時不發 grant 或 token。客戶端註冊優先驗 CIMD，必要時測受限 DCR，僅接受已驗證回呼。
+    token: token 交換與刷新依上游規格接受標準表單編碼；access token 的 resource audience 必須是此 /mcp，不能將 Google token 或 Web cookie 當 MCP token。到期後須刷新或重新授權，刷新時也驗 grant 有效性。
+    revocation: 本人撤銷 grant 後，該 grant 的既有 access 與 refresh token 均不可再讀寫或刷新；其他帳號及其連線不受影響。撤銷與並行工具呼叫的順序由權威授權狀態判定，已完成的寫入仍依原操作收據查證。
+    web-management: 首次同意／拒絕、登入返回及帳號層級連線查閱／撤銷的 Web 路由、請求與回饋待 Wave 2 UI 設計確認，再補 Web 管理契約；Web session 與 Origin 保護延續既有規則。
+  post:
+    tags: [mcp]
+    operationId: mcpPost
+    summary: MCP Streamable HTTP 請求
+    description: |-
+      MCP 初始化、工具列舉及 tools/call 依協商的上游 MCP JSON-RPC/Streamable HTTP 規格。工具名稱、參數和結果的應用契約見 x-mcp-tools 與 mcp schemas。僅 bearer OAuth；不接受 Web session cookie 作為 MCP 授權，也不對 OAuth 請求套用 Web 業務 API 的 Origin 條件。所有回應及工具結果 no-store。
+      缺少、過期、撤銷、資源 audience 錯誤的 token 以 401 與符合上游 OAuth/MCP 的 WWW-Authenticate challenge 拒絕；scope 不足 403。授權與 scope 通過後，每次讀寫重查帳號目前旅行權限、生命週期及成員狀態；不存在或無權限回相同 NOT_FOUND，不洩漏資源存在。owner 本人垃圾桶回 TRIP_TRASHED；已失權共享者回 NOT_FOUND。撤銷須讓既有 access 及 refresh token 失效。
+      工具的業務失敗以可辨識的結果回傳；網路中斷或逾時不表示寫入失敗。transport 錯誤、初始化、協定版本、Accept 與 session header 的 schema 由上游 MCP 定義，本契約不另行凍結。
+    security:
+      - McpOAuth: []
+    x-mcp-tools:
+      list_authorized_trips:
+        input: ../components/schemas/mcp.yaml#/EmptyToolInput
+        output: ../components/schemas/mcp.yaml#/AuthorizedTripsResult
+        description: ledger.read；列出目前帳號可讀的使用中旅行、穩定 ID 及可辨識同名旅行的日期。旅行有歧義時由客戶端請使用者選擇，工具不猜測。唯讀。
+      list_trip_members:
+        input: ../components/schemas/mcp.yaml#/TripSelector
+        output: ../components/schemas/mcp.yaml#/TripMembersResult
+        description: ledger.read；僅列指定旅行目前可用的付款／分攤成員及穩定 ID，並以旅帳帳號解析目前可用的本人身分。稱呼有歧義或本人身分不明時由客戶端追問。唯讀。
+      prepare_expense:
+        input: ../components/schemas/mcp.yaml#/PrepareExpenseInput
+        output: ../components/schemas/mcp.yaml#/PreparedExpense
+        description: ledger.write；只在使用者已要求記帳且欄位齊全時呼叫。驗證精確金額及有效成員，固定正規化 payload、操作 UUID、支出 UUID 和不透明憑據；不建立支出。取得準備結果後須保留至提交及查證完成；若準備回應本身遺失，因尚未提交可再次準備。
+      submit_expense:
+        input: ../components/schemas/mcp.yaml#/SubmitExpenseInput
+        output: ../components/schemas/mcp.yaml#/ExpenseOperationResult
+        description: ledger.write；有副作用，客戶端如要求原生核准須等核准。以準備時固定的 payload 原子新增單筆支出，首次成功須回傳已保存的支出供入帳摘要使用。每次提交與重播均先驗有效授權、scope、目前旅行寫權與 active 狀態；同 operationId/同指紋重播原結果而不再次寫入；不同指紋 OPERATION_ID_CONFLICT，已占用支出 UUID ID_CONFLICT。未知結果先查證；只有同一憑據、同一操作可安全重送，不能改欄位或新建 UUID 代替重試。
+      get_expense_operation:
+        input: ../components/schemas/mcp.yaml#/ExpenseOperationInput
+        output: ../components/schemas/mcp.yaml#/ExpenseOperationResult
+        description: ledger.read；在目前旅行讀權通過後查原操作收據。查無收據、暫時不可查或請求逾時皆維持 pending，不推出未寫入。撤權後不回傳原收據或支出資料。
+      get_my_payables:
+        input: ../components/schemas/mcp.yaml#/TripSelector
+        output: ../components/schemas/mcp.yaml#/MyPayablesResult
+        description: ledger.read；在同一 read-only 結算快照解析目前帳號連結的成員與選定付款安排。未連結回 not_linked 和空清單，已連結零筆回 linked 和空清單。原幣別精確 amount，不寫入。
+    responses:
+      '200':
+        description: 上游 MCP 協定訊息或工具業務結果；實際 media type 和串流框架依協商版本。
+      '401':
+        description: Bearer token 缺少、過期、撤銷或 audience 不符；附 OAuth/MCP challenge，不洩漏帳本。
+      '403':
+        description: token scope 不足；不洩漏帳本。
+  get:
+    tags: [mcp]
+    operationId: mcpGet
+    summary: MCP Streamable HTTP 伺服器訊息
+    description: 依協商的上游 MCP 規格處理 GET；授權、scope、no-store 與 POST 相同。是否建立 stream 及其 framing 依協定協商。
+    security:
+      - McpOAuth: []
+    responses:
+      '200': {description: 上游 MCP 訊息串流。}
+      '401': {description: 缺少或無效 MCP OAuth token，附 challenge。}
+      '403': {description: scope 不足。}

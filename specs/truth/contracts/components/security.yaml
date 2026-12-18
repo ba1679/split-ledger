@@ -7,3 +7,8 @@ BetterAuthSession:
     advanced.cookies.session_token.name 明確設為 travelledger_session；HttpOnly、SameSite=Lax，正式環境 Secure。
     Setup 核對自訂名稱/前綴、反向代理完整轉送 Set-Cookie 及文件名稱一致。
     同 origin client/SDK 保留 credentials；cookie/token 不進入業務回應或日誌。
+McpOAuth:
+  type: http
+  scheme: bearer
+  description: |-
+    MCP 專用 Authorization Code + PKCE bearer token，綁定目前旅帳帳號與 /mcp protected resource。授權伺服器及受保護資源 metadata、token 交換與刷新、撤銷的線路 schema 遵循上游 OAuth/MCP 規格；實際 provider 路由、CIMD/DCR 相容註冊與 endpoint metadata 由互通測試確認後固定。ledger.read 可列授權旅行和成員、查原操作與本人應付；ledger.write 可準備及提交單筆支出。每次工具呼叫驗 token 有效性、audience、scope、grant 有效性與帳號目前資源權限；refresh 不可恢復已撤銷 grant。敏感 token 不進回應內容或日誌。

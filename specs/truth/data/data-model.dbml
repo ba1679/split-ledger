@@ -24,6 +24,25 @@ Project "travel_ledger_shared_trips" {
   最小操作收據與 UUID reservation 不保存可復原的旅行、帳務或圖片內容。
   邀請、共享關係及認領獨立於 trip_members 的帳務身分；結束共享會撤銷登入
   授權並解除連結，不會更改歷史付款、分攤、還款或支出建立者。
+
+  規劃中的 MCP 授權持久化由 Better Auth OAuth Provider 管理。資料責任為 OAuth client、
+  受保護 resource、client 與 resource 的允許關係、使用者同意／授權及 token 生命週期。
+  授權關聯既有 auth.user.id、client、resource 及同意的 scope。旅帳端須能判定 token
+  所屬授權、分辨撤銷前後的授權代次。確認相容的套件版本後，以該版本生成的 Drizzle
+  schema 核對實體表名、欄位、FK 與索引，再納入 migration。此處定義資料責任及約束。
+  同意成功才可使用授權。拒絕、過期或已撤銷的授權不能核發或刷新 token，也不得通過 MCP
+  存取檢查。撤銷完成後，舊代次的 access token、refresh token 及未兌現的授權碼都不得生效。
+  在伺服器查核當前授權有效性。重新同意建立可區分的新授權代次，避免舊 token 恢復權限。
+  OAuth 端保存的秘密依用途由套件雜湊或加密；不從 auth.account 的 Google token 或
+  auth.session 的 Web cookie 取得 MCP bearer 權限。既有帳號不自動取得新的 MCP 授權。
+
+  MCP 入帳沿用 expenses、expense_shares 及 shared_operation_receipts。準備階段的操作
+  憑據綁定既有帳號、旅行、支出 ID、操作 UUID 與正規化輸入，同一操作重送使用相同識別。
+  準備結果不視為已落帳。成功時支出、分攤、帳務版本及最小收據在同一交易落地。
+  查證以原操作識別及目前授權範圍讀取，不能用收據取得已失權旅行的資料。照片和對話內容
+  不進入旅帳資料模型。歷史支出、付款人、分攤、還款、結清與既有身分連結不需重新寫入。
+  本人應付是衍生讀取，從同一份已授權的帳務快照解析 owner 或有效共享者的 linked member，
+  選取本人為付款人的安排，按原幣別回傳。未連結與沒有應付安排各自可辨識。
   '''
 }
 

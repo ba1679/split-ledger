@@ -168,3 +168,15 @@ ExpenseOperationId:
   schema:
     type: string
     format: uuid
+McpConsentRequestId:
+  name: requestId
+  in: path
+  required: true
+  description: 旅帳發出的不透明授權請求參照，須與有效瀏覽器授權流程及旅帳 session 一併驗證。
+  schema: {type: string, format: uuid}
+McpConnectionId:
+  name: connectionId
+  in: path
+  required: true
+  description: 單次授權連線的識別，重新授權後的連線使用新識別。
+  schema: {type: string, format: uuid}

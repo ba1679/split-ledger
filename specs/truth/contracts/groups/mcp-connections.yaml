@@ -1,0 +1,163 @@
+mcpConsent:
+  parameters:
+    - $ref: ../components/parameters.yaml#/McpConsentRequestId
+  get:
+    tags: [mcp-connections]
+    operationId: getMcpConsent
+    x-session-required: true
+    security: [{BetterAuthSession: []}]
+    summary: 取得 Claude 授權同意頁資料
+    description: |-
+      OAuth Provider 先驗證 client、精確比對已登錄的 redirect URI、檢查 PKCE、scope 及 /mcp resource，再建立短效的一次性授權請求。旅帳以 /connections/consent?requestId=... 作為本機頁面；未登入則透過現有 Google 流程，返回同一個伺服器認可的旅帳頁面及原請求。瀏覽器延續授權流程時只帶不透明參照，使用者提供的返回網址不作為 OAuth 回呼或 Google 登入後的導頁依據。
+      此 API 只在 session 與瀏覽器中的原流程、帳號綁定都符合，且請求可用時回傳可同意的資料。未登入先回 401。登入後才可確認本人帳號與授權範圍。切換帳號須重新核對，先前帳號已綁定的同意請求不能在新帳號重用。讀取不核發授權碼，也不建立旅帳連線。所有回應 Cache-Control: no-store，授權頁與回應設 Referrer-Policy: no-referrer。日誌不得寫入授權參照、OAuth 請求或含授權結果的 Location。
+    responses:
+      '200':
+        description: 目前帳號、服務及已驗證的旅帳權限。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConsentView}
+      '400':
+        description: 請求識別格式不合法，code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionError}
+      '401':
+        description: 未登入或 session 失效，code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionError}
+      '404':
+        description: 不存在或不屬目前帳號與瀏覽器流程，統一回 code=NOT_FOUND。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionError}
+      '409':
+        description: 本人流程已過期、已決定或已失效，code=MCP_CONSENT_INACTIVE。回 Claude 重開授權。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionError}
+      '500':
+        description: 暫時無法查詢，code=INTERNAL_ERROR，可重試讀取原請求。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionError}
+  post:
+    tags: [mcp-connections]
+    operationId: decideMcpConsent
+    x-session-required: true
+    security: [{BetterAuthSession: []}]
+    summary: 同意或拒絕原 Claude 授權請求
+    description: |-
+      由旅帳同意頁以同 origin 表單導航送出。寫入前重驗 Origin、原瀏覽器流程、目前登入且看過該請求的帳號、已驗證的 client、redirect URI、PKCE、resource、scope 與請求有效性。表單只提供 decision，授權及回呼資訊以伺服器原請求為準。
+      原請求的決定只能原子生效一次。同意後由 Provider 核發綁定原請求的一次性授權碼，完成首次 token 交換後連線才列為可用。相同帳號的 Claude 連線重新授權成功時，以新連線識別取代原連線，原連線同時轉為 revoked。拒絕不發新授權、授權碼或 token，依 OAuth 回傳 access_denied，既有連線維持現況。若已決定、逾時或回應遺失，不自動重送表單或重發舊授權碼。可查原同意請求確認是否仍可操作，僅在請求仍可用時讓使用者重新送出決定。若已失效或無法確認回到 Claude 的結果，請從 Claude 重新開始授權。全部回應 no-store，Referrer-Policy: no-referrer。
+      以下非 303 回應直接留在旅帳，瀏覽器導航回傳與 HTTP 狀態相符的 HTML 錯誤頁，包含可理解的原因、回旅帳及適用時的重試入口。JSON 呼叫端由相同狀態及錯誤 code 辨識。未知或不可信的 OAuth 回呼不執行外部導頁。
+    requestBody:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConsentDecision}
+    responses:
+      '303':
+        description: 導向原請求已驗證的 OAuth 回呼。位置由 Provider 產生，帶原有 state（若有），依決定回傳 code 或 access_denied。
+        headers:
+          Location:
+            required: true
+            schema: {type: string, format: uri}
+          Cache-Control:
+            required: true
+            schema: {type: string, enum: [no-store]}
+          Referrer-Policy:
+            required: true
+            schema: {type: string, enum: [no-referrer]}
+      '400':
+        description: 無效請求識別或表單內容，code=VALIDATION_ERROR。
+        content: &consentErrorContent
+          text/html:
+            schema: {type: string}
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionError}
+      '401':
+        description: 未登入或 session 失效，code=UNAUTHENTICATED。從同一請求重新進入登入，再顯示同意頁。
+        content: *consentErrorContent
+      '403':
+        description: 缺少或不可信的 Origin，code=REQUEST_ORIGIN_REJECTED。
+        content: *consentErrorContent
+      '404':
+        description: 不存在或不屬目前帳號與瀏覽器流程，統一回 code=NOT_FOUND。
+        content: *consentErrorContent
+      '409':
+        description: 本人流程已過期、已決定或已失效，code=MCP_CONSENT_INACTIVE。回 Claude 重開授權。
+        content: *consentErrorContent
+      '500':
+        description: 暫時無法完成，code=INTERNAL_ERROR。依原請求可用狀態決定是否可由使用者重送。
+        content: *consentErrorContent
+mcpConnections:
+  get:
+    tags: [mcp-connections]
+    operationId: listMcpConnections
+    x-session-required: true
+    security: [{BetterAuthSession: []}]
+    summary: 查詢本人目前的 Claude 連線
+    description: |-
+      僅查目前登入帳號。回傳當前可用的連線 ID、服務及旅帳權限；帳號目前無可用連線時回空陣列。所有回應 Cache-Control: no-store。此查詢供管理頁呈現當前狀態，原撤銷結果請依 connectionId 查個別連線。
+    responses:
+      '200':
+        description: 目前可用的服務連線。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionList}
+      '401': &unauthenticated
+        description: 未登入或 session 失效，code=UNAUTHENTICATED。
+        content: &jsonErrorContent
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionError}
+      '500': &internalConnectionError
+        description: 無法確認連線狀態，code=INTERNAL_ERROR。
+        content: *jsonErrorContent
+mcpConnection:
+  parameters:
+    - $ref: ../components/parameters.yaml#/McpConnectionId
+  get:
+    tags: [mcp-connections]
+    operationId: getMcpConnection
+    x-session-required: true
+    security: [{BetterAuthSession: []}]
+    summary: 查證原 Claude 連線的授權狀態
+    description: |-
+      只查目前帳號的指定連線，所有回應 Cache-Control: no-store。用於撤銷回應遺失後辨識原連線的 active、revoked 或 expired。revoked 可確認原連線已撤銷；expired 只表示授權已到期；active 表示查詢時仍可用。404 或無回應時結果仍未確認，不以列表是否為空、已重新連線或暫時讀不到當作原撤銷成功的證據。終止狀態至少在原連線可查證的資料生命週期內持有。
+    responses:
+      '200':
+        description: 指定連線的授權狀態。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionStatus}
+      '400': &invalidConnectionId
+        description: 連線識別格式不合法，code=VALIDATION_ERROR。
+        content: *jsonErrorContent
+      '401': *unauthenticated
+      '404': &connectionNotFound
+        description: 查無該連線或非本人所有，統一回 code=NOT_FOUND。
+        content: *jsonErrorContent
+      '500': *internalConnectionError
+  delete:
+    tags: [mcp-connections]
+    operationId: revokeMcpConnection
+    x-session-required: true
+    security: [{BetterAuthSession: []}]
+    summary: 撤銷本人指定的 Claude 連線
+    description: |-
+      驗可信同 origin 寫入及目前旅帳帳號對指定連線的所有權。撤銷成功時持久保存原連線的終止狀態。該連線的 access token、refresh token 及未兌現授權碼均不得再生效；刷新或交換與撤銷重疊，也不能讓已撤銷連線恢復。撤銷不修改帳務記錄。所有回應 Cache-Control: no-store。
+      以原 connectionId 查證與重送。已撤銷時安全回同一終止狀態；已到期時回 expired，表示已無權存取。重新授權具不同識別，重送舊連線的撤銷不影響新連線。逾時或回應遺失應先用 GET 查原識別，仍為 active 可對同一識別重送。查不清楚時保留待確認，不能改用清單中的新識別重試原操作。
+    responses:
+      '200':
+        description: 原連線已 revoked 或 expired，均無法繼續存取或刷新。
+        content:
+          application/json:
+            schema: {$ref: ../components/schemas/mcp-connections.yaml#/McpConnectionRevocation}
+      '400': *invalidConnectionId
+      '401': *unauthenticated
+      '403':
+        description: 缺少或不可信的 Origin，code=REQUEST_ORIGIN_REJECTED。
+        content: *jsonErrorContent
+      '404': *connectionNotFound
+      '500': *internalConnectionError

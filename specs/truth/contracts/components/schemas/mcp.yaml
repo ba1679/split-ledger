@@ -1,0 +1,154 @@
+# Business payloads of MCP tools/call. JSON-RPC framing and transport messages follow the
+# negotiated upstream MCP protocol; these schemas do not replace its normative wire schema.
+McpToolCall:
+  type: object
+  description: MCP tools/call 的業務內容；name 為下列固定工具名，arguments 依工具 schema。未知工具拒絕，不提供任意 REST 代理。
+  required: [name, arguments]
+  properties:
+    name:
+      type: string
+      enum: [list_authorized_trips, list_trip_members, prepare_expense, submit_expense, get_expense_operation, get_my_payables]
+    arguments:
+      type: object
+McpToolResult:
+  type: object
+  description: MCP tools/call 的業務結果；transport 與 JSON-RPC 錯誤沿用上游 MCP，業務拒絕須可區分，且不得在失權時回傳帳本資料。
+  required: [status]
+  properties:
+    status:
+      type: string
+      enum: [success, pending, rejected]
+    code:
+      type: string
+      enum: [VALIDATION_ERROR, NOT_FOUND, TRIP_TRASHED, IDENTITY_NOT_LINKED, OPERATION_ID_CONFLICT, ID_CONFLICT, OPERATION_NOT_FOUND, AUTHORIZATION_REVOKED, INSUFFICIENT_SCOPE, UNAUTHENTICATED]
+    message:
+      type: string
+    data:
+      type: object
+      description: 成功時包含對應工具結果。入帳結果待確認時可回傳原操作識別及 pending 結果。拒絕時省略；不含 OAuth token、cookie、原始照片或未授權資料。
+TripSelector:
+  type: object
+  additionalProperties: false
+  required: [tripId]
+  properties:
+    tripId: {type: string, format: uuid}
+EmptyToolInput:
+  type: object
+  additionalProperties: false
+AuthorizedTrip:
+  type: object
+  additionalProperties: false
+  required: [id, name, startDate, endDate]
+  properties:
+    id: {type: string, format: uuid}
+    name: {type: string}
+    startDate: {type: string, format: date, nullable: true}
+    endDate: {type: string, format: date, nullable: true}
+AuthorizedTripsResult:
+  type: object
+  additionalProperties: false
+  required: [trips]
+  properties:
+    trips:
+      type: array
+      items: {$ref: '#/AuthorizedTrip'}
+TripMemberOption:
+  type: object
+  additionalProperties: false
+  required: [id, name]
+  properties:
+    id: {type: string, format: uuid}
+    name: {type: string}
+TripMembersResult:
+  type: object
+  additionalProperties: false
+  required: [tripId, personalMemberId, members]
+  properties:
+    tripId: {type: string, format: uuid}
+    personalMemberId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 目前帳號在此旅行的啟用成員 ID；無可用本人身分時為 null。
+    members:
+      type: array
+      items: {$ref: '#/TripMemberOption'}
+PrepareExpenseInput:
+  type: object
+  additionalProperties: false
+  required: [tripId, item, amount, currencyCode, spentOn, payerMemberId, shareMemberIds]
+  properties:
+    tripId: {type: string, format: uuid}
+    item: {type: string, minLength: 1}
+    amount: {$ref: ./shared.yaml#/MoneyAmount}
+    currencyCode: {$ref: ./shared.yaml#/CurrencyCode}
+    spentOn: {$ref: ./shared.yaml#/DateOnly}
+    payerMemberId: {type: string, format: uuid}
+    shareMemberIds:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items: {type: string, format: uuid}
+    categoryId:
+      type: string
+      format: uuid
+      nullable: true
+      description: 省略或 null 為未分類；指定時沿用既有支出分類權限。
+PreparedExpense:
+  type: object
+  additionalProperties: false
+  required: [operationId, expenseId, tripId, normalizedExpense, commitToken]
+  description: 準備後固定操作 UUID、支出 UUID、帳號、旅行與正規化欄位。commitToken 為不透明操作憑據；伺服器須能驗完整性與原帳號綁定，不以客戶端聲稱的欄位為權威。提交前回傳並可於回應遺失時重用。
+  properties:
+    operationId: {type: string, format: uuid}
+    expenseId: {type: string, format: uuid}
+    tripId: {type: string, format: uuid}
+    normalizedExpense: {$ref: '#/PrepareExpenseInput'}
+    commitToken: {type: string, minLength: 1}
+SubmitExpenseInput:
+  type: object
+  additionalProperties: false
+  required: [operationId, commitToken]
+  properties:
+    operationId: {type: string, format: uuid}
+    commitToken: {type: string, minLength: 1}
+ExpenseOperationInput:
+  type: object
+  additionalProperties: false
+  required: [tripId, operationId]
+  properties:
+    tripId: {type: string, format: uuid}
+    operationId: {type: string, format: uuid}
+ExpenseOperationResult:
+  type: object
+  additionalProperties: false
+  required: [operationId, outcome]
+  description: 原操作結果與目前支出狀態分開；查無收據只能判定仍待確認，不能判定未寫入。已保存原操作但支出其後被修改或刪除，仍報原操作成功，不把目前狀態冒充原結果。
+  properties:
+    operationId: {type: string, format: uuid}
+    outcome: {type: string, enum: [committed, pending]}
+    expense:
+      $ref: ./expenses.yaml#/Expense
+      description: 僅目前仍可讀且有權限時提供；不得作為原操作結果的唯一證據。
+MyPayablesResult:
+  type: object
+  additionalProperties: false
+  required: [tripId, identityStatus, accountingRevision, payables]
+  description: 同一唯讀結算快照，依目前選定的簡化模式；只列本人為付款人的安排，不提供其他成員的餘額或付款安排。未連結與已連結但零筆明確區分。
+  properties:
+    tripId: {type: string, format: uuid}
+    identityStatus: {type: string, enum: [linked, not_linked]}
+    accountingRevision: {type: string, pattern: '^(?:0|[1-9][0-9]*)$'}
+    payables:
+      type: array
+      description: identityStatus=not_linked 時必為空；linked 且空代表本人目前無應付。
+      items: {$ref: '#/MyPayable'}
+MyPayable:
+  type: object
+  additionalProperties: false
+  required: [creditorMemberId, creditorName, currencyCode, amount]
+  properties:
+    creditorMemberId: {type: string, format: uuid}
+    creditorName: {type: string}
+    currencyCode: {$ref: ./shared.yaml#/CurrencyCode}
+    amount: {$ref: ./shared.yaml#/ExactAmount}
