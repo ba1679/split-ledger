@@ -15,6 +15,7 @@ export function SearchCombo({
   label,
   value,
   options,
+  recent,
   onChange,
   onSelect,
   error,
@@ -25,6 +26,7 @@ export function SearchCombo({
   label: string;
   value: string;
   options: ComboOption[];
+  recent?: { label: string; values: readonly string[] };
   onChange: (value: string) => void;
   onSelect?: (value: string) => void;
   error?: string;
@@ -39,9 +41,13 @@ export function SearchCombo({
   const [open, setOpen] = useState(false),
     [search, setSearch] = useState<string | null>(null),
     [active, setActive] = useState(0);
+  const pinned =
+    search === null && recent
+      ? recent.values.flatMap((code) => options.filter((option) => option.value === code))
+      : [];
   const filtered =
     search === null
-      ? options
+      ? [...pinned, ...options.filter((option) => !pinned.includes(option))]
       : options.filter((option) =>
           `${option.label} ${option.searchText ?? ''}`.toLowerCase().includes(search.toLowerCase()),
         );
@@ -69,6 +75,25 @@ export function SearchCombo({
       root.current
         ?.querySelector<HTMLElement>(`[data-option-index="${next}"]`)
         ?.scrollIntoView({ block: 'nearest' }),
+    );
+  }
+
+  function renderOption(option: ComboOption, index: number) {
+    return (
+      <div
+        id={`${id}-option-${index}`}
+        key={option.value}
+        role="option"
+        aria-selected={option.value === value}
+        className={`combo-option${index === active ? ' active' : ''}`}
+        data-option-index={index}
+        onPointerMove={() => setActive(index)}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => select(option)}
+      >
+        <span>{option.label}</span>
+        {option.value === value ? <span aria-hidden="true">✓</span> : null}
+      </div>
     );
   }
 
@@ -171,22 +196,19 @@ export function SearchCombo({
             aria-label={t('common.options', { label })}
           >
             {filtered.length ? (
-              filtered.map((option, index) => (
-                <div
-                  id={`${id}-option-${index}`}
-                  key={option.value}
-                  role="option"
-                  aria-selected={option.value === value}
-                  className={`combo-option${index === active ? ' active' : ''}`}
-                  data-option-index={index}
-                  onPointerMove={() => setActive(index)}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => select(option)}
-                >
-                  <span>{option.label}</span>
-                  {option.value === value ? <span aria-hidden="true">✓</span> : null}
-                </div>
-              ))
+              <>
+                {pinned.length > 0 && recent ? (
+                  <div role="group" aria-label={recent.label}>
+                    <div className="combo-group-label" aria-hidden="true">
+                      {recent.label}
+                    </div>
+                    {pinned.map(renderOption)}
+                  </div>
+                ) : null}
+                {filtered
+                  .slice(pinned.length)
+                  .map((option, index) => renderOption(option, index + pinned.length))}
+              </>
             ) : (
               <p className="combo-empty">{t('common.noOptions', { label })}</p>
             )}

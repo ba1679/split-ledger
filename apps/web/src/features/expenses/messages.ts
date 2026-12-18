@@ -17,6 +17,16 @@ const messages: Record<string, readonly [string, string]> = {
   ],
   itemRequired: ['請填寫支出項目。', 'Enter an expense item.'],
   currencyRequired: ['請從可用目錄選擇幣別。', 'Choose a currency from the available list.'],
+  recentItems: ['近期品項', 'Recent items'],
+  recentCurrencies: ['近期幣別', 'Recent currencies'],
+  recentOptionsFailed: [
+    '無法載入近期選項。仍可手動輸入。',
+    'Recent options could not load. You can still enter the expense manually.',
+  ],
+  calculatorTitle: ['加總金額', 'Add amounts'],
+  calculatorDone: ['完成', 'Done'],
+  calculatorBack: ['刪除', 'Delete last digit'],
+  calculatorClear: ['清除', 'Clear'],
   amountRequired: [
     '請輸入符合幣別位數且大於零的正數金額。',
     'Enter an amount greater than zero with the allowed decimal places.',

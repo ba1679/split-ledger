@@ -1,10 +1,11 @@
 import { expect } from '../../../support/fixtures.js';
 import {
   memberTrigger,
+  readEntryAmount,
   selectedMembers,
   shareGroup,
 } from '../../../support/expense-entry-011/form.js';
-import { amountInput, dateInput } from '../../../support/expense-helpers.js';
+import { dateInput } from '../../../support/expense-helpers.js';
 import type { Request } from '@playwright/test';
 import { Then } from '../../../support/fixtures.js';
 
@@ -31,7 +32,7 @@ Then('新增支出的{string}提示修正並保留草稿', async ({ page, world 
     shares: string | string[];
   }>('expense-entry:beforeSave');
   await expect(page.getByLabel('支出項目', { exact: true })).toHaveValue(before.item);
-  await expect(amountInput(page)).toHaveValue(before.amount);
+  await expect.poll(() => readEntryAmount(page)).toBe(before.amount);
   await expect(page.getByRole('combobox', { name: '幣別', exact: true })).toHaveValue(
     before.currency,
   );

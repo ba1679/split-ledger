@@ -176,6 +176,7 @@ export async function prepareMobileSettlement(
   world: LedgerWorld,
   arrangement: '單筆' | '多筆',
   includeOtherCurrencies = true,
+  amyYenAmount = arrangement === '單筆' ? '12000' : '8000',
 ) {
   const trip = await seedTrip(
     world,
@@ -212,7 +213,7 @@ export async function prepareMobileSettlement(
   }
   const yenExpense = {
     item: '日圓車票',
-    amount: arrangement === '單筆' ? '12000' : '8000',
+    amount: amyYenAmount,
     currencyCode: 'JPY',
     payer: 'Amy',
     debtor: 'Bob',

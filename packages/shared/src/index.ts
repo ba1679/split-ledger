@@ -43,6 +43,19 @@ export function parseMoney(amount: string, minorUnit: number, currencyCode?: str
   );
 }
 
+/** Sum positive decimal terms in exact minor units. */
+export function addExpenseAmounts(expression: string, minorUnit: number, currencyCode: string) {
+  if (expression.length > 256) throw new RangeError('Amount expression is too long');
+
+  const total = expression
+    .split('+')
+    .reduce((sum, term) => sum + parseMoney(term.trim(), minorUnit, currencyCode), 0n);
+
+  const formatted = formatMoney(boundedAmount(total), minorUnit);
+
+  return currencyCode === 'TWD' ? formatted.split('.')[0]! : formatted;
+}
+
 /** Canonical fixed-scale output, including totals larger than one stored amount. */
 export function formatMoney(value: bigint, minorUnit: number): string {
   checkUnit(minorUnit);

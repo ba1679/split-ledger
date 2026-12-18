@@ -1,5 +1,6 @@
 import { join } from 'node:path';
-import type { Page, TestInfo } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
+import { callApi } from '../../../../api/tests/support/seed.js';
 import { login } from '../browser.js';
 import { expect, test } from '../fixtures.js';
 import { mockAmyPhoto, prepareMobileSettlement } from './shared-ledger-fixture.js';
@@ -112,4 +113,89 @@ test('mobile partial payment replaces the draft during save and after confirmati
   );
   await expect(page.getByText('預計尚欠 Amy', { exact: true })).toBeHidden();
   await screenshot(page, info, 'payment-saved');
+});
+
+test('inactive payment parties stay in balances and do not count as settlement choices', async ({
+  page,
+  world,
+}) => {
+  const ledger = await prepareMobileSettlement(world, '多筆');
+  const retired = await callApi(
+    world,
+    'PATCH',
+    `${ledger.apiPath}/members/${ledger.memberIds.Dana}`,
+    { isActive: false },
+    'Amy',
+  );
+  expect(retired.status()).toBe(200);
+  await login(page, world, 'Amy');
+  await page.goto(ledger.path);
+
+  for (const [name, balance] of [
+    ['Bob USD', 'USD -50'],
+    ['Dana EUR', 'EUR -10'],
+  ]) {
+    const row = page.getByRole('group', { name, exact: true });
+    await expect(row).toContainText(balance);
+    await expect(row.getByRole('link').or(row.getByRole('button'))).toHaveCount(0);
+  }
+
+  const yen = page.getByRole('group', { name: 'Bob JPY', exact: true });
+  await expect(yen).toContainText('JPY -12,000');
+  await yen.getByRole('link').tap();
+  await expect(page.getByRole('heading', { name: 'Bob 付款給 Amy' })).toBeVisible();
+  await expect(page.getByLabel('實付金額', { exact: true })).toHaveValue('8000');
+});
+
+async function expectAmountBeforeArrow(entry: Locator, amount: string) {
+  const value = entry.locator('strong');
+  await expect(value).toHaveText(amount);
+  const { amountRight, arrowLeft } = await value.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const arrow = element.nextElementSibling!;
+
+    return {
+      amountRight: range.getBoundingClientRect().right,
+      arrowLeft: arrow.getBoundingClientRect().left,
+    };
+  });
+  expect(amountRight).toBeLessThanOrEqual(arrowLeft);
+}
+
+test('large exact amounts fit through the payment flow at 320px', async ({ page, world }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const ledger = await prepareMobileSettlement(world, '多筆', false, '9223372036854771807');
+  await login(page, world, 'Bob');
+  await page.goto(ledger.path);
+
+  const entry = page.getByRole('group', { name: 'Bob JPY', exact: true }).getByRole('button');
+  await expectAmountBeforeArrow(entry, 'JPY -9,223,372,036,854,775,807');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await entry.focus();
+  await entry.press('Space');
+
+  const panel = page.getByRole('dialog', { name: '選擇收款人' });
+  const option = panel.getByRole('link', { name: /Amy/u });
+  await expectAmountBeforeArrow(option, 'JPY 9,223,372,036,854,771,807');
+  expect(await panel.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.keyboard.press('Shift+Tab');
+  await expect(panel.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(entry).toBeFocused();
+  await expect(entry).toBeInViewport();
+
+  await entry.tap();
+  await option.tap();
+  const paid = page.getByLabel('實付金額', { exact: true });
+  await expect(paid).toHaveValue('9223372036854771807');
+  await expect(page.getByRole('region', { name: '這筆安排的應付金額' })).toContainText(
+    'JPY 9,223,372,036,854,771,807',
+  );
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await paid.tap();
+  await paid.fill('5000');
+  await expect(paid).toBeFocused();
+  await expect(page.getByText('JPY 9,223,372,036,854,766,807', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

@@ -288,3 +288,40 @@ ExpenseCategoryOptions:
             format: uuid
           name:
             type: string
+
+RecentExpenseOptions:
+  type: object
+  additionalProperties: false
+  required: [items, currencies]
+  properties:
+    items:
+      type: array
+      maxItems: 5
+      description: 依代表支出的記錄時間及 ID 由近到遠排列的品項與分類組合。
+      items:
+        type: object
+        additionalProperties: false
+        required: [item, category]
+        properties:
+          item:
+            type: string
+            minLength: 1
+          category:
+            type: object
+            nullable: true
+            description: 未分類為 null；有分類時回傳目前的名稱及穩定 ID。
+            additionalProperties: false
+            required: [id, name]
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+    currencies:
+      type: array
+      maxItems: 3
+      uniqueItems: true
+      description: 依代表支出的記錄時間及 ID 由近到遠排列的不同幣別代碼。
+      items:
+        $ref: ./shared.yaml#/CurrencyCode

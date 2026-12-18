@@ -14,11 +14,18 @@ Then(
   async ({ page, world }, mode: string, listed: string, preview: string) => {
     const mobile = world.get('expense-entry:device') === 'mobile';
     const names = namesIn(listed);
+    const calculatorOpen =
+      mobile && (await page.getByRole('dialog', { name: /加總金額/ }).isVisible());
     for (const key of ['僅付款人', '全員均分']) {
-      await expect(fastSplit(page, key)).toHaveAttribute('aria-pressed', String(mode === key));
+      const control = calculatorOpen
+        ? page.locator('form .expense-quick-splits button').filter({ hasText: key })
+        : fastSplit(page, key);
+      await expect(control).toHaveAttribute('aria-pressed', String(mode === key));
     }
     if (mobile) {
-      const trigger = memberTrigger(page, '分攤者');
+      const trigger = calculatorOpen
+        ? page.getByRole('button', { name: /^分攤者/, includeHidden: true })
+        : memberTrigger(page, '分攤者');
       if (!names.length) await expect(trigger).toContainText('選擇分攤者');
       else {
         for (const name of ['小安', '小美', '小宇', '小林']) {

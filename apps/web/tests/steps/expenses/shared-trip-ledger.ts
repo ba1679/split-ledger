@@ -8,7 +8,7 @@ import type { ExpenseAnalysis } from '../../../src/api/expense-analysis.js';
 import { Given, When, Then, expect } from '../../support/fixtures.js';
 import { login } from '../../support/browser.js';
 import {
-  amountInput,
+  fillEntryAmount,
   chooseCurrency,
   dateInput,
   expenseLink,
@@ -41,7 +41,7 @@ Given('未連結同行者的乙已在日本旅行新增表單填好未分類車�
   await page.goto(ledger.path + '/expenses/new');
   await page.getByLabel('支出項目', { exact: true }).fill(ticket.item);
   await chooseCurrency(page, ticket.currencyCode);
-  await amountInput(page).fill(ticket.amount);
+  await fillEntryAmount(page, ticket.amount);
   await dateInput(page).fill('2027/03/11');
   await dateInput(page).press('Tab');
   if (hasTouch) await chooseExpensePayer(page, '小美', true);

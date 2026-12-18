@@ -311,6 +311,56 @@ totals:
           application/json:
             schema:
               $ref: ../components/schemas/shared.yaml#/ApiError
+recentExpenseOptions:
+  parameters:
+    - $ref: ../components/parameters.yaml#/TripId
+  get:
+    tags: [expenses]
+    operationId: getTripRecentExpenseOptions
+    x-session-required: true
+    security:
+      - BetterAuthSession: []
+    summary: 取得旅行近期品項及幣別
+    description: |-
+      僅 active 旅行 owner 或有效共享成員可讀取；依同旅行全部目前已保存支出，
+      包含其他建立者、旅行日期外及支出清單未載入頁，不包含已刪支出或其他旅行。
+      在同一唯讀一致快照核對授權與來源；依支出 createdAt 降序，時間相同以支出 id 降序決勝，
+      以各組最新記錄為代表。品項按原始名稱與分類 ID 組合去重，null 為未分類，最多五項；
+      不同分類須分列。幣別按代碼去重，最多三項；兩個陣列均按代表記錄的次序排列。
+      權限變更、支出及分類異動後重新讀取目前結果；回應僅提供名稱、分類和幣別，
+      不提供舊金額、付款人或分攤者；仍須依既有分類可用性規則驗證保存。
+      幣別目錄、原有上次幣別偏好、現有新增支出契約和金額精度不受本端點改變。
+    responses:
+      '200':
+        description: 近期選項；數量不足時返回實際數量，無支出時兩個陣列為空。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/expenses.yaml#/RecentExpenseOptions
+      '400':
+        description: 旅行 ID 格式不合法；code=VALIDATION_ERROR。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/ApiError
+      '401':
+        description: 尚未登入；code=UNAUTHENTICATED。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/ApiError
+      '404':
+        description: 旅行不存在或目前帳號無權存取；共享期間旅行進入垃圾桶亦回 NOT_FOUND。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/ApiError
+      '409':
+        description: 擁有者查閱本人垃圾桶旅行；code=TRIP_TRASHED。
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/shared.yaml#/ApiError
 expenseCategoryOptions:
   parameters:
     - $ref: ../components/parameters.yaml#/TripId

@@ -125,7 +125,6 @@
 .ledger-balance-row strong {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: normal;
 }
 .ledger-balance-row strong.receivable {
   color: var(--green);
@@ -301,7 +300,7 @@
 }
 .payment-recipient-list strong {
   margin-left: auto;
-  white-space: nowrap;
+  text-align: right;
   color: var(--green);
 }
 .payment-recipient-cancel {

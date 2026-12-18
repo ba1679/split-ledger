@@ -31,6 +31,7 @@
   margin: 0;
 }
 .settle-due strong {
+  overflow-wrap: anywhere;
   display: block;
   font: 500 30px/1.5 var(--serif);
   color: var(--green);
@@ -69,6 +70,7 @@
   color: var(--muted);
 }
 .settle-draft-preview dd {
+  overflow-wrap: anywhere;
   margin: 0 0 0 auto;
   font-variant-numeric: tabular-nums;
 }

@@ -130,21 +130,23 @@ function LedgerBalances({
 }) {
   const { t, i18n } = useTranslation();
   const [recipientGroup, setRecipientGroup] = useState<{ payerId: string; currency: string }>();
-  const linkedMember = members.find(({ id }) => id === trip.access?.linkedMemberId);
-  const payable =
-    trip.access?.role === 'collaborator' && !linkedMember?.isActive
-      ? []
-      : settlement.arrangements.filter(({ debtorMemberId }) =>
-          canRecordArrangementPayment(trip.access, debtorMemberId),
-        );
-  const payer = members.find(({ id }) => id === recipientGroup?.payerId);
-  const namesById = new Map(members.map((member) => [member.id, member]));
+  const membersById = new Map(members.map((member) => [member.id, member]));
+  const payable = settlement.arrangements.filter(
+    ({ debtorMemberId, creditorMemberId }) =>
+      membersById.get(debtorMemberId)?.isActive &&
+      membersById.get(creditorMemberId)?.isActive &&
+      canRecordArrangementPayment(trip.access, debtorMemberId),
+  );
+  const payer = recipientGroup && membersById.get(recipientGroup.payerId);
   const choices = payable
     .filter(
       ({ debtorMemberId, currencyCode }) =>
         debtorMemberId === recipientGroup?.payerId && currencyCode === recipientGroup.currency,
     )
-    .map((arrangement) => ({ arrangement, recipient: namesById.get(arrangement.creditorMemberId) }))
+    .map((arrangement) => ({
+      arrangement,
+      recipient: membersById.get(arrangement.creditorMemberId),
+    }))
     .sort((left, right) =>
       (left.recipient?.displayName ?? left.recipient?.name ?? '').localeCompare(
         right.recipient?.displayName ?? right.recipient?.name ?? '',
@@ -160,6 +162,11 @@ function LedgerBalances({
     const amounts = amountsByCurrency.get(balance.currencyCode) ?? new Map();
     amounts.set(balance.memberId, balance.netAmount);
     amountsByCurrency.set(balance.currencyCode, amounts);
+  }
+
+  function openRecipientPicker(trigger: HTMLButtonElement, payerId: string, currency: string) {
+    trigger.focus({ preventScroll: true });
+    setRecipientGroup({ payerId, currency });
   }
 
   return (
@@ -233,10 +240,9 @@ function LedgerBalances({
                       className="ledger-balance-row ledger-payment-entry"
                       aria-label={label}
                       aria-haspopup="dialog"
-                      onClick={(event) => {
-                        event.currentTarget.focus({ preventScroll: true });
-                        setRecipientGroup({ payerId: member.id, currency });
-                      }}
+                      onClick={(event) =>
+                        openRecipientPicker(event.currentTarget, member.id, currency)
+                      }
                     >
                       {contents}
                     </button>

@@ -25,6 +25,37 @@ const state = (key: string) => `expense:${key}`;
 
 export const amountInput = (page: Page) => page.getByLabel('支出金額', { exact: true });
 
+export async function fillEntryAmount(page: Page, amount: string) {
+  const field = amountInput(page);
+  const value = amount === '空白' ? '' : amount;
+  if (!(await page.getByRole('button', { name: '支出金額', exact: true }).count())) {
+    await field.fill(value);
+
+    return;
+  }
+
+  await field.click();
+  const calculator = page.getByRole('dialog', { name: /加總金額/ });
+  await calculator.getByRole('button', { name: '清除', exact: true }).click();
+  for (const character of value) {
+    await calculator.getByRole('button', { name: character, exact: true }).click();
+  }
+  // For blank and zero, verify the preview in the provisional editor. A calculator
+  // draft without a positive total cannot replace a previously confirmed amount.
+  if (!value || /^0(?:\.0+)?$/.test(value)) return;
+  await calculator.getByRole('button', { name: '完成', exact: true }).click();
+}
+
+export async function readEntryAmount(page: Page) {
+  const field = amountInput(page);
+
+  return field.evaluate((node) =>
+    node instanceof HTMLInputElement
+      ? node.value
+      : (node.textContent ?? '').trim().replaceAll(',', ''),
+  );
+}
+
 export const dateInput = (page: Page) =>
   page.getByRole('textbox', { name: '支出日期', exact: true });
 const itemInput = (page: Page) => page.getByLabel('支出項目', { exact: true });
@@ -179,7 +210,7 @@ export async function draft(
   await itemInput(page).fill(item);
   await chooseCurrency(page, currency);
   await selectPayerOnly(page);
-  await amountInput(page).fill(amount);
+  await fillEntryAmount(page, amount);
   world.set(state('draft'), { item, amount, currency });
   world.set(state('posts'), []);
   page.on('request', (request) => {
